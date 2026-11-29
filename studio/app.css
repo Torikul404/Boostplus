@@ -280,3 +280,11 @@ dialog .acts{margin-top:14px}dialog input{margin-bottom:10px}
 .ordw{margin:8px 0;padding:10px 12px;border:1px solid var(--wa);border-radius:12px;background:color-mix(in srgb,var(--wa) 10%,transparent)}.ordw[hidden]{display:none}.ordw ul{margin:6px 0 6px 18px;padding:0;font-size:13px}.ordw .sub{margin-top:4px}
 /* v145: সার্ভিসের নিচে টেস্ট লাইন */
 .tlx .tlr{margin-top:4px;overflow-wrap:anywhere}.tlx .tlr a{color:inherit;text-decoration:underline}
+
+/* v147: একাধিক সার্ভিসের দাম — প্রতিটার আলাদা ঘর */
+#psh .pmall{border:1px solid var(--bd);border-radius:14px;padding:10px;margin-top:6px}
+#psh .pmall select{margin:8px 0}#psh .pmrow{display:flex;gap:8px;align-items:center}#psh .pmrow input{flex:1;margin:0;min-width:0}#psh .pmrow button{white-space:nowrap}
+#psh .pml{max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:12px}
+#psh .pmr{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--bd)}#psh .pmr:last-child{border-bottom:0}
+#psh .pmn{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}#psh .pmi{width:96px;margin:0;flex:none;text-align:right}
+#psh .pmi.bad{border-color:#f87171;box-shadow:0 0 0 2px #f8717155}
