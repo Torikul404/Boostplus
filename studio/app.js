@@ -158,7 +158,7 @@ function catPatch(a,x){const by={};CAT.rows.forEach(r=>{by[r.code]=r});const lb=
   const codes=(x.codes||[]).map(String);
   if(a==='svc_site_hide'){const gone={};codes.forEach(c=>{const r=by[c];if(!r)return;if(x.on)r.state='on';else{r.state='off';if(x.del&&r.src==='custom')gone[c]=1}});if(Object.keys(gone).length)CAT.rows=CAT.rows.filter(r=>!gone[r.code])}
   else if(a==='svc_site_edit'){const r=by[String(x.code)];if(r){r.name=cutS(String(x.name||'').trim(),120);if(x.category)r.category=cutS(String(x.category).trim(),120);setPl(r,x.platform);r.ov=1;catSoon()}}
-  else if(a==='svc_site_bulk'){codes.forEach(c=>{const r=by[c];if(!r)return;let nm=r.name,ct=r.category;if(x.tidy&&r.tidy){nm=r.tidy.name;ct=r.tidy.cat}if(x.category)ct=String(x.category).trim();r.name=cutS(String(nm),120);r.category=cutS(String(ct),120);setPl(r,x.platform);r.ov=1});if(x.tidy)catSoon()}}
+  else if(a==='svc_site_bulk'){codes.forEach(c=>{const r=by[c];if(!r)return;let nm=r.name,ct=r.category;if(x.tidy&&r.tidy){ct=r.tidy.cat}if(x.category)ct=String(x.category).trim();r.name=cutS(String(nm),120);r.category=cutS(String(ct),120);setPl(r,x.platform);r.ov=1});if(x.tidy)catSoon()}}
 /* ---------- প্ল্যাটফর্ম পাতা: সার্ভার ছাড়া — ফোনে রাখা সব প্রভাইডারের CSV থেকে (সার্ভারের গোনার একই নিয়ম) ---------- */
 const LP_PLAT = [
   ["Instagram", "instagram", /insta(?!nt)|\big\b/i], ["Facebook", "facebook", /facebook|\bfb\b/i], ["TikTok", "tiktok", /tik.?tok/i],
@@ -812,7 +812,8 @@ function nameIdeas(r,plat,em){const C=nameCtx(r);if(!C)return[];if(em===undefine
     while(n.length>lim&&(l.length||c.length||q.length||d.length||a.length)){if(l.length)l.pop();else if(c.length)c.pop();else if(q.length)q.pop();else if(d.length)d.pop();else a.pop();n=f(q,c,d,a.concat(l))}
     n=n.substring(0,120);if(!seen[n]){seen[n]=1;out.push(n)}});
   return out}
-function nice(r){const C=nameCtx(r);if(!C)return null;const a=nameIdeas(r);return a.length?a[hsh(C.key)%a.length]:null}
+/* v148: সার্ভিসের নাম সাজানো বন্ধ — প্রভাইডারের নাম হুবহু বসে (শুধু ক্যাটেগরি সাজে) */
+function nice(r){const n=r&&r.name!=null?String(r.name).trim():'';return n||null}
 let NGR=null;
 function ngDraw(){const box=$('#shNg');if(!box||!NGR)return;const a=nameIdeas(NGR,PLB[$('#shPlat').value]||'');
   box.innerHTML=a.length?'<div class="sub">নাম প্রস্তাব (ট্যাপ করুন)</div><div class="csgc">'+a.map(x=>`<button type="button" class="chip cs" data-n="${esc(x)}">${esc(x)}</button>`).join('')+'</div>':'';
