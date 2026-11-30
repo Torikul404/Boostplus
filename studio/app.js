@@ -503,12 +503,8 @@ function addList(list){
   const d=$('#bsheet'),box=$('#bsl'),E=$('#bsE'),PO=PLAT.map(p=>`<option>${p[0]}</option>`).join('');let any=false;
   $('#bsT').textContent=`সাইটে চালু করুন — ${bn(list.length)}টি (নিচে একটার পর একটা)`;box.innerHTML='';E.textContent='';$('#bsAll').value='';
   const items=list.map(r=>{const t=r.tidy||{};const ex0=((CAT&&CAT.rows)||[]).find(x=>x&&String(x.code)===String(r.service_id)&&x.src==='static');return{r,on:!ex0,conf:!!ex0,k:0,name:nice(r)||t.name||r.name,plat:t.plat||guess(r.category+' '+r.name),cat:cmGet(r.category)||matchCat(t.cat||r.category)}});
-  /* একই কোয়ালিটির দুটো সার্ভিসের হুবহু একই নাম হবে না: ৫টা ছাঁচ + আলাদা চিহ্নের (✦ • ❘) রূপ থেকে যেটা ফাঁকা সেটা নেয় */
-  const nk2=s=>String(s||'').trim().toLowerCase(),taken=new Set(((CAT&&CAT.rows)||[]).map(r=>nk2(r&&r.name)).filter(Boolean));
-  items.forEach(it=>{const a=allIdeas(it.r,PLB[it.plat]||''),C=nameCtx(it.r),nb=nameIdeas(it.r,PLB[it.plat]||'').length||1,st=C&&a.length?hsh(C.key)%nb%a.length:0;let nm=null;
-    for(let i=0;i<a.length&&!nm;i++){const c=a[(st+i)%a.length];if(!taken.has(nk2(c)))nm=c}
-      if(!nm&&a.length){for(let k=1;k<26&&!nm;k++){const c=planName(a[st],k);if(!taken.has(nk2(c)))nm=c}}
-    it.name=nm||(a.length?a[st]:it.name);taken.add(nk2(it.name))});
+  /* v149: নাম = প্রভাইডারের মূল নাম হুবহু (কোনো সাজ/ছাঁচ/ইমুজি নয়) */
+  items.forEach(it=>{const o=String(it.r.name==null?'':it.r.name).trim();if(o)it.name=o});
   const cnt=()=>{const k=items.filter(x=>x.on).length;$('#bsOk').textContent=`সবগুলো চালু করুন (${bn(k)}টি)`;$('#bsOk').disabled=!k};
   items.forEach(it=>{const c=document.createElement('div');c.className='card bsi';
     c.innerHTML=`<div class="bsh"><label class="bsk"><input type="checkbox" checked aria-label="চালু করুন"><b>#${esc(it.r.service_id)}</b></label><span class="sub">রেট ${rateTk(it.r.rate)}</span><button type="button" class="sm bsn" aria-label="অন্য নাম প্রস্তাব">↻ নাম</button><button type="button" class="sm bsx" aria-label="রিমুভ">✕ রিমুভ</button></div><div class="sub bso"></div><textarea class="bn" rows="2" maxlength="120" aria-label="সাইটে নাম"></textarea><select class="bp" aria-label="প্ল্যাটফর্ম">${PO}</select><select class="bcs" aria-label="সাইটে থাকা ক্যাটেগরি থেকে বাছুন"></select><textarea class="bc" rows="1" autocomplete="off" aria-label="ক্যাটেগরি" placeholder="ক্যাটেগরি (বাছুন বা নিজে লিখুন)"></textarea><div class="chk bchk" aria-live="polite"></div>`;
