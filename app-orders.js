@@ -169,20 +169,8 @@
       if (inp) { inp.value = String(id); inp.dispatchEvent(new Event('input', { bubbles: true })); try { inp.focus({ preventScroll: false }); } catch (e) {} }
     }, 60);
   }
-  async function doAction(btn) {
-    const act = btn.dataset.act, id = btn.dataset.id;
-    if (!id || btn.disabled) return;
-    if (act === 'help') { openHelp(id); return; }
-    const sure = act === 'refill'
-      ? 'Send a refill request for order ' + id + '?'
-      : act === 'speedup' ? 'Send a Speed up request for order ' + id + '? After sending, you can request again after 3 hours.'
-      : (btn.dataset.kind === 'instant'
-          ? 'Cancel order ' + id + '? The money will be refunded to your wallet.'
-          : 'Send a cancel request for order ' + id + '? An order that has already started may not be cancellable.');
-    if (!window.confirm(sure)) return;
-    btn.disabled = true;
-    const label = btn.textContent;
-    btn.textContent = '…';
+  // Sends one order action (refill / speedup / cancel) to the server. Returns {ok, text}. Used by the Refill button and by the Report window.
+  async function runAction(act, id) {
     try {
       const res = await fetch(apiUrl(), {
         method: 'POST', mode: 'cors',
@@ -190,19 +178,103 @@
         body: JSON.stringify({ action: 'wallet_auth', sub: act, token: token(), order_id: id })
       });
       const d = await res.json();
-      if (d && d.error === 'auth') { showMsg('Session expired. Please log in again.', false); return; }
+      if (d && d.error === 'auth') return { ok: false, text: 'Session expired. Please log in again.' };
       if (d && d.ok) rememberTicket(d, act, id);
       let dm = d && d.message;
       if (!dm && d && d.error === 'too_soon' && d.next_ms) dm = 'Please wait after your previous request: you can try again in ' + waitLabel(d.next_ms) + '.';
       if (!dm && d && d.ok && act === 'speedup') dm = 'Speed up request sent.';
-      showMsg(dm || (d && d.ok ? 'Done.' : 'Failed. Please try again.'), !!(d && d.ok));
+      return { ok: !!(d && d.ok), text: dm || (d && d.ok ? 'Done.' : 'Failed. Please try again.') };
     } catch (e) {
-      showMsg('Network problem. Check your internet and try again.', false);
+      return { ok: false, text: 'Network problem. Check your internet and try again.' };
+    }
+  }
+  async function doAction(btn) {
+    const act = btn.dataset.act, id = btn.dataset.id;
+    if (!id || btn.disabled) return;
+    if (act === 'help') { openHelp(id); return; }
+    if (act === 'report') { openReport(id); return; }
+    const sure = 'Send a refill request for order ' + id + '?';
+    if (!window.confirm(sure)) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = '…';
+    try {
+      const r = await runAction(act, id);
+      showMsg(r.text, r.ok);
     } finally {
       btn.textContent = label;
       btn.disabled = false;
       load(true); // refresh flags/cooldowns from the server
     }
+  }
+
+  // ---------- Report window: Cancel / Speed Up (the server flags decide which options appear) ----------
+  function reportOptions(o) {
+    const opts = [];
+    if (o.can_cancel) opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
+      sub: o.can_cancel === 'instant' ? 'Cancel this order (the money returns to your wallet)' : 'Cancel this order',
+      kind: String(o.can_cancel) });
+    if (o.can_speedup) opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up', sub: 'The order is slow, please speed it up', kind: '' });
+    return opts;
+  }
+  function closeReport() {
+    const ov = document.getElementById('pbReport');
+    if (ov) ov.remove();
+    document.removeEventListener('keydown', reportKey, true);
+  }
+  function reportKey(e) { if (e.key === 'Escape') closeReport(); }
+  function openReport(id) {
+    const o = window.PB_ORDERS && window.PB_ORDERS.get(id);
+    if (!o) return;
+    closeReport();
+    const opts = reportOptions(o);
+    const name = o.service_name || o.service_code || '';
+    const ov = document.createElement('div');
+    ov.id = 'pbReport';
+    ov.className = 'pb-rp-ov';
+    ov.innerHTML = '<div class="pb-rp" role="dialog" aria-modal="true" aria-labelledby="pbRpT">' +
+      '<h3 id="pbRpT" class="pb-rp-t">Report this order</h3>' +
+      '<p class="pb-rp-s">Order #' + esc(did(o)) + (name ? ' · ' + esc(name) : '') + '</p>' +
+      (opts.length
+        ? '<div class="pb-rp-opts" role="radiogroup" aria-label="Report type">' + opts.map(function (x) {
+            return '<button type="button" class="pb-rp-opt" role="radio" aria-checked="false" data-ract="' + x.act + '" data-rkind="' + esc(x.kind) + '">' +
+              '<span class="pb-rp-ic">' + oci(x.icon, 'pb-rp-svg') + '</span>' +
+              '<span class="pb-rp-tx"><b>' + x.title + '</b><span>' + esc(x.sub) + '</span></span></button>';
+          }).join('') + '</div>'
+        : '<p class="pb-rp-none">No request is available for this order right now.</p>') +
+      '<p class="pb-rp-note">' + oci('help', 'pb-rp-ni') + 'A support ticket will be opened automatically from your account.</p>' +
+      '<p class="pb-rp-res" id="pbRpRes" role="status" hidden></p>' +
+      '<div class="pb-rp-btns"><button type="button" class="rf-button rf-button--soft" id="pbRpClose">Close</button>' +
+      (opts.length ? '<button type="button" class="rf-button rf-button--primary" id="pbRpSend" disabled>' + oci('send', 'pb-rp-ni') + 'Send request</button>' : '') +
+      '</div></div>';
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', reportKey, true);
+    let pick = null;
+    const send = ov.querySelector('#pbRpSend'), res = ov.querySelector('#pbRpRes'), cls = ov.querySelector('#pbRpClose');
+    cls.addEventListener('click', closeReport);
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeReport(); });
+    ov.querySelectorAll('.pb-rp-opt').forEach(function (b) {
+      b.addEventListener('click', function () {
+        pick = { act: b.dataset.ract, kind: b.dataset.rkind };
+        ov.querySelectorAll('.pb-rp-opt').forEach(function (x) {
+          const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        if (send) send.disabled = false;
+      });
+    });
+    if (send) send.addEventListener('click', async function () {
+      if (!pick) return;
+      if (pick.act === 'cancel' && pick.kind === 'instant' && !window.confirm('Cancel order ' + did(o) + '? The money will be refunded to your wallet.')) return;
+      send.disabled = true; const lbl = send.innerHTML; send.textContent = 'Sending…';
+      const r = await runAction(pick.act, String(o.order_id));
+      res.hidden = false; res.textContent = r.text; res.className = 'pb-rp-res ' + (r.ok ? 'ok' : 'err');
+      if (r.ok) {
+        ov.querySelectorAll('.pb-rp-opt').forEach(function (x) { x.disabled = true; });
+        send.remove(); cls.textContent = 'Done';
+      } else { send.innerHTML = lbl; send.disabled = false; }
+      load(true);
+    });
+    const first = ov.querySelector('.pb-rp-opt') || cls; try { first.focus(); } catch (e) {}
   }
 
   // Buy now / ReOrder: opens New order with the same service + link + quantity filled in (the customer still checks and submits).
@@ -342,7 +414,10 @@
     sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
     half: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
     x: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
-    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/>'
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'
   };
   function oci(name, cls) {
     return '<svg class="' + (cls || 'rf-oc-ic') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + OCI[name] + '</svg>';
@@ -441,6 +516,7 @@
         (started != null ? statBox('Start count', esc(started)) : '') + (remains != null ? statBox('Remains', esc(remains)) : '') + '</div>' +
       '<div class="rf-oc-foot"><span class="rf-oc-st rf-oc-st--' + st[0] + '">' + oci(st[1]) + '<span>' + esc(statusLabel(o.status)) + '</span></span>' +
         '<button type="button" class="rf-oc-more" data-det="' + id + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ocd-' + id + '">' + oci('eye') + '<span>Details</span></button></div>' +
+      ((o.can_cancel || o.can_speedup) ? '<div class="rf-oc-acts rf-oc-acts--card"><button type="button" class="rf-button rf-button--warn rf-button--sm" data-act="report" data-id="' + id + '">' + oci('flag') + 'Report</button></div>' : '') +
       '<div class="rf-oc-detail" id="ocd-' + id + '"' + (isOpen ? '' : ' hidden') + '>' + ocDetail(o, id, started, remains) + '</div>' +
     '</article>';
   }
