@@ -2051,7 +2051,7 @@
     return `
       <div class="card st-${stLower}">
         <div class="card-top">
-          <span class="oid">#${esc(o.order_id)}</span>
+          <span class="oid">#${esc(String(o.provider_order_id || "").trim() || o.order_id)}${String(o.provider_order_id || "").trim() ? "" : ' <small style="opacity:.6;font-weight:500;">(temp)</small>'}</span>
           <span class="status-pill ${statusClass(st)}">${esc(st)}</span>
         </div>
         <div class="row"><b>Service:</b> ${esc(o.service_name)} (${esc(o.platform)})</div>
