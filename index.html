@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="design/ref-order.css?v=20261117r11b" />
   <link rel="stylesheet" href="design/ref-services.css?v=20261117r12" />
   <link rel="stylesheet" href="design/ref-orders.css?v=20261203r13j" />
-  <link rel="stylesheet" href="design/ref-tickets.css?v=20261118r15" />
+  <link rel="stylesheet" href="design/ref-tickets.css?v=20261203r17" />
   <link rel="stylesheet" href="design/ref-done.css?v=20261118r16" />
   <link rel="stylesheet" href="design/ref-refunds.css?v=20261118r17" />
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
@@ -1424,10 +1424,13 @@
 <!-- PB:ZONE tickets-view [L2 সহায়তা (ধাপ ১৭ সম্পন্ন; শুধু পড়া)] -->
     <div id="tickets-view" class="view-section dark-section pb-extra-view" style="display:none;">
       <div class="pb-page rf-tk">
-        <div class="rf-note rf-tk-note">
-          <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>
-          <span>Need help right now? Message us on WhatsApp or Telegram. Ticket replies can take longer when we are busy.</span>
-        </div>
+        <section class="tk-hero" aria-labelledby="tkHeroTitle">
+          <div class="tk-hero__t">
+            <h2 id="tkHeroTitle">Create Ticket</h2>
+            <p>Need help? Our support team is always here.</p>
+          </div>
+          <svg class="tk-hero__ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 36v-6a20 20 0 0 1 40 0v6"/><rect x="8" y="34" width="9" height="14" rx="4"/><rect x="47" y="34" width="9" height="14" rx="4"/><path d="M52 48c0 6-6 9-14 9"/><rect x="34" y="54" width="8" height="6" rx="3"/></svg>
+        </section>
 
         <div class="pb-quick rf-tk-quick">
           <div class="rf-tk-qwrap">
@@ -1446,132 +1449,100 @@
           </div>
         </div>
 
-        <div class="pb-support-grid rf-tk-grid">
-        <div class="rf-card rf-card--form pb-form" id="tkForm" role="group" aria-labelledby="tkFormTitle">
-          <div class="rf-tk-head">
-            <span class="rf-iconsq rf-iconsq--lg"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5V9z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg></span>
-            <div class="rf-tk-head__t"><h3 class="rf-card__title" id="tkFormTitle">New ticket</h3><div class="rf-card__sub">Pick a category and fill in the details.</div></div>
-          </div>
+        <!-- ===== List view: Submit Ticket + Ticket History ===== -->
+        <div id="tkListView" class="tk-stack">
+          <section class="tk-card pb-form" id="tkForm" role="group" aria-labelledby="tkFormTitle">
+            <h3 class="tk-bar" id="tkFormTitle">Submit Ticket</h3>
+            <div class="tk-body">
+              <label class="tk-lbl" for="tkCategory">Subject</label>
+              <div class="tk-sel"><select id="tkCategory" class="tk-field">
+                <option value="Orders">Order</option>
+                <option value="Payments">Payments</option>
+                <option value="Services">Services</option>
+                <option value="Other">Other</option>
+              </select></div>
 
-          <div class="rf-label" id="tkTypeLabel">Category</div>
-          <div class="pb-chips rf-tk-cats" id="tkTypeChips" role="group" aria-labelledby="tkTypeLabel">
-            <button type="button" class="pb-chip rf-tk-cat" data-cat="Orders" aria-pressed="true"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg></span><span class="rf-tk-cat__t"><b>Orders</b><small>Refill, cancel, speed up</small></span></button>
-            <button type="button" class="pb-chip rf-tk-cat" data-cat="Payments" aria-pressed="false"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><path d="M16 14.5h2"/></svg></span><span class="rf-tk-cat__t"><b>Payments</b><small>Add funds, refunds</small></span></button>
-            <button type="button" class="pb-chip rf-tk-cat" data-cat="Services" aria-pressed="false"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span><span class="rf-tk-cat__t"><b>Services</b><small>Ask about a service</small></span></button>
-            <button type="button" class="pb-chip rf-tk-cat" data-cat="Other" aria-pressed="false"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg></span><span class="rf-tk-cat__t"><b>Other</b><small>Anything else</small></span></button>
-          </div>
-          <select id="tkCategory" hidden aria-hidden="true" tabindex="-1">
-            <option value="Orders">Orders</option>
-            <option value="Payments">Payments</option>
-            <option value="Other">Other</option>
-            <option value="Services">Services</option>
-          </select>
+              <div id="tkSubWrap">
+                <label class="tk-lbl" for="tkSub">Sub category</label>
+                <div class="tk-sel"><select id="tkSub" class="tk-field">
+                  <option value="Refill">Refill</option>
+                  <option value="Partial / Cancel">Partial / Cancel</option>
+                  <option value="Speed up">Speed up</option>
+                  <option value="Other">Other</option>
+                </select></div>
+                <div class="rf-hint" id="tkSubNote" hidden></div>
+              </div>
 
-          <div id="tkSubWrap">
-            <div class="rf-label" id="tkActLabel">Subcategory</div>
-            <div class="pb-actions rf-tk-acts" id="tkActions" role="group" aria-labelledby="tkActLabel">
-              <button type="button" class="pb-act rf-tk-act" data-sub="Refill" aria-pressed="true"><span class="pb-act-t">Refill</span><span class="pb-act-n"></span></button>
-              <button type="button" class="pb-act rf-tk-act" data-sub="Partial / Cancel" aria-pressed="false"><span class="pb-act-t">Partial / Cancel</span><span class="pb-act-n"></span></button>
-              <button type="button" class="pb-act rf-tk-act" data-sub="Speed up" aria-pressed="false"><span class="pb-act-t">Speed up</span><span class="pb-act-n"></span></button>
-              <button type="button" class="pb-act rf-tk-act" data-sub="Other" aria-pressed="false"><span class="pb-act-t">Other</span><span class="pb-act-n"></span></button>
+              <div class="pb-hint-box rf-tk-hint" id="tkHint" hidden></div>
+
+              <label class="tk-lbl" for="tkOrderId">Order ID <span class="pb-hint rf-tk-opt" id="tkOrderHint">(required)</span></label>
+              <input id="tkOrderId" class="tk-field" type="text" maxlength="30" placeholder="Example ID: 3736" autocomplete="off" autocapitalize="characters" aria-describedby="tkOrderInfo tkOrderTip">
+              <div class="rf-hint" id="tkOrderTip">You can copy the ID from your Orders page. One order per ticket.</div>
+
+              <aside class="rf-panel rf-tk-prog pb-progress" id="tkProgress" aria-labelledby="tkProgTitle">
+                <div class="rf-micro" id="tkProgTitle">Order status</div>
+                <div class="pb-order-info" id="tkOrderInfo" aria-live="polite"></div>
+              </aside>
+
+              <label class="tk-lbl" for="tkMessage">Message</label>
+              <textarea id="tkMessage" class="tk-field tk-ta" rows="5" maxlength="1500" placeholder="Your Message"></textarea>
+
+              <input type="file" id="tkFiles" accept="image/*" multiple hidden>
+              <button type="button" class="tk-attach" id="tkAttachBtn">
+                <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/></svg>
+                <span>Attach files</span>
+              </button>
+              <div class="pb-files rf-tk-files" id="tkFileList"></div>
+
+              <div class="pb-msg" id="tkMsg" role="alert" aria-live="polite"></div>
+              <button type="button" class="tk-submit" id="tkSubmit"><span class="rf-tk-sublbl">Submit ticket</span></button>
             </div>
-            <select id="tkSub" hidden aria-hidden="true" tabindex="-1">
-              <option value="Refill">Refill</option>
-              <option value="Partial / Cancel">Partial / Cancel</option>
-              <option value="Speed up">Speed up</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
+          </section>
 
-          <div class="pb-hint-box rf-tk-hint" id="tkHint" hidden></div>
-
-          <label class="rf-label rf-tk-lbl" for="tkOrderId">Order ID <span class="pb-hint rf-tk-opt" id="tkOrderHint">(required)</span></label>
-          <input id="tkOrderId" class="pb-input rf-field rf-field--lg" type="text" maxlength="30" placeholder="63284" autocomplete="off" autocapitalize="characters" aria-describedby="tkOrderInfo tkOrderTip">
-          <div class="rf-hint" id="tkOrderTip">You can copy the ID from your Orders page. One order per ticket.</div>
-
-          <aside class="rf-panel rf-tk-prog pb-progress" id="tkProgress" aria-labelledby="tkProgTitle">
-            <div class="rf-micro" id="tkProgTitle">Order status</div>
-            <div class="pb-order-info" id="tkOrderInfo" aria-live="polite"></div>
-          </aside>
-
-          <label class="rf-label rf-tk-lbl" for="tkMessage">Message</label>
-          <textarea id="tkMessage" class="pb-input pb-textarea rf-field" rows="6" maxlength="1500" placeholder="Describe your problem…"></textarea>
-
-          <input type="file" id="tkFiles" accept="image/*" multiple hidden>
-          <button type="button" class="rf-button rf-button--soft rf-button--block rf-tk-attach" id="tkAttachBtn">
-            <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.4-8.4"/></svg>
-            <span>Attach files</span>
-          </button>
-          <div class="pb-files rf-tk-files" id="tkFileList"></div>
-
-          <div class="pb-msg" id="tkMsg" role="alert" aria-live="polite"></div>
-          <button type="button" class="rf-button rf-button--primary rf-button--lg rf-button--block rf-tk-submit" id="tkSubmit">
-            <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>
-            <span class="rf-tk-sublbl">Submit ticket</span>
-          </button>
+          <section class="tk-card rf-tk-mine" id="tkMine" aria-labelledby="tkMineTitle">
+            <h3 class="tk-bar" id="tkMineTitle">Ticket History</h3>
+            <div class="tk-body">
+              <div class="tk-search">
+                <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input id="tkSearch" type="search" placeholder="Search tickets" autocomplete="off" inputmode="search" aria-label="Search tickets">
+                <button type="button" id="tkSearchBtn" hidden aria-hidden="true" tabindex="-1"></button>
+              </div>
+              <div class="rf-tk-filters" id="tkFilters" role="group" aria-label="Ticket status">
+                <button type="button" class="rf-tk-f" data-f="all" aria-pressed="true"><span class="rf-tk-f__l">All</span><span class="rf-tk-f__c" data-c="all">0</span></button>
+                <button type="button" class="rf-tk-f" data-f="pending" aria-pressed="false"><span class="rf-tk-f__l">Pending</span><span class="rf-tk-f__c" data-c="pending">0</span></button>
+                <button type="button" class="rf-tk-f" data-f="answered" aria-pressed="false"><span class="rf-tk-f__l">Answered</span><span class="rf-tk-f__c" data-c="answered">0</span></button>
+                <button type="button" class="rf-tk-f" data-f="closed" aria-pressed="false"><span class="rf-tk-f__l">Closed</span><span class="rf-tk-f__c" data-c="closed">0</span></button>
+                <button type="button" class="rf-tk-f" data-f="unread" aria-pressed="false"><span class="rf-tk-f__l">Unread</span><span class="rf-tk-f__c" data-c="unread">0</span></button>
+              </div>
+              <div id="tkList" class="tk-list"></div>
+            </div>
+          </section>
         </div>
 
-        <div class="pb-side rf-tk-side">
-        <section class="rf-card pb-guide" id="tkGuide" aria-labelledby="tkGuideTitle">
-          <div class="rf-tk-head">
-            <span class="rf-iconsq rf-iconsq--amber"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span>
-            <div class="rf-tk-head__t"><h3 class="rf-card__title" id="tkGuideTitle">Faster answers</h3></div>
-          </div>
-          <div class="rf-row"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1"/></svg></span><div class="rf-row__body"><div class="rf-row__title">Pick the right category</div><div class="rf-row__sub">Orders for refill, cancel or speed-up. Payments for add-funds problems. Services for questions about a service.</div></div></div>
-          <div class="rf-row"><span class="rf-iconsq rf-iconsq--green"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/></svg></span><div class="rf-row__body"><div class="rf-row__title">Add the Order ID</div><div class="rf-row__sub">An Orders ticket needs it, and it helps us find your order quickly.</div></div></div>
-          <div class="rf-row"><span class="rf-iconsq rf-iconsq--purple"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="14" rx="2"/><path d="M9 3h6"/></svg></span><div class="rf-row__body"><div class="rf-row__title">One ticket per problem</div><div class="rf-row__sub">Put every detail in a single ticket instead of sending several.</div></div></div>
-          <details class="rf-tk-det">
-            <summary>Refill and cancellation rules</summary>
-            <ul>
-              <li>Refill is only for Completed orders of services tagged Refill. Request it within 30 days of completion (may vary by service).</li>
-              <li>After one refill request, wait 24 hours; up to 5 times per order.</li>
-              <li>A Pending order paid from the wallet can be cancelled directly from Order History. For a Processing order, send a Cancel request.</li>
-              <li>No refund if the link, username or quantity is wrong, or if the account or post is private.</li>
-            </ul>
-          </details>
-          <details class="rf-tk-det">
-            <summary>How long does it take</summary>
-            <ul>
-              <li>Wallet refunds are instant.</li>
-              <li>Refunds to other methods and refill requests are usually reviewed within 24 hours; it may take a little longer in busy periods.</li>
-            </ul>
-          </details>
-          <a class="pb-guide-more rf-tk-more" href="refund.html">Full refund and refill policy →</a>
-        </section>
-
-        <section class="rf-card rf-tk-status" id="tkStatusGuide" aria-labelledby="tkStatusTitle">
-          <div class="rf-tk-head">
-            <span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-4M10 19V11M15 19V7M20 19V4"/></svg></span>
-            <div class="rf-tk-head__t"><h3 class="rf-card__title" id="tkStatusTitle">Status guide</h3></div>
-          </div>
-          <div class="rf-row"><span class="rf-iconsq rf-iconsq--amber"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10M7 20h10"/><path d="M8 4c0 4 4 4 4 8s-4 4-4 8M16 4c0 4-4 4-4 8s4 4 4 8"/></svg></span><div class="rf-row__body"><div class="rf-row__title">Pending</div><div class="rf-row__sub">Waiting for our reply. No need to open a new ticket.</div></div></div>
-          <div class="rf-row"><span class="rf-iconsq"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span><div class="rf-row__body"><div class="rf-row__title">In progress</div><div class="rf-row__sub">We are working on it.</div></div></div>
-          <div class="rf-row"><span class="rf-iconsq rf-iconsq--green"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg></span><div class="rf-row__body"><div class="rf-row__title">Answered</div><div class="rf-row__sub">We replied. Open the ticket to read it.</div></div></div>
-          <div class="rf-row"><span class="rf-iconsq rf-iconsq--slate"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div class="rf-row__body"><div class="rf-row__title">Closed</div><div class="rf-row__sub">Solved. Open a new ticket if you need more help.</div></div></div>
-        </section>
+        <!-- ===== Detail view: conversation + Ticket Information ===== -->
+        <div id="tkDetailView" class="tk-stack" hidden>
+          <button type="button" class="tk-back" id="tkBack"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg><span>All tickets</span></button>
+          <section class="tk-card" aria-labelledby="tkDTitle">
+            <h3 class="tk-bar" id="tkDTitle">Ticket</h3>
+            <div class="tk-body">
+              <div class="tk-thread" id="tkThread" aria-live="polite"></div>
+              <div id="tkReplyBox" hidden>
+                <label class="tk-lbl" for="tkReplyText">Message</label>
+                <textarea id="tkReplyText" class="tk-field tk-ta" rows="4" maxlength="1500"></textarea>
+                <div class="pb-msg" id="tkReplyMsg" role="alert" aria-live="polite"></div>
+                <button type="button" class="tk-submit" id="tkReplySend"><span>Submit</span></button>
+              </div>
+            </div>
+          </section>
+          <section class="tk-card" aria-labelledby="tkInfoTitle">
+            <h3 class="tk-bar" id="tkInfoTitle">Ticket Information</h3>
+            <div class="tk-body">
+              <p class="tk-infosub">See your support ticket details below.</p>
+              <div class="tk-info" id="tkInfo"></div>
+              <div class="tk-note"><b>Support note</b><span>Sometimes it can take up to 6 hours for us to respond, depending on ticket volume.</span></div>
+            </div>
+          </section>
         </div>
-        </div>
-
-        <section class="rf-card rf-tk-mine" id="tkMine" aria-labelledby="tkMineTitle">
-          <div class="rf-tk-head">
-            <span class="rf-iconsq rf-iconsq--lg"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l2.5-7h11L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4l1 2h6l1-2h4"/></svg></span>
-            <div class="rf-tk-head__t"><h3 class="rf-card__title" id="tkMineTitle">My tickets</h3><div class="rf-card__sub">Tickets you send are remembered on this device.</div></div>
-          </div>
-          <div class="pb-search rf-tk-search">
-            <input id="tkSearch" class="pb-input" type="search" placeholder="Search tickets" autocomplete="off" inputmode="search" aria-label="Search tickets">
-            <button type="button" id="tkSearchBtn" aria-label="Search">
-              <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-          <div class="rf-tk-filters" id="tkFilters" role="group" aria-label="Ticket status">
-            <button type="button" class="rf-tk-f" data-f="all" aria-pressed="true"><span class="rf-tk-f__l">All</span><span class="rf-tk-f__c" data-c="all">0</span></button>
-            <button type="button" class="rf-tk-f" data-f="pending" aria-pressed="false"><span class="rf-tk-f__l">Pending</span><span class="rf-tk-f__c" data-c="pending">0</span></button>
-            <button type="button" class="rf-tk-f" data-f="answered" aria-pressed="false"><span class="rf-tk-f__l">Answered</span><span class="rf-tk-f__c" data-c="answered">0</span></button>
-            <button type="button" class="rf-tk-f" data-f="closed" aria-pressed="false"><span class="rf-tk-f__l">Closed</span><span class="rf-tk-f__c" data-c="closed">0</span></button>
-            <button type="button" class="rf-tk-f" data-f="unread" aria-pressed="false"><span class="rf-tk-f__l">Unread</span><span class="rf-tk-f__c" data-c="unread">0</span></button>
-          </div>
-          <div id="tkList" class="pb-tickets rf-tk-list"></div>
-        </section>
       </div>
     </div>
 
@@ -1737,7 +1708,7 @@
   <script src="app-proof-upload.js?v=20261026r"></script>
   <script src="app-misc.js?v=20261115a"></script>
   <script src="app-sidebar.js?v=20261118r17"></script>
-  <script src="app-tickets.js?v=20261203r16"></script>
+  <script src="app-tickets.js?v=20261203r18"></script>
   <script src="app-wallet.js?v=20261126b1"></script>
   <script src="app-orders.js?v=20261203r25"></script>
 <script src="app-gate.js?v=20261106a"></script>

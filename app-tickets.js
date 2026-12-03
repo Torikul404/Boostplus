@@ -28,7 +28,9 @@
     search: $('tkSearch'), searchBtn: $('tkSearchBtn'), list: $('tkList'),
     tgCard: $('tkTelegramCard'), tgLink: $('tkTelegramLink'), filters: $('tkFilters'),
     subLbl: document.querySelector('#tkSubmit .rf-tk-sublbl') || $('tkSubmit'),
-    badge: $('pbTicketBadge'), hint: $('tkHint'), orderInfo: $('tkOrderInfo')
+    badge: $('pbTicketBadge'), hint: $('tkHint'), orderInfo: $('tkOrderInfo'),
+    subNote: $('tkSubNote'), listView: $('tkListView'), detailView: $('tkDetailView'), back: $('tkBack'),
+    thread: $('tkThread'), info: $('tkInfo'), dTitle: $('tkDTitle'), replyBox: $('tkReplyBox')
   };
 
   let pickedFiles = [];          // File objects
@@ -90,28 +92,21 @@
     const v = order[k];
     return (v === true || (typeof v === 'string' && v !== '')) ? 'ok' : 'no';
   }
-  function setSelect(sel, v) { if (sel.value === v) return; sel.value = v; sel.dispatchEvent(new Event('change')); }
-  function paintChips() {
-    document.querySelectorAll('#tkTypeChips .pb-chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === el.category.value)));
-  }
   function paintActs() {
-    document.querySelectorAll('#tkActions .pb-act').forEach((b) => {
-      const sub = b.dataset.sub, st = flagState(knownOrder, sub), note = b.querySelector('.pb-act-n');
-      b.setAttribute('aria-pressed', String(sub === el.sub.value));
-      if (st === 'no') { b.setAttribute('aria-disabled', 'true'); note.textContent = NO_NOTE[sub]; }
-      else { b.removeAttribute('aria-disabled'); note.textContent = (st === 'ok' && knownOrder && FLAG_KEY[sub]) ? 'Available now' : ''; }
+    // Options the order cannot use right now are disabled, with a short reason underneath.
+    const off = [];
+    Array.from(el.sub.options).forEach((o) => {
+      const no = flagState(knownOrder, o.value) === 'no';
+      o.disabled = no;
+      if (no && FLAG_KEY[o.value]) off.push(o.value === 'Partial / Cancel' ? 'Cancel' : o.value);
     });
-    if (flagState(knownOrder, el.sub.value) === 'no') setSelect(el.sub, 'Other');
+    if (flagState(knownOrder, el.sub.value) === 'no') el.sub.value = 'Other';
+    if (el.subNote) {
+      el.subNote.hidden = !off.length;
+      el.subNote.textContent = off.length ? 'Not available for this order now: ' + off.join(', ') : '';
+    }
+    syncHint();
   }
-  document.getElementById('tkTypeChips').addEventListener('click', (e) => {
-    const b = e.target.closest('.pb-chip'); if (b) setSelect(el.category, b.dataset.cat);
-  });
-  document.getElementById('tkActions').addEventListener('click', (e) => {
-    const b = e.target.closest('.pb-act');
-    if (!b || b.getAttribute('aria-disabled') === 'true') return;
-    setSelect(el.sub, b.dataset.sub); paintActs();
-  });
-  el.category.addEventListener('change', paintChips);
   el.sub.addEventListener('change', paintActs);
 
   const STEPS = ['Pending', 'Processing', 'Completed'];
@@ -191,9 +186,8 @@
     syncHint();
   }
   el.category.addEventListener('change', syncCategory);
-  el.sub.addEventListener('change', syncHint);
   syncCategory();
-  paintChips(); paintActs(); showOrderInfo('');
+  paintActs(); showOrderInfo('');
 
   if (window.PB_SUPPORT && PB_SUPPORT.telegram && el.tgCard && el.tgLink) {
     el.tgLink.href = PB_SUPPORT.telegram;
@@ -332,6 +326,7 @@
   function tState(t) {
     const s = String(t.status || 'Open').toLowerCase();
     if (s === 'resolved' || s === 'closed') return 'closed';
+    if (t.last_from === 'customer') return s === 'in progress' ? 'progress' : 'pending';
     if (t.admin_reply) return 'answered';
     return s === 'in progress' ? 'progress' : 'pending';
   }
@@ -361,6 +356,10 @@
     });
   }
 
+  const subjectOf = (t) => (t.category || 'Ticket') + (t.subcategory ? ' - ' + t.subcategory : '');
+  const lastUpdate = (t) => (Array.isArray(t.thread) && t.thread.length ? t.thread[t.thread.length - 1].at : (t.replied_at || t.created_at)) || '';
+  const stText = (t) => { const st = tState(t); return st === 'closed' ? (t.status || 'Closed') : ST_LABEL[st]; };
+
   function renderList() {
     const q = (el.search.value || '').trim().toLowerCase();
     const seen = lsGet(LS_SEEN, {});
@@ -369,7 +368,7 @@
     let list = all.filter((t) => inFilter(t, filter, seen));
     if (q) {
       list = list.filter((t) => [t.ticket_id, t.order_id, t.category, t.subcategory, t.message, t.status, t.admin_reply]
-        .join(' ').toLowerCase().includes(q));
+        .concat((t.thread || []).map((m) => m.text)).join(' ').toLowerCase().includes(q));
     }
     if (!list.length) {
       el.list.innerHTML = `<div class="pb-empty rf-tk-empty">${!sessToken() ? 'Log in to see your tickets.' : ((q || filter !== 'all') ? 'No tickets found.' : 'No tickets yet.')}</div>`;
@@ -378,60 +377,114 @@
     el.list.innerHTML = list.map((t) => {
       const unread = t.admin_reply && seen[t.ticket_id] !== t.replied_at;
       const st = tState(t);
-      const stLabel = st === 'closed' ? (t.status || 'Closed') : ST_LABEL[st];
-      const title = escapeHtml(t.category || 'Ticket') + (t.subcategory ? ' · ' + escapeHtml(t.subcategory) : '');
-      const ico = CAT_ICON[t.category] || CAT_ICON.Other;
       return `
-      <details class="pb-ticket rf-tk-card${unread ? ' is-unread' : ''}" data-id="${escapeHtml(t.ticket_id)}" data-replied="${escapeHtml(t.replied_at || '')}">
-        <summary>
-          <span class="rf-iconsq rf-tk-card__ic"><svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></span>
-          <span class="rf-tk-card__main">
-            <span class="rf-tk-card__title">${title}</span>
-            <span class="rf-tk-card__chips">
-              <span class="rf-chip rf-chip--id">#${escapeHtml(t.ticket_id)}</span>
-              ${t.order_id ? `<span class="rf-chip">Order ${escapeHtml(t.order_id)}</span>` : ''}
-              <span class="rf-chip rf-chip--date">${escapeHtml(t.created_at || '')}</span>
-            </span>
-          </span>
-          <span class="rf-tk-card__badges">
-            ${unread ? '<span class="pb-new rf-tk-new">NEW</span>' : ''}
-            <span class="rf-tk-st rf-tk-st--${st}">${escapeHtml(stLabel)}</span>
-          </span>
-        </summary>
-        <div class="pb-t-body">
-          <div class="pb-t-label">Your message</div>
-          <p>${escapeHtml(t.message)}</p>
-          ${t.admin_reply
-            ? `<div class="pb-t-label">Support reply <span class="pb-t-time">${escapeHtml(t.replied_at || '')}</span></div><p class="pb-reply">${escapeHtml(t.admin_reply)}</p>`
-            : '<div class="pb-t-wait">Waiting for a reply…</div>'}
-        </div>
-      </details>`;
+      <button type="button" class="tk-item${unread ? ' is-unread' : ''}" data-id="${escapeHtml(t.ticket_id)}">
+        ${unread ? '<span class="tk-unread">Unread</span>' : ''}
+        <span class="tk-col tk-col--id"><span class="tk-h">ID</span><span class="tk-v">${escapeHtml(t.ticket_id)}</span></span>
+        <span class="tk-col tk-col--sub"><span class="tk-h">Subject</span><span class="tk-v tk-v--link">${escapeHtml(subjectOf(t))}</span></span>
+        <span class="tk-col tk-col--st"><span class="tk-h">Status</span><span class="tk-v tk-s tk-s--${st}">${escapeHtml(stText(t))}</span></span>
+        <span class="tk-col tk-col--up"><span class="tk-h">Last update</span><span class="tk-v">${escapeHtml(lastUpdate(t))}</span></span>
+      </button>`;
     }).join('');
   }
 
-  // mark a reply as read when the ticket is opened
-  el.list.addEventListener('toggle', (e) => {
-    const d = e.target;
-    if (!d.classList || !d.classList.contains('pb-ticket') || !d.open) return;
-    const id = d.dataset.id, replied = d.dataset.replied;
-    if (!replied) return;
+  // ---------- detail view: conversation + information ----------
+  const REPLY_ENABLED = true;    // needs the "ticket_reply" action (Code.gs v-ticket-thread); with an older Code.gs the box just shows the server's error
+  let openId = null;
+  function markSeen(t) {
+    if (!t || !t.replied_at) return;
     const seen = lsGet(LS_SEEN, {});
-    if (seen[id] === replied) return;
-    seen[id] = replied;
+    if (seen[t.ticket_id] === t.replied_at) return;
+    seen[t.ticket_id] = t.replied_at;
     lsSet(LS_SEEN, seen);
-    const pill = d.querySelector('.pb-new');
-    if (pill) pill.remove();
-    d.classList.remove('is-unread');
     updateBadge();
-    paintFilters(merged(), lsGet(LS_SEEN, {}));   // counts only: re-rendering would close the ticket the customer just opened
-  }, true);
+  }
+  function bubble(who, time, text, mine, extra) {
+    return `<div class="tk-msg ${mine ? 'tk-msg--me' : 'tk-msg--sup'}">
+      <div class="tk-msg__av" aria-hidden="true">${mine ? 'Y' : 'S'}</div>
+      <div class="tk-msg__main">
+        <div class="tk-msg__meta"><b>${escapeHtml(who)}</b><span>${escapeHtml(time || '')}</span></div>
+        <div class="tk-msg__bub">${extra || ''}<p>${escapeHtml(text)}</p></div>
+      </div></div>`;
+  }
+  function renderDetail() {
+    const t = merged().find((x) => x.ticket_id === openId);
+    if (!t) { closeDetail(); return; }
+    const st = tState(t);
+    el.dTitle.textContent = subjectOf(t);
+    const head = '<div class="tk-msg__head"><b>' + escapeHtml(subjectOf(t)) + '</b>' + (t.order_id ? '<span>Order ID: ' + escapeHtml(t.order_id) + '</span>' : '') + '</div>';
+    const thr = Array.isArray(t.thread) && t.thread.length ? t.thread
+      : [{ from: 'customer', at: t.created_at, text: t.message }].concat(t.admin_reply ? [{ from: 'support', at: t.replied_at, text: t.admin_reply }] : []);
+    el.thread.innerHTML = thr.map((m, i) => m.from === 'customer'
+      ? bubble('You', m.at, m.text, true, i === 0 ? head : '')
+      : bubble('Support', m.at, m.text, false, '')).join('') +
+      (thr[thr.length - 1].from === 'customer' ? '<div class="tk-wait">Waiting for a reply…</div>' : '');
+    const rows = [['ID', '#' + t.ticket_id], ['Subject', subjectOf(t)], ['Status', stText(t)]];
+    if (t.order_id) rows.push(['Order ID', t.order_id]);
+    if (t.created_at) rows.push(['Created', t.created_at]);
+    if (t.replied_at) rows.push(['Last update', t.replied_at]);
+    el.info.innerHTML = rows.map((r) => `<div class="tk-info__row"><span>${escapeHtml(r[0])}</span><b class="${r[0] === 'Status' ? 'tk-s tk-s--' + st : ''}">${escapeHtml(r[1])}</b></div>`).join('');
+    el.replyBox.hidden = !(REPLY_ENABLED && st !== 'closed');
+  }
+  function openDetail(id) {
+    openId = id;
+    setRMsg(''); $('tkReplyText').value = '';
+    const t = merged().find((x) => x.ticket_id === id);
+    if (!t) return;
+    markSeen(t);
+    renderDetail();
+    el.listView.hidden = true; el.detailView.hidden = false;
+    renderList();
+    try { window.scrollTo({ top: 0 }); } catch (_) {}
+    if (el.back) el.back.focus({ preventScroll: true });
+  }
+  function closeDetail() {
+    openId = null;
+    el.detailView.hidden = true; el.listView.hidden = false;
+    renderList();
+  }
+  el.list.addEventListener('click', (e) => {
+    const b = e.target.closest('.tk-item'); if (b) openDetail(b.dataset.id);
+  });
+  el.back.addEventListener('click', closeDetail);
+
+  // ---------- follow-up reply ----------
+  const rBtn = $('tkReplySend'), rText = $('tkReplyText'), rMsg = $('tkReplyMsg');
+  function setRMsg(text, kind) { rMsg.textContent = text || ''; rMsg.className = 'pb-msg' + (text ? ' show ' + (kind || 'err') : ''); }
+  async function sendReply() {
+    setRMsg('');
+    const msg = rText.value.trim();
+    if (!openId) return;
+    if (!sessToken()) return setRMsg('Please log in to reply.');
+    if (msg.length < 2) return setRMsg('Write a message.');
+    const api = sheetApi();
+    if (!api) return setRMsg('Server is not configured.');
+    rBtn.disabled = true;
+    const lbl = rBtn.querySelector('span'); lbl.textContent = 'Sending…';
+    try {
+      const res = await fetch(api, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'ticket_reply', token: sessToken(), ticket_id: openId, message: msg }) });
+      const d = await res.json();
+      if (!d || d.ok !== true) {
+        setRMsg((d && d.message) || (d && d.error === 'auth' ? 'Your login has expired. Please log in again.' : 'The message was not sent. Please try again.'));
+        return;
+      }
+      rText.value = '';
+      setRMsg('Message sent.', 'ok');
+      await loadTickets();
+    } catch (_) {
+      setRMsg('Network problem — please try again.');
+    } finally {
+      rBtn.disabled = false; lbl.textContent = 'Submit';
+    }
+  }
+  rBtn.addEventListener('click', sendReply);
 
   if (el.filters) el.filters.addEventListener('click', (e) => {
     const b = e.target.closest('.rf-tk-f'); if (!b) return;
     filter = b.dataset.f || 'all'; renderList();
   });
-  el.searchBtn.addEventListener('click', renderList);
-  el.search.addEventListener('input', renderList);
+    el.search.addEventListener('input', renderList);
   el.search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderList(); } });
 
   async function loadTickets() {
@@ -439,12 +492,12 @@
     renderList();
     try {
       const data = await fetchMine();
-      if (data && data.ok && Array.isArray(data.tickets)) { accountList = data.tickets; renderList(); updateBadge(); }
+      if (data && data.ok && Array.isArray(data.tickets)) { accountList = data.tickets; renderList(); updateBadge(); if (openId) renderDetail(); }
       else if (data && data.error === 'auth') { accountList = []; renderList(); updateBadge([]); }
     } catch (_) { /* offline — keep what is on screen */ }
   }
 
-  function onOpen() { loadTickets(); }
+  function onOpen() { if (openId) closeDetail(); loadTickets(); }
   document.addEventListener('pb:tickets-open', onOpen);
   if (view.style.display === 'block') onOpen();   // opened by a /#tickets deep link before this file loaded
 
