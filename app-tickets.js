@@ -22,7 +22,7 @@
 
   const el = {
     category: $('tkCategory'), subWrap: $('tkSubWrap'), sub: $('tkSub'),
-    mobile: $('tkMobile'), orderId: $('tkOrderId'), orderHint: $('tkOrderHint'),
+    orderId: $('tkOrderId'), orderHint: $('tkOrderHint'),
     message: $('tkMessage'), files: $('tkFiles'), attachBtn: $('tkAttachBtn'),
     fileList: $('tkFileList'), msg: $('tkMsg'), submit: $('tkSubmit'),
     search: $('tkSearch'), searchBtn: $('tkSearchBtn'), list: $('tkList'),
@@ -41,8 +41,16 @@
     try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (_) { return fallback; }
   }
   function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {} }
-  const getLocal = () => lsGet(LS_TICKETS, []);
-  const setLocal = (list) => lsSet(LS_TICKETS, list.slice(0, 50));
+  // Tickets belong to the logged-in ACCOUNT (the server matches them by the session's mobile number), never to this browser.
+  let accountList = [];
+  const sessToken = () => { try { return localStorage.getItem('pb_wallet_token') || ''; } catch (_) { return ''; } };
+  async function fetchMine() {
+    const api = sheetApi(), token = sessToken();
+    if (!api || !token) return null;
+    const res = await fetch(api, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'ticket_list_me', token }) });
+    return res.json();
+  }
 
   function newTicketId() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -187,9 +195,6 @@
   syncCategory();
   paintChips(); paintActs(); showOrderInfo('');
 
-  el.mobile.value = lsGet(LS_MOBILE, '');
-  el.mobile.addEventListener('input', () => { el.mobile.value = el.mobile.value.replace(/\D/g, '').slice(0, 11); });
-
   if (window.PB_SUPPORT && PB_SUPPORT.telegram && el.tgCard && el.tgLink) {
     el.tgLink.href = PB_SUPPORT.telegram;
     el.tgCard.hidden = false;
@@ -229,11 +234,10 @@
     setMsg('');
     const category = el.category.value;
     const subcategory = category === 'Orders' ? el.sub.value : '';
-    const mobile = el.mobile.value.replace(/\D/g, '');
     const orderId = el.orderId.value.trim().toUpperCase();
     const message = el.message.value.trim();
 
-    if (!isValidMobile(mobile)) return setMsg('Enter a valid mobile number (11 digits, starting with 01).');
+    if (!sessToken()) return setMsg('Please log in to open a ticket.');
     if (category === 'Orders' && !orderId) return setMsg('Enter the Order ID for an Orders ticket.');
     if (message.length < 5) return setMsg('Write a message.');
     if (Date.now() - lastSubmitAt < COOLDOWN_MS) return setMsg('Please wait a moment and try again.');
@@ -262,7 +266,7 @@
         } catch (_) { /* skip an unreadable image rather than blocking the ticket */ }
       }
       if (!pendingTicketId) pendingTicketId = newTicketId();
-      const payload = { action: 'ticket_create', ticket_id: pendingTicketId, category, subcategory, order_id: orderId, mobile, message, files };
+      const payload = { action: 'ticket_create', ticket_id: pendingTicketId, category, subcategory, order_id: orderId, token: sessToken(), message, files };
 
       const res = await fetch(api, {
         method: 'POST', mode: 'cors',
@@ -288,18 +292,10 @@
           if (ad && ad.error === 'auth') actNote = 'Session expired, so the direct request was not sent; an admin will review the ticket.';
           else if (ad && ad.ok) actNote = (ad.message || 'Request sent.');
           else actNote = ((ad && ad.message) || 'Direct request failed') + ' — an admin will review the ticket.';
-          if (ad && ad.ok && ad.ticket_id && ad.ticket_id !== doneTicketId) {
-            // সার্ভার অন্য একটি Open টিকিটে রিপ্লাই বসাবে; সেটিও এই ডিভাইসে দেখাই
-            setLocal([{ ticket_id: ad.ticket_id, created_at: new Date().toLocaleString('en-GB'), category, subcategory, order_id: orderId, message: message.slice(0, 300), status: 'Open' }]
-              .concat(getLocal().filter((t) => t.ticket_id !== ad.ticket_id)));
-          }
         } catch (_) { actNote = 'Network problem: the direct request was not sent; an admin will review the ticket.'; }
       }
 
-      // success — remember it on this device
-      const entry = { ticket_id: pendingTicketId, created_at: new Date().toLocaleString('en-GB'), category, subcategory, order_id: orderId, message: message.slice(0, 300), status: 'Open' };
-      setLocal([entry].concat(getLocal().filter((t) => t.ticket_id !== entry.ticket_id)));
-      lsSet(LS_MOBILE, mobile);
+      // success — the list below is reloaded from the account on the server
       lastSubmitAt = Date.now();
       setMsg(`Ticket submitted. Ticket ID: ${doneTicketId}` + (actNote ? ' — ' + actNote : ''), 'ok');
       pendingTicketId = null;
@@ -317,7 +313,7 @@
 
   // ---------- list + search ----------
   function merged() {
-    return getLocal().map((t) => Object.assign({}, t, serverData[t.ticket_id] || {}));
+    return accountList;
   }
   function unreadCount(list) {
     const seen = lsGet(LS_SEEN, {});
@@ -376,7 +372,7 @@
         .join(' ').toLowerCase().includes(q));
     }
     if (!list.length) {
-      el.list.innerHTML = `<div class="pb-empty rf-tk-empty">${(q || filter !== 'all') ? 'No tickets found.' : 'No tickets yet.'}</div>`;
+      el.list.innerHTML = `<div class="pb-empty rf-tk-empty">${!sessToken() ? 'Log in to see your tickets.' : ((q || filter !== 'all') ? 'No tickets found.' : 'No tickets yet.')}</div>`;
       return;
     }
     el.list.innerHTML = list.map((t) => {
@@ -439,39 +435,25 @@
   el.search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderList(); } });
 
   async function loadTickets() {
-    renderList();                       // instant, from this device
-    const api = sheetApi();
-    const ids = getLocal().map((t) => t.ticket_id);
-    if (!api || !ids.length) return;
+    if (!sessToken()) { accountList = []; renderList(); updateBadge([]); return; }
+    renderList();
     try {
-      const res = await fetch(api + '?action=ticket_list&ids=' + encodeURIComponent(ids.join(',')));
-      const data = await res.json();
-      if (data && data.ok && Array.isArray(data.tickets)) {
-        serverData = {};
-        data.tickets.forEach((t) => { serverData[t.ticket_id] = t; });
-        renderList();
-        updateBadge();
-      }
-    } catch (_) { /* offline — the local copy is already on screen */ }
+      const data = await fetchMine();
+      if (data && data.ok && Array.isArray(data.tickets)) { accountList = data.tickets; renderList(); updateBadge(); }
+      else if (data && data.error === 'auth') { accountList = []; renderList(); updateBadge([]); }
+    } catch (_) { /* offline — keep what is on screen */ }
   }
 
   function onOpen() { loadTickets(); }
   document.addEventListener('pb:tickets-open', onOpen);
   if (view.style.display === 'block') onOpen();   // opened by a /#tickets deep link before this file loaded
 
-  // Sidebar badge: quietly check for replies shortly after page load
-  if (getLocal().length) {
+  // Sidebar badge: quietly check for replies shortly after page load (logged-in account only)
+  if (sessToken()) {
     setTimeout(async () => {
-      const api = sheetApi();
-      if (!api) return;
       try {
-        const ids = getLocal().map((t) => t.ticket_id).join(',');
-        const res = await fetch(api + '?action=ticket_list&ids=' + encodeURIComponent(ids));
-        const data = await res.json();
-        if (data && data.ok) {
-          data.tickets.forEach((t) => { serverData[t.ticket_id] = t; });
-          updateBadge();
-        }
+        const data = await fetchMine();
+        if (data && data.ok && Array.isArray(data.tickets)) { accountList = data.tickets; updateBadge(); }
       } catch (_) {}
     }, 2500);
   }
