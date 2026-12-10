@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210h" />
+<link rel="stylesheet" href="design/skin.css?v=20261210j" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -592,6 +592,17 @@
       <section class="rf-card bd-top" id="bdTopServices" aria-label="Top services" hidden>
         <div class="bd-top__head"><h3>Top Services</h3><button type="button" id="bdTopAll">See All</button></div>
         <div class="bd-top__list" id="bdTopList"></div>
+      </section>
+
+      <!-- Important Notes (md: blue left-border card, 4 check lines; wording = Boostplus's real rules) -->
+      <section class="rf-card bd-notes" id="bdNotes" aria-label="Important notes">
+        <h3>Important Notes</h3>
+        <ul class="bd-notes__list">
+          <li><span aria-hidden="true">✅</span><span>Check your link and quantity before you pay — a wrong order <b>cannot be refunded</b>.</span></li>
+          <li><span aria-hidden="true">✅</span><span>Wait until an order is <b>Completed</b> before ordering the same link again.</span></li>
+          <li><span aria-hidden="true">✅</span><span>Keep the profile or post <b>public</b> while the order runs.</span></li>
+          <li><span aria-hidden="true">✅</span><span>Need help? Open a ticket from <button type="button" class="rf-inlink" data-go="tickets">Support</button> — we reply as fast as possible.</span></li>
+        </ul>
       </section>
       </div><!-- /#rfMain -->
 
