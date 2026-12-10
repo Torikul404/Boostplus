@@ -115,7 +115,7 @@
   function stKey(st) {
     const k = String(st || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
     if (k === 'rejected' || k === 'canceled' || k === 'cancelled') return 'Canceled';
-    if (k === 'in progress') return 'In progress';
+    if (k === 'in progress' || k === 'processing') return 'In progress';
     return k ? k.charAt(0).toUpperCase() + k.slice(1) : '';
   }
   function fmtDate(v) {
@@ -129,16 +129,6 @@
     const mins = Math.max(1, Math.ceil((Number(ms) - Date.now()) / 60000));
     const h = Math.floor(mins / 60), m = mins % 60;
     return h > 0 ? (h + 'h ' + m + 'm') : (m + 'm');
-  }
-  function actionsHtml(o) {
-    const id = esc(o.order_id);
-    const out = [];
-    if (o.can_refill) {
-      const wait = Number(o.refill_next_ms) > Date.now();
-      out.push('<button type="button" class="pb-oh-act pb-oh-refill" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="Next refill in: ' + esc(waitLabel(o.refill_next_ms)) + '"' : '') + '>🔄 Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
-    }
-    // Speed up / Cancel request / সাহায্য বাটন অর্ডার হিস্ট্রিতে আর দেখানো হয় না (শুধু Refill থাকে)
-    return out.length ? out.join(' ') : '<span class="pb-oh-note">—</span>';
   }
   function showMsg(text, ok) {
     const el = $('ohMsg');
@@ -159,15 +149,6 @@
         subcategory: sub, order_id: String(id).toUpperCase(), message: 'Request from the orders page', status: 'Open' });
       localStorage.setItem(KEY, JSON.stringify(list.slice(0, 50)));
     } catch (e) {}
-  }
-  // সাহায্য: সহায়তা পাতা খুলে Order ID বসিয়ে দেয় (সহায়তা পাতা নিজেই অর্ডারের ফ্ল্যাগ দেখে বাটন দেখায়)
-  function openHelp(id) {
-    const go = document.querySelector('[data-go="tickets"]');
-    if (go) go.click(); else { location.hash = 'tickets'; }
-    setTimeout(function () {
-      const inp = $('tkOrderId');
-      if (inp) { inp.value = String(id); inp.dispatchEvent(new Event('input', { bubbles: true })); try { inp.focus({ preventScroll: false }); } catch (e) {} }
-    }, 60);
   }
   // Sends one order action (refill / speedup / cancel) to the server. Returns {ok, text}. Used by the Refill button and by the Report window.
   async function runAction(act, id) {
@@ -191,7 +172,6 @@
   async function doAction(btn) {
     const act = btn.dataset.act, id = btn.dataset.id;
     if (!id || btn.disabled) return;
-    if (act === 'help') { openHelp(id); return; }
     if (act === 'report') { openReport(id); return; }
     const sure = 'Send a refill request for order ' + id + '?';
     if (!window.confirm(sure)) return;
@@ -277,68 +257,30 @@
     const first = ov.querySelector('.pb-rp-opt') || cls; try { first.focus(); } catch (e) {}
   }
 
-  // Buy now / ReOrder: opens New order with the same service + link + quantity filled in (the customer still checks and submits).
-  // Waits (up to ~5 s) if the service list is still loading; tells the customer if the service is not in the list any more.
-  function reorder(id) {
-    const o = all.find((x) => String(x.order_id) === String(id));
-    if (!o || !o.service_code) return;
-    const code = String(o.service_code);
-    const state = () => (typeof catalogLoadState !== 'undefined' ? catalogLoadState : '');
-    const list = () => (typeof allPackages !== 'undefined' && allPackages) ? allPackages : [];
-    let tries = 0;
-    (function wait() {
-      // 'loading' / 'popular' = the service list is still on its way; 'full' = loaded (it can still be empty); 'error' = failed
-      const st = state();
-      if ((st === 'loading' || st === 'popular' || (!st && !list().length)) && tries++ < 25) { setTimeout(wait, 200); return; }
-      if (st === 'error') { showMsg('The service list could not be loaded. Please refresh the page and try again.', false); return; }
-      if (st === 'loading' || st === 'popular') { showMsg('The service list is still loading. Please try again in a moment.', false); return; }
-      if (!list().some((p) => String(p.code) === code)) { showMsg('Service #' + code + ' is not available any more. Please choose another service from New order.', false); return; }
-      showMsg('', true);
-      if (window.PB_nav && PB_nav.go) PB_nav.go('new-order');
-      setTimeout(() => {
-        try { pickSearchResult(code); } catch (err) { console.warn('reorder:', err); }
-        let n = 0;
-        (function fill() {
-          const l = $('abLink'), q = $('abQty');
-          if (l && q) {
-            l.value = o.link || ''; q.value = o.quantity || '';
-            ['input', 'change'].forEach((t) => { l.dispatchEvent(new Event(t, { bubbles: true })); q.dispatchEvent(new Event(t, { bubbles: true })); });
-            // pickSearchResult can finish after the first fill and clear the fields: check again once and refill if needed
-            if (n++ < 2) setTimeout(() => { if (l.value !== (o.link || '') || String(q.value) !== String(o.quantity || '')) fill(); }, 250);
-          } else if (n++ < 10) setTimeout(fill, 150);
-        })();
-      }, 200);
-    })();
-  }
   function shortLink(l) { return String(l || '').replace(/^https?:\/\//i, ''); }
 
-  // ---------- list state ----------
-  let sortBy = 'new';
-  let shown = 20;
-  const PAGE = 20;
+  // ---------- list state (demo: 5 orders per page, numbered pager) ----------
+  let page = 1;
+  const PER = 5;
   const liveMap = {};      // order_id -> { start_count, remains, live, ts }
   let liveBusy = false;
-  const sel = new Set();   // selected order_id values (bulk bar)
 
   const ACTIVE = ['pending', 'processing'];
   const lc = (v) => String(v || '').toLowerCase();
   function toDate(v) { const d = new Date(String(v || '')); return isNaN(d.getTime()) ? null : d; }
   function money(v) { const n = Number(v); return isNaN(n) ? String(v == null ? '' : v) : (n % 1 ? n.toFixed(2) : String(n)); }
 
+  const FILTER_LABELS = { All: 'All', Pending: 'Pending', 'In progress': 'In Progress', Completed: 'Completed', Partial: 'Partial', Canceled: 'Canceled' };
   function counts() {
-    const c = { All: all.length, Pending: 0, 'In progress': 0, Processing: 0, Completed: 0, Partial: 0, Canceled: 0 };
-    let spent = 0, active = 0;
+    const c = { All: all.length, Pending: 0, 'In progress': 0, Completed: 0, Partial: 0, Canceled: 0 };
     all.forEach((o) => {
       const k = stKey(o.status);
       if (c[k] !== undefined) c[k]++;
-      if (k !== 'Canceled') spent += Number(o.amount) || 0;
-      if (ACTIVE.indexOf(lc(k)) !== -1 || k === 'In progress') active++;
     });
-    document.querySelectorAll('.pb-oh-c').forEach((el) => { el.textContent = c[el.dataset.c] || 0; });
-    if ($('ohStTotal')) $('ohStTotal').textContent = all.length;
-    if ($('ohStSpent')) $('ohStSpent').textContent = '৳' + money(Math.round(spent * 100) / 100);
-    if ($('ohStActive')) $('ohStActive').textContent = active;
-    if ($('ohStDone')) $('ohStDone').textContent = c.Completed;
+    document.querySelectorAll('.pb-oh-f').forEach((el) => {
+      const k = el.dataset.st;
+      el.textContent = (FILTER_LABELS[k] || k) + ' (' + (c[k] || 0) + ')';
+    });
   }
 
   function filtered() {
@@ -349,9 +291,7 @@
       return (String(o.order_id) + ' ' + did(o) + ' ' + o.link + ' ' + o.service_name + ' ' + o.service_code + ' ' + o.status + ' ' + o.created_at).toLowerCase().indexOf(q) !== -1;
     });
     const ts = (o) => { const d = toDate(o.created_at); return d ? d.getTime() : 0; };
-    if (sortBy === 'old') rows.sort((x, y) => ts(x) - ts(y));
-    else if (sortBy === 'amt') rows.sort((x, y) => (Number(y.amount) || 0) - (Number(x.amount) || 0));
-    else rows.sort((x, y) => ts(y) - ts(x));
+    rows.sort((x, y) => ts(y) - ts(x));
     return rows;
   }
 
@@ -361,7 +301,7 @@
   async function loadLive() {
     if (liveBusy || !token()) return;
     const rank = { processing: 0, 'in progress': 0, partial: 1, completed: 2 };
-    const ids = filtered().slice(0, shown)
+    const ids = filtered().slice((page - 1) * PER, page * PER)
       .filter((o) => rank[lc(o.status)] !== undefined)
       .filter((o) => { const lv = liveMap[String(o.order_id)]; return !lv || Date.now() - lv.ts > 25000; })
       .sort((a, b) => rank[lc(a.status)] - rank[lc(b.status)])
@@ -392,16 +332,7 @@
 
 
   function chg(v) { const n = Number(v); return isNaN(n) ? String(v == null ? '' : v) : String(parseFloat(n.toFixed(5))); }
-  // R13c: date-group chip (calendar icon + "17 Nov 2026") before the first order of each day.
-  // The day comes from the same date text the Date column shows (fmtDate), so chip and column always agree.
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function dayText(o) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fmtDate(o.created_at));
-    return m && MON[+m[2] - 1] ? (+m[3] + ' ' + MON[+m[2] - 1] + ' ' + m[1]) : 'Earlier';
-  }
-  // ---------- order card (one layout on every screen width; the old table code was removed in R13e) ----------
-  // Real data only: Start count / Remains come from the live status call (liveMap); a box with no value is not drawn.
-  const openDet = new Set();      // order_id values whose Details panel is open (kept across re-renders)
+  // ---------- order card icons (the Report dialog uses these) ----------
   const OCI = {
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.3"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -422,185 +353,82 @@
   function oci(name, cls) {
     return '<svg class="' + (cls || 'rf-oc-ic') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + OCI[name] + '</svg>';
   }
-  // platform of the ordered service: from the catalog (by code), else from the service name; no match -> generic tag icon
-  let pkgMap = null, pkgRef = null;
-  const PLAT_NAMES = [['instagram', /instagram/i], ['tiktok', /tik\s?tok/i], ['youtube', /youtube/i], ['facebook', /facebook/i],
-    ['telegram', /telegram/i], ['whatsapp', /whats\s?app/i], ['twitter', /twitter|\bx\b\s*(\(|-|\u2013|followers|likes|views|post)/i]];
-  function platOf(o) {
-    try {
-      if (typeof allPackages !== 'undefined' && allPackages.length) {
-        if (pkgRef !== allPackages) { pkgRef = allPackages; pkgMap = new Map(); allPackages.forEach((p) => pkgMap.set(String(p.code), p.platform || '')); }
-        const pl = pkgMap.get(String(o.service_code || ''));
-        if (pl) return pl;
-      }
-    } catch (e) {}
-    const n = String(o.service_name || '');
-    for (let i = 0; i < PLAT_NAMES.length; i++) if (PLAT_NAMES[i][1].test(n)) return PLAT_NAMES[i][0];
-    return '';
+  // ---------- order card: exactly the demo layout ----------
+  // Top: #ID + status pill + date + Refill/Cancel. Service + link.
+  // Meta grid: Quantity / Delivered / Remaining / Charge. Progress bar + "% complete".
+  function pillFor(o) {
+    const k = stKey(o.status);
+    const map = { Completed: ['Completed', 'green'], 'In progress': ['In Progress', 'blue'], Partial: ['Partial', 'orange'], Pending: ['Pending', 'grey'], Canceled: ['Canceled', 'red'] };
+    const m = map[k] || [statusLabel(o.status) || k, 'grey'];
+    return '<span class="oh-pill ' + m[1] + '">' + esc(m[0]) + '</span>';
   }
-  const platCache = {};
-  function platIconHtml(pl) {
-    if (!pl) return oci('tag');
-    if (platCache[pl] === undefined) {
-      const el = document.querySelector('#services-view .platform-bar .platform-btn[data-platform="' + pl + '"] svg');
-      platCache[pl] = el ? el.outerHTML : '';
-    }
-    return platCache[pl] || oci('tag');
-  }
-  function ocState(o) {
-    const k = lc(o.status);
-    if (k === 'completed') return ['completed', 'check'];
-    if (k === 'pending') return ['pending', 'clock'];
-    if (k === 'processing' || k === 'in progress') return ['processing', 'sync'];
-    if (k === 'partial') return ['partial', 'half'];
-    if (/^(rejected|canceled|cancelled)$/.test(k)) return ['canceled', 'x'];
-    return ['other', 'tag'];
-  }
-  const LIVE_STATES = { processing: 1, 'in progress': 1, partial: 1, completed: 1 };
-  // value for Start count / Remains: null = not known -> the box is not drawn (no fake zeros)
-  function liveVal(o, f) {
-    const k = lc(o.status);
-    if (!LIVE_STATES[k]) return null;
-    const lv = liveMap[String(o.order_id)];
-    if (!lv) return '…';
-    const v = lv.live ? lv[f] : null;
-    return v == null || v === '' || isNaN(Number(v)) ? null : num(v);
-  }
-  function statBox(label, value, cls) {
-    return '<div class="rf-oc-box' + (cls ? ' ' + cls : '') + '"><span class="rf-oc-k">' + label + '</span><b class="rf-oc-v">' + value + '</b></div>';
-  }
-  function ocDetail(o, id, started, remains) {
-    const safe = typeof safeHttpUrl === 'function' ? safeHttpUrl(o.link) : '';
-    const rows = [];
-    const row = (k, v) => rows.push('<div class="rf-oc-dr"><dt>' + k + '</dt><dd>' + v + '</dd></div>');
-    row('Order ID', esc(did(o)));
-    if (o.service_code || o.service_name) row('Service', esc((o.service_code ? '#' + o.service_code + ' ' : '') + (o.service_name || '')));
-    if (o.link) row('Link', safe ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(o.link) + '</a>' : esc(o.link));
-    row('Placed', esc(fmtDate(o.created_at)));
-    row('Status', esc(statusLabel(o.status)));
-    row('Quantity', esc(num(o.quantity)));
-    row('Charge', '৳' + esc(chg(o.amount)));
-    if (started != null && started !== '…') row('Start count', esc(started));
-    if (remains != null && remains !== '…') row('Remains', esc(remains));
-    const lv = liveMap[String(o.order_id)], q = Number(o.quantity);
-    if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0 && lc(o.status) !== 'pending') {
-      const pct = Math.max(0, Math.min(100, Math.round((q - Number(lv.remains)) / q * 100)));
-      row('Delivered', pct + '%');
-    }
-    const acts = [];
-    acts.push('<button type="button" class="rf-button rf-button--soft rf-button--sm pb-oh-act" data-act="help" data-id="' + id + '">' + oci('help') + 'Need help with this order?</button>');
-    return '<dl class="rf-oc-dl">' + rows.join('') + '</dl><div class="rf-oc-acts">' + acts.join(' ') + '</div>';
+  function metaBox(label, value) {
+    return '<div><small>' + label + '</small><b>' + value + '</b></div>';
   }
   function ocHtml(o) {
-    const id = esc(o.order_id), k = lc(o.status), st = ocState(o);
-    const on = sel.has(String(o.order_id)), isOpen = openDet.has(String(o.order_id));
-    const safe = typeof safeHttpUrl === 'function' ? safeHttpUrl(o.link) : '';
-    const linkHtml = o.link ? (safe ? '<a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(shortLink(o.link)) + '</a>' : '<span>' + esc(shortLink(o.link)) + '</span>') : '';
-    const active = k === 'pending' || k === 'processing' || k === 'in progress';
-    const started = liveVal(o, 'start_count'), remains = liveVal(o, 'remains');
+    const id = esc(o.order_id), k = stKey(o.status);
     const name = o.service_name || o.service_code || 'Order';
-    // Progress: a completed order is 100%; otherwise from the live Remaining vs Quantity when known.
-    let pct = null;
-    if (k === 'completed') pct = 100;
+    const link = o.link ? esc(shortLink(o.link)) : '';
+    const q = Number(o.quantity) || 0;
+    const charge = '৳' + esc(chg(o.amount));
+    // Delivered / Remaining: Completed = all delivered; Pending = none yet; otherwise from live status.
+    let delivered = null, remains = null, pct = null;
+    if (k === 'Completed') { delivered = q; remains = 0; pct = 100; }
+    else if (k === 'Pending') { delivered = 0; remains = q; pct = 0; }
     else {
-      const lv = liveMap[String(o.order_id)], q = Number(o.quantity);
-      if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0 && k !== 'pending') pct = Math.max(0, Math.min(100, Math.round((q - Number(lv.remains)) / q * 100)));
+      const lv = liveMap[String(o.order_id)];
+      if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0) {
+        remains = Number(lv.remains);
+        delivered = Math.max(0, q - remains);
+        pct = Math.max(0, Math.min(100, Math.round(delivered / q * 100)));
+      }
     }
+    const dv = delivered == null ? '—' : num(delivered);
+    const rm = remains == null ? '—' : num(remains);
     const prog = pct == null ? '' :
-      '<div class="rf-oc-prog" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><span class="rf-oc-prog__bar" style="width:' + pct + '%"></span></div>' +
-      '<div class="rf-oc-prog__lbl">Progress · ' + pct + '%</div>';
-    // Bottom action row: Refill (when allowed) + Cancel / Speed Up (opens the Report window).
+      '<div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
+      '<div class="oh-mut" style="margin-top:6px">' + pct + '% complete</div>';
+    // Actions: Refill (Completed/Partial, server allows) + Cancel (Pending/In Progress, server allows).
     const acts = [];
-    if (o.can_refill) acts.push(actionsHtml(o));
-    if (o.can_cancel || o.can_speedup) {
-      const rep = o.can_cancel ? ['flag', 'Cancel'] : ['bolt', 'Speed Up'];
-      acts.push('<button type="button" class="rf-button rf-button--warn rf-button--sm" data-act="report" data-id="' + id + '">' + oci(rep[0]) + rep[1] + '</button>');
+    if (o.can_refill && (k === 'Completed' || k === 'Partial')) {
+      const wait = Number(o.refill_next_ms) > Date.now();
+      acts.push('<button type="button" class="oh-btn soft small" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="Next refill in: ' + esc(waitLabel(o.refill_next_ms)) + '"' : '') + '>Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
     }
-    return '<article class="rf-oc s-' + st[0] + (on ? ' is-sel' : '') + '" data-id="' + id + '">' +
-      '<div class="rf-oc-top">' +
-        '<input type="checkbox" class="rf-oh-chk rf-oc-chk" data-sel="' + id + '"' + (on ? ' checked' : '') + ' aria-label="Select order ' + esc(did(o)) + '">' +
-        '<span class="rf-oc-plat" aria-hidden="true">' + platIconHtml(platOf(o)) + '</span>' +
-        '<b class="rf-oc-name" title="' + esc(name) + '">' + esc(name) + '</b>' +
-        '<button type="button" class="rf-oc-copy" data-copy="' + esc(did(o)) + '" title="Copy order ID" aria-label="Copy order ID ' + esc(did(o)) + '">' + oci('copy') + '<span>Copy</span></button>' +
-        (o.service_code && !active ? '<button type="button" class="rf-button rf-button--primary rf-button--sm rf-oc-buy" data-act="reorder" data-id="' + id + '">' + oci('cart') + 'Buy again</button>' : '') +
-        '<span class="rf-oc-st rf-oc-st--' + st[0] + '">' + oci(st[1]) + '<span>' + esc(statusLabel(o.status)) + '</span></span>' +
+    if (o.can_cancel && (k === 'Pending' || k === 'In progress')) {
+      acts.push('<button type="button" class="oh-btn ghost small" data-act="report" data-id="' + id + '">Cancel</button>');
+    }
+    return '<div class="oh-card">' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<b>#' + esc(did(o)) + '</b>' + pillFor(o) + '<span class="oh-mut">' + esc(fmtDate(o.created_at)) + '</span>' +
+        (acts.length ? '<span style="margin-left:auto">' + acts.join(' ') + '</span>' : '') +
       '</div>' +
-      '<div class="rf-oc-boxes"><span class="rf-oc-boxes__lbl">Start count</span><div class="rf-oc-boxes__row">' +
-        statBox('ID', '#' + esc(did(o))) + statBox('Date', esc(fmtDate(o.created_at))) + statBox('Quantity', esc(num(o.quantity))) +
-        (remains != null ? statBox('Remaining', esc(remains)) : (k === 'completed' ? statBox('Remaining', '0') : '')) +
-      '</div></div>' +
-      '<div class="rf-oc-svcblock"><span class="rf-oc-svcblock__lbl">Service</span>' +
-        '<b class="rf-oc-name" title="' + esc(name) + '">' + esc(name) + '</b>' +
-        '<span class="rf-oc-svcblock__det">Details: ' + (o.service_code ? '#' + esc(o.service_code) + ' · ' : '') + (linkHtml || '—') + '</span>' +
-        '<button type="button" class="rf-oc-more" data-det="' + id + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ocd-' + id + '">' + oci('eye') + '<span>Details</span></button></div>' +
+      '<div style="margin-top:8px"><b>' + esc(name) + '</b><br><span class="oh-mut">' + link + '</span></div>' +
+      '<div class="oh-meta-grid">' + metaBox('Quantity', num(q)) + metaBox('Delivered', dv) + metaBox('Remaining', rm) + metaBox('Charge', charge) + '</div>' +
       prog +
-      (acts.length ? '<div class="rf-oc-acts rf-oc-acts--card">' + acts.join(' ') + '</div>' : '') +
-      '<div class="rf-oc-detail" id="ocd-' + id + '"' + (isOpen ? '' : ' hidden') + '>' + ocDetail(o, id, started, remains) + '</div>' +
-    '</article>';
-  }
-  function dayChipHtml(txt) {
-    return '<div class="rf-oh-dayrow rf-oh-dayrow--card"><span class="rf-oh-day"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' + esc(txt) + '</span></div>';
+    '</div>';
   }
   function cardsHtml(list) {
-    let out = '', last = null;
-    list.forEach((o) => {
-      if (sortBy !== 'amt') { const t = dayText(o); if (t !== last) { out += dayChipHtml(t); last = t; } }
-      out += ocHtml(o);
-    });
-    return '<div class="rf-oc-list">' + out + '</div>';
+    return list.map(ocHtml).join('');
   }
 
   function render(fromLive) {
     const rows = filtered();
-    const part = rows.slice(0, shown);
-    $('ohList').innerHTML = cardsHtml(part);
+    const pages = Math.max(1, Math.ceil(rows.length / PER));
+    if (page > pages) page = pages;
+    const part = rows.slice((page - 1) * PER, page * PER);
+    $('ohList').innerHTML = part.length ? cardsHtml(part) : '';
     const em = $('ohEmpty');
     em.hidden = rows.length > 0;
-    if (!rows.length) em.textContent = loading ? 'Loading…' : (all.length ? 'No orders match this filter' : 'No orders yet');
-    const more = $('ohMore');
-    more.hidden = rows.length <= shown;
-    if (rows.length > shown) more.textContent = 'Show more (' + (rows.length - shown) + ' left)';
-    syncBulk(rows);
+    if (!rows.length) em.textContent = loading ? 'Loading…' : 'কোনো অর্ডার পাওয়া যায়নি।';
+    const pg = $('ohPager');
+    if (pg) {
+      let html = '';
+      for (let i = 1; i <= pages; i++) html += '<button type="button" data-opage="' + i + '" class="' + (i === page ? 'active' : '') + '">' + i + '</button>';
+      pg.innerHTML = pages > 1 ? html : '';
+    }
     if (!fromLive) loadLive();
   }
 
-  // ---------- bulk bar: Select all + Copy IDs ----------
-  function syncBulk(rows) {
-    rows = rows || filtered();
-    const all_ = $('ohSelAll'), btn = $('ohCopyIds');
-    if (!all_ || !btn) return;
-    const n = rows.reduce((a, o) => a + (sel.has(String(o.order_id)) ? 1 : 0), 0);
-    all_.disabled = !rows.length;
-    all_.checked = rows.length > 0 && n === rows.length;
-    all_.indeterminate = n > 0 && n < rows.length;
-    if ($('ohSelN')) $('ohSelN').textContent = sel.size;
-    btn.disabled = sel.size === 0;
-    btn.setAttribute('aria-label', sel.size ? 'Copy ' + sel.size + ' selected order ID' + (sel.size > 1 ? 's' : '') : 'Copy selected order IDs');
-  }
-  function copyIds() {
-    const ids = all.filter((o) => sel.has(String(o.order_id))).map(did);
-    if (!ids.length) return;
-    copyText(ids.join('\n'), $('ohCopyIds'));
-    showMsg('Copied ' + ids.length + ' order ID' + (ids.length > 1 ? 's' : '') + '.', true);
-    setTimeout(() => { const m = $('ohMsg'); if (m && /^Copied \d+ order ID/.test(m.textContent)) showMsg('', true); }, 2500);
-  }
-
-  function copyText(text, btn) {
-    const done = () => {
-      if (!btn) return;
-      btn.classList.add('copied');
-      setTimeout(() => btn.classList.remove('copied'), 1200);
-    };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); return; }
-    } catch (e) {}
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-    } catch (e) {}
-    done();
-  }
 
   /** ধাপ ১৬: ত্রুটিতে role=alert + "আবার চেষ্টা" বাটন; ঠিক হলে সাধারণ অবস্থায় ফেরে */
 function ohFail(msg) {
@@ -635,12 +463,8 @@ async function load(force) {
       if (d && d.ok) {
         all = (d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; });
         loadedAt = Date.now();
-        const have = new Set(all.map((o) => String(o.order_id)));
-        sel.forEach((k) => { if (!have.has(k)) sel.delete(k); });
-        shown = Math.max(shown, PAGE);
-        if ($('ohUpdated')) $('ohUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       } else if (d && d.error === 'auth') {
-        all = []; sel.clear();
+        all = [];
         guest.hidden = false; main.hidden = true;
       } else {
         failed = true;
@@ -663,43 +487,21 @@ async function load(force) {
       const b = e.target.closest('.pb-oh-f');
       if (!b) return;
       filter = b.dataset.st;
-      shown = PAGE;
+      page = 1;
       document.querySelectorAll('.pb-oh-f').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       render();
     });
-    const reset = () => { shown = PAGE; render(); };
+    const reset = () => { page = 1; render(); };
     $('ohSearch').addEventListener('input', reset);
     $('ohSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') reset(); });
-    $('ohSearchBtn').addEventListener('click', reset);
-    $('ohSort').addEventListener('change', () => { sortBy = $('ohSort').value; shown = PAGE; render(); });
-    $('ohRefresh').addEventListener('click', () => load(true));
-    $('ohMore').addEventListener('click', () => { shown += PAGE; render(); });
-    $('ohSelAll').addEventListener('change', () => {
-      const rows = filtered(), on = $('ohSelAll').checked;
-      rows.forEach((o) => { if (on) sel.add(String(o.order_id)); else sel.delete(String(o.order_id)); });
-      render(true);
-    });
-    $('ohCopyIds').addEventListener('click', copyIds);
-    $('ohList').addEventListener('change', (e) => {
-      const c = e.target.closest('input[data-sel]');
-      if (!c) return;
-      if (c.checked) sel.add(c.dataset.sel); else sel.delete(c.dataset.sel);
-      const tr = c.closest('tr, .rf-oc'); if (tr) tr.classList.toggle('is-sel', c.checked);
-      syncBulk();
+    $('ohPager').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-opage]');
+      if (!b) return;
+      page = +b.dataset.opage;
+      render();
     });
     $('ohList').addEventListener('click', (e) => {
-      const dt = e.target.closest('button[data-det]');
-      if (dt) {
-        const id = dt.dataset.det, panel = $('ocd-' + id), open = dt.getAttribute('aria-expanded') !== 'true';
-        dt.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (panel) panel.hidden = !open;
-        if (open) openDet.add(String(id)); else openDet.delete(String(id));
-        return;
-      }
-      const c = e.target.closest('button[data-copy]');
-      if (c) { copyText(c.dataset.copy, c); return; }
       const b = e.target.closest('button[data-act]');
-      if (b && b.dataset.act === 'reorder') { reorder(b.dataset.id); return; }
       if (b) doAction(b);
     });
     $('ohLoginBtn').addEventListener('click', openWallet);

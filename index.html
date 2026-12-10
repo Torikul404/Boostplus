@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210j" />
+<link rel="stylesheet" href="design/skin.css?v=20261210h" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -592,17 +592,6 @@
       <section class="rf-card bd-top" id="bdTopServices" aria-label="Top services" hidden>
         <div class="bd-top__head"><h3>Top Services</h3><button type="button" id="bdTopAll">See All</button></div>
         <div class="bd-top__list" id="bdTopList"></div>
-      </section>
-
-      <!-- Important Notes (md: blue left-border card, 4 check lines; wording = Boostplus's real rules) -->
-      <section class="rf-card bd-notes" id="bdNotes" aria-label="Important notes">
-        <h3>Important Notes</h3>
-        <ul class="bd-notes__list">
-          <li><span aria-hidden="true">✅</span><span>Check your link and quantity before you pay — a wrong order <b>cannot be refunded</b>.</span></li>
-          <li><span aria-hidden="true">✅</span><span>Wait until an order is <b>Completed</b> before ordering the same link again.</span></li>
-          <li><span aria-hidden="true">✅</span><span>Keep the profile or post <b>public</b> while the order runs.</span></li>
-          <li><span aria-hidden="true">✅</span><span>Need help? Open a ticket from <button type="button" class="rf-inlink" data-go="tickets">Support</button> — we reply as fast as possible.</span></li>
-        </ul>
       </section>
       </div><!-- /#rfMain -->
 
@@ -1445,64 +1434,31 @@
         </div>
 
         <div id="ohMain" hidden>
-          <section class="rf-card bd-page-head" aria-labelledby="ohTitle">
-            <span class="bd-page-head__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
-            <div class="bd-page-head__t"><h1 id="ohTitle">My Orders</h1><p>Track and manage your orders.</p></div>
-            <button type="button" class="rf-button rf-button--primary" data-bd-go="new-order">New Order</button>
-          </section>
-
-          <div class="pb-oh-stats" id="ohStats" aria-label="Order summary">
-            <div class="pb-oh-stat"><span class="v" id="ohStTotal">0</span><span class="l">Total orders</span></div>
-            <div class="pb-oh-stat"><span class="v" id="ohStSpent">৳0</span><span class="l">Total spent</span></div>
-            <div class="pb-oh-stat"><span class="v" id="ohStActive">0</span><span class="l">In progress</span></div>
-            <div class="pb-oh-stat"><span class="v" id="ohStDone">0</span><span class="l">Completed</span></div>
+          <div class="rf-card oh-head-card">
+            <h2>My Orders</h2>
+            <p class="sub">Track every order, request refill or cancel where available.</p>
           </div>
 
-          <div class="rf-card rf-oh-filter" id="ohFilterCard">
-            <div class="pb-oh-search">
-              <input id="ohSearch" class="pb-input" type="search" placeholder="Search by ID, service or link" autocomplete="off" inputmode="search" aria-label="Search orders">
-              <button type="button" id="ohSearchBtn" aria-label="Search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-              </button>
+          <div class="oh-toolbar">
+            <div class="oh-search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="ohSearch" class="pb-input" type="search" placeholder="Search by order ID, service or link…" autocomplete="off" inputmode="search" aria-label="Search orders">
             </div>
-          <div class="pb-oh-filters" id="ohFilters" role="group" aria-label="Order status">
-            <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="rf-oh-lb">All</span> <span class="pb-oh-c" data-c="All">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="rf-oh-lb">Pending</span> <span class="pb-oh-c" data-c="Pending">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12"/><path d="M13 7l5 5-5 5"/></svg><span class="rf-oh-lb">In Progress</span> <span class="pb-oh-c" data-c="In progress">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span class="rf-oh-lb">Completed</span> <span class="pb-oh-c" data-c="Completed">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg><span class="rf-oh-lb">Partial</span> <span class="pb-oh-c" data-c="Partial">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="rf-oh-lb">Canceled</span> <span class="pb-oh-c" data-c="Canceled">0</span></button>
-          </div>
           </div>
 
-          <div class="rf-card rf-oh-bulk" id="ohBulk">
-            <label class="rf-oh-all" for="ohSelAll">
-              <input type="checkbox" id="ohSelAll" class="rf-oh-chk" disabled>
-              <span>Select all orders</span>
-            </label>
-            <button type="button" class="rf-button rf-button--primary rf-oh-copyids" id="ohCopyIds" disabled aria-label="Copy selected order IDs">
-              <svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-              <span>Copy IDs</span>
-              <span class="rf-oh-n" id="ohSelN">0</span>
-            </button>
-            <button type="button" class="rf-button rf-button--soft rf-button--sm" id="ohClearSel">Clear selection</button>
+          <div class="oh-chips" id="ohFilters" role="group" aria-label="Order status">
+            <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true">All (0)</button>
+            <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false">Pending (0)</button>
+            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false">In Progress (0)</button>
+            <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false">Completed (0)</button>
+            <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false">Partial (0)</button>
+            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false">Canceled (0)</button>
           </div>
 
-          <div class="pb-oh-box">
-            <div class="pb-oh-tools">
-              <select id="ohSort" class="pb-oh-sort" aria-label="Sort orders">
-                <option value="new">Newest first</option>
-                <option value="old">Oldest first</option>
-                <option value="amt">Highest charge</option>
-              </select>
-              <button type="button" class="pb-oh-tool" id="ohRefresh">⟳ Refresh</button>
-            </div>
-            <div class="pb-oh-msg" id="ohMsg" role="status" aria-live="polite" hidden></div>
-            <div class="pb-oh-list" id="ohList"></div>
-            <div class="pb-oh-empty" id="ohEmpty" hidden></div>
-            <button type="button" class="pb-oh-more" id="ohMore" hidden>Load more</button>
-            <div class="pb-oh-upd" id="ohUpdated"></div>
-          </div>
+          <div class="oh-grid" id="ohList"></div>
+          <div class="oh-pager" id="ohPager"></div>
+          <div class="pb-oh-msg" id="ohMsg" role="status" aria-live="polite" hidden></div>
+          <div class="pb-oh-empty" id="ohEmpty" hidden></div>
         </div>
       </div>
     </div>
@@ -1907,7 +1863,7 @@ if ("serviceWorker" in navigator) {
   <script src="design/ref-shell.js?v=20261118r17" defer></script>
   <script src="design/ref-home.js?v=20261117r11a" defer></script>
 <script src="design/ref-rail.js?v=20261117r11b" defer></script>
-<script src="design/skin.js?v=20261210b" defer></script>
+<script src="design/skin.js?v=20261210a" defer></script>
 <script>
 (function(){
   var box=document.getElementById("lpPlat"); if(!box) return;
