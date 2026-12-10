@@ -315,10 +315,10 @@
 .bd-grp-h { display: none !important; }
 
 /* Demo sidebar icons: plain 20px line icons, #7FA6C4, no tile/background. */
-.pb-sidebar-nav .pb-side-item svg { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; color: #7FA6C4 !important; flex: 0 0 auto; }
+.pb-sidebar-nav .pb-side-item svg { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; color: #7FA6C4 !important; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
 
-/* Demo nav item: 44px tall, 12px gap, 12px radius, weight 600. No chevron on the active item. */
-.pb-sidebar-nav .pb-side-item { min-height: 44px; padding: 10px 12px; gap: 12px; border-radius: 12px; font-weight: 600; }
+/* Demo nav item: 44px tall, 12px gap, 12px radius. Text is a bit bolder (700) than the demo's 600, per the user. No chevron on the active item. */
+.pb-sidebar-nav .pb-side-item { min-height: 44px; padding: 10px 12px; gap: 12px; border-radius: 12px; font-weight: 700; }
 .pb-sidebar-nav .pb-side-item.active::after { display: none; }
 
 /* Active item: light blue (not solid blue), dark-blue text/icon. */
