@@ -339,7 +339,7 @@ function renderSearchDropdown(q) {
          + searchDdItems.map(p => {
       const price = packageSellPrice(p);
       return '<div class="sd-item" role="option" data-code="' + escapeHtml(String(p.code)) + '">'
-        + '<span class="sd-code">' + escapeHtml(String(p.code)) + '</span>'
+        + '<span class="sd-code">' + escapeHtml(pbCode(p.code)) + '</span>'
         + '<span class="sd-body">'
         +   '<span class="sd-name">' + escapeHtml(decodeEntities(p.name)) + '</span>'
         +   '<span class="sd-meta">' + priceWithDiscountHtml(p) + ' · Min ' + p.min + ' - Max ' + p.max + '</span>'
@@ -420,7 +420,7 @@ function packageSellPrice(pkg) {
 /** Multi-field search: code, name, category, platform */
 function matchesSearch(pkg, q) {
   if (!q) return true;
-  const code = String(pkg.code || "").toLowerCase();
+  const code = pbCode(pkg.code || "").toLowerCase();
   const name = String(pkg.name || "").toLowerCase();
   const cat = String(pkg.category || "").toLowerCase();
   const plat = String(pkg.platform || "").toLowerCase();
@@ -433,7 +433,7 @@ function matchesSearch(pkg, q) {
 /** Rank: exact code > code startsWith > code includes > name startsWith > other */
 function searchRank(pkg, q) {
   if (!q) return 0;
-  const code = String(pkg.code || "").toLowerCase();
+  const code = pbCode(pkg.code || "").toLowerCase();
   const name = String(pkg.name || "").toLowerCase();
   if (code === q) return 1000;
   if (code.startsWith(q)) return 800;
@@ -944,7 +944,7 @@ function populateServiceDropdown() {
       const price = packageSellPrice(selectedPkg);
       const sn = pbDropdownName(selectedPkg);
       const short = sn.length > 70 ? sn.slice(0, 68) + "…" : sn;
-      trigger.innerHTML = `<span class="svc-id-pill">${escapeHtml(String(selectedPkg.code))}</span> ${escapeHtml(short)}`;
+      trigger.innerHTML = `<span class="svc-id-pill">${escapeHtml(pbCode(selectedPkg.code))}</span> ${escapeHtml(short)}`;
     }
   }
   return pool;
@@ -1314,7 +1314,7 @@ document.getElementById("serviceTrigger")?.addEventListener("click", (e) => {
     const price = packageSellPrice(p);
     return {
       value: p.code,
-      badge: p.code,
+      badge: pbCode(p.code),
       label: `${pbDropdownName(p)} — ≈ ৳${price.toFixed(2)} per 1000${getDiscountInfo(p) ? ' 🔥 ' + getDiscountInfo(p).badge : ''}`
     };
   });
