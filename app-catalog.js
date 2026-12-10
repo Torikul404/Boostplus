@@ -944,7 +944,7 @@ function populateServiceDropdown() {
       const price = packageSellPrice(selectedPkg);
       const sn = pbDropdownName(selectedPkg);
       const short = sn.length > 70 ? sn.slice(0, 68) + "…" : sn;
-      trigger.textContent = `${selectedPkg.code} - ${short}`;
+      trigger.innerHTML = `<span class="svc-id-pill">${escapeHtml(String(selectedPkg.code))}</span> ${escapeHtml(short)}`;
     }
   }
   return pool;
