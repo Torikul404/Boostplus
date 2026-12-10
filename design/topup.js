@@ -67,13 +67,6 @@
   function logoSm(k) { return '<img class="rt-ml" src="' + IMG + k + '-s.png" alt="" width="40" height="40">'; }
   function mlogo(k) { return k === "npsb" ? '<img class="rt-ml rt-ml--wide" src="' + IMG + 'npsb.svg" alt="" width="56" height="40">' : logoSm(k); }
   function stepHead(no, title, sub) { return '<div class="rf-step"><span class="rf-step__no" aria-hidden="true">' + no + '</span><div><div class="rf-step__title">' + title + '</div><div class="rf-step__sub">' + sub + "</div></div></div>"; }
-  function instrText() {
-    var m = S.m;
-    if (!m || !M[m]) return "Select a method to see its fee and how the payment works.";
-    var f = FEE[m] ? "Fee ৳" + bn(FEE[m]) + " per ৳1,000. " : "";
-    var nx = m === "npsb" ? "Next, choose the wallet that receives the money, then transfer from your bank app via NPSB and add the Transaction ID." : "Next, enter your " + M[m].n + " number, send the exact total to our " + M[m].n + " number and add the Transaction ID.";
-    return "Minimum top-up ৳" + bn(CFG.min) + ". " + f + nx;
-  }
   function sumPanel() {
     var r = function (l, v, b) { return '<div class="rt-ro' + (b ? " rt-ro--b" : "") + '"><span>' + l + "</span><b>" + v + "</b></div>"; };
     return '<div class="rf-panel rt-sumbox">' + r("Amount", fmt(S.amt)) + r("Fee", fmt(feeOf(S.amt, S.m))) + r("Total to send", fmt(tot()), 1) + "</div>";
@@ -135,7 +128,7 @@
       var ms = Object.keys(M).map(function (k) { return '<button type="button" class="m" data-m="' + k + '" aria-pressed="' + (S.m === k) + '">' + mlogo(k) + '<span class="rt-mn">' + M[k].n + "</span></button>"; }).join("");
       var gk = function (ico, tone, t, s) { return '<div class="rf-row"><span class="rf-iconsq rf-iconsq--' + tone + '">' + ic(ico, 16) + '</span><div class="rf-row__body"><div class="rf-row__title">' + t + '</div><div class="rf-row__sub">' + s + "</div></div></div>"; };
       return page("index.html", 0,
-        '<section class="rf-card rf-card--form" aria-label="Method">' + stepHead(1, "Method", "Choose how you want to pay") + '<div class="rt-methods" role="group" aria-label="Payment method">' + ms + '</div><div class="rf-micro rt-mt">Instruction</div><div class="rf-panel rt-instr" id="instr">' + instrText() + "</div></section>" +
+        '<section class="rf-card rf-card--form" aria-label="Method">' + stepHead(1, "Method", "Choose how you want to pay") + '<div class="rt-methods" role="group" aria-label="Payment method">' + ms + '</div></section>' +
         '<section class="rf-card rf-card--form" aria-label="Amount">' + stepHead(2, "Amount", "Enter the amount you want to add") +
           '<label class="rf-label" for="amt">Amount (BDT)</label><div class="rf-field rf-field--lg rt-amt"><b aria-hidden="true">৳</b><input id="amt" type="number" inputmode="numeric" placeholder="0" value="' + (S.amt || "") + '"></div><div class="rf-hint" id="hint">Minimum ৳' + bn(CFG.min) + "</div>" +
           '<div class="rt-ro rt-mt"><span id="fl">Fee</span><b id="s3">' + fmt(feeOf(S.amt, S.m)) + '</b></div><div class="rt-ro"><span>Total to send</span><b id="s4">' + fmt(tot()) + '</b></div><div class="rt-ro"><span>Balance after top-up</span><b id="s2">' + (S.bal == null ? "—" : fmt(S.bal + S.amt)) + "</b></div>" +
