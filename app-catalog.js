@@ -1009,6 +1009,9 @@ function pbKnowBeforeHTML(p) {
 
 /* R11: Description panel for the New order form: up to 4 rows (Start, Speed, Refill, Quality) + a note.
    Same facts as pbKnowBeforeHTML (pbServiceFacts); a row whose value is unknown is not shown (D7). */
+/* R11: Description panel for the New order form: always 4 rows (Start, Speed, Refill, Quality) + yellow note.
+   Same facts as pbKnowBeforeHTML (pbServiceFacts); a value that cannot be parsed shows "—" (no guessing).
+   Refill row is still hidden on a refill conflict (pbRefillConflict) — a wrong refill promise is worse than a gap. */
 function pbDescRowsHTML(p) {
   const clean = v => String(v == null ? "" : v).replace(/^[^A-Za-z0-9]+/, "").trim();
   let f = [];
@@ -1023,21 +1026,17 @@ function pbDescRowsHTML(p) {
   const defs = [["start", "Start", "blue"], ["speed", "Speed", "purple"], ["refill", "Refill", "green"], ["quality", "Quality", "amber"]];
   let rows = "";
   defs.forEach(d => {
-    const r = g(d[0]);
-    if (!r) return;
     if (d[0] === "refill" && pbRefillConflict(p)) return;
-    const val = clean(r.val);
-    if (!val) return;
+    const r = g(d[0]);
+    const val = r ? clean(r.val) : "";
     rows += '<div class="rf-row"><span class="rf-iconsq' + (d[2] === "blue" ? "" : " rf-iconsq--" + d[2]) + '" aria-hidden="true">' + ic[d[0]] + '</span>' +
-      '<div class="rf-row__body"><div class="rf-row__title">' + d[1] + '</div></div><div class="rf-desc-val">' + escapeHtml(val) + '</div></div>';
+      '<div class="rf-row__body"><div class="rf-row__title">' + d[1] + '</div></div><div class="rf-desc-val">' + escapeHtml(val || "—") + '</div></div>';
   });
-  const notes = [];
-  if (g("start") || g("speed")) notes.push("Start time and speed follow the service description and can change with load.");
-  notes.push("Do not place a new order on the same link before the previous one is finished.");
-  notes.push("Use a correct public link. Private or invalid links may not be delivered.");
-  return (rows ? '<div class="rf-desc-card">' + rows + '</div>' : '') +
+  return '<div class="rf-desc-card">' + rows + '</div>' +
     '<div class="rf-note rf-desc-note"><div class="rf-note__title">⚠ Please read before ordering</div><ul>' +
-    notes.map(n => '<li>' + escapeHtml(n) + '</li>').join("") + '</ul></div>';
+    '<li>When the service is busy, the starting speed of the process may changes.</li>' +
+    '<li>Do not place multiple orders on the same link before your order is completed in the system.</li>' +
+    '</ul></div>';
 }
 
 function renderSelectedServiceCard() {
@@ -1071,7 +1070,7 @@ function renderSelectedServiceCard() {
   if (orderFields) {
     orderFields.style.display = "block";
     const mm = document.getElementById("abMinMax");
-    if (mm) mm.textContent = `Min: ${pkg.min} — Max: ${pkg.max}`;
+    if (mm) { const mn = Number(pkg.min), mx = Number(pkg.max); mm.textContent = (isFinite(mn) && isFinite(mx)) ? ("Min: " + mn.toLocaleString("en-US") + " - Max: " + mx.toLocaleString("en-US")) : ("Min: " + pkg.min + " — Max: " + pkg.max); }
     const qtyEl = document.getElementById("abQty");
     if (qtyEl && !qtyEl.value) qtyEl.placeholder = String(pkg.min || 100);
     updateAbCharge();

@@ -1,5 +1,5 @@
 /* app-bottomnav.js — মোবাইলের নিচের নেভিগেশন বার (ধাপ ১১)
-   নতুন অর্ডার · সার্ভিস · অর্ডার · ওয়ালেট · সহায়তা (ধাপ ২৮)
+   নতুন অর্ডার · আমার অর্ডার · ব্যালেন্স যোগ · সার্ভিস · সহায়তা
    নির্ভর করে: app-sidebar.js (window.PB_nav), #navWalletBtn (app-wallet.js/app-gate.js)।
    ডেস্কটপে (≥768px) CSS দিয়ে লুকানো — ওপরের নেভিগেশনই থাকে।
    ফিরে যেতে হলে index.html থেকে এই স্ক্রিপ্ট ও design/bottomnav.css এর লিংক সরান। */
@@ -15,8 +15,8 @@
     support: '<path d="M4 12a8 8 0 0 1 16 0v4.5a2 2 0 0 1-2 2h-1.5v-6H20M4 12.5h3.5v6H6a2 2 0 0 1-2-2z"/><path d="M15 20.5h-2.5"/>'
   };
   var ITEMS = [
-    ["order", "New order", "new"], ["services", "Services", "services"], ["orders", "Orders", "orders"],
-    ["funds", "Add funds", "funds"], ["support", "Tickets", "support"]
+    ["order", "New order", "new"], ["orders", "My Order", "orders"], ["funds", "Add Funds", "funds"],
+    ["services", "Services", "services"], ["support", "Support", "support"]
   ];
   var bar = null;
 

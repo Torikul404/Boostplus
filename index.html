@@ -68,6 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
+<link rel="stylesheet" href="design/skin.css?v=20261210a" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -147,46 +148,48 @@
           <span class="pb-acct-bal" id="pbAcctBal">—</span>
           <button type="button" class="pb-acct-add" id="pbAcctAdd" aria-label="Add funds">+</button>
         </div>
+        <div class="bd-level" id="bdLevel" aria-label="Account level">
+          <div class="bd-level__row"><span>NEW</span><b>2%</b><span>JUNIOR</span></div>
+          <div class="bd-level__bar"><span class="bd-level__fill"></span></div>
+        </div>
         <button type="button" class="pb-acct-login" id="pbAcctLogin" hidden>Log in / Register</button>
       </div>
+      <button type="button" class="bd-drawer-new" id="bdDrawerNew">✚ New Order</button>
+      <div class="bd-grp-h">MENU</div>
       <button type="button" class="pb-side-item" data-go="new-order">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
         <span>New order</span>
       </button>
       <button type="button" class="pb-side-item" data-go="orders">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19"/><circle cx="12" cy="14.5" r="2.6"/><path d="M14 16.5l1.8 1.8"/></svg>
-        <span>My Orders</span>
+        <span>My Order</span>
       </button>
       <button type="button" class="pb-side-item" id="pbSideAddFund">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M12 12.5v4M10 14.5h4"/></svg>
-        <span>Add Funds</span>
+        <span>Add Balance</span>
       </button>
       <button type="button" class="pb-side-item" data-go="tickets">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v2.5A1.5 1.5 0 0 0 4.5 19h15a1.5 1.5 0 0 0 1.5-1.5V15a2 2 0 0 1 0-6V6.5A1.5 1.5 0 0 0 19.5 5h-15A1.5 1.5 0 0 0 3 6.5V9z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg>
-        <span>Tickets</span>
+        <span>Support</span>
         <span class="pb-side-badge" id="pbTicketBadge" hidden>0</span>
       </button>
       <button type="button" class="pb-side-item" data-go="services">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg>
-        <span>Services</span>
+        <span>Services List</span>
       </button>
       <button type="button" class="pb-side-item" data-go="done">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
-        <span>Order Statistics</span>
+        <span>Statistics</span>
       </button>
-      <div class="rf-grp" id="rfGrpTools">
-        <button type="button" class="rf-grp-head" id="rfGrpToolsBtn" aria-expanded="false" aria-controls="rfGrpToolsBody">
-          <svg class="rf-grp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
-          <span class="rf-grp-t">Order Tools</span>
-          <svg class="rf-grp-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="rf-sub" id="rfGrpToolsBody" hidden>
-        <button type="button" class="pb-side-item" data-go="refunds">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/><path d="M12 8v8M9.8 10.2c.5-.8 1.3-1.2 2.3-1.2 1.3 0 2.1.6 2.1 1.5 0 2-4.4 1-4.4 3.2 0 .9.9 1.5 2.2 1.5 1 0 1.8-.4 2.3-1.2"/></svg>
-          <span>Refunds</span>
-        </button>
-        </div>
-      </div>
+      <button type="button" class="pb-side-item" data-go="refunds">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/><path d="M12 8v8M9.8 10.2c.5-.8 1.3-1.2 2.3-1.2 1.3 0 2.1.6 2.1 1.5 0 2-4.4 1-4.4 3.2 0 .9.9 1.5 2.2 1.5 1 0 1.8-.4 2.3-1.2"/></svg>
+        <span>Refunds</span>
+      </button>
+      <button type="button" class="pb-side-item" data-go="dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <div class="bd-grp-h">ACCOUNT &amp; HELP</div>
       <div class="rf-grp" id="rfGrpAcct">
         <button type="button" class="rf-grp-head" id="rfGrpAcctBtn" aria-expanded="false" aria-controls="rfGrpAcctBody">
           <svg class="rf-grp-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>
@@ -194,26 +197,18 @@
           <svg class="rf-grp-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="rf-sub" id="rfGrpAcctBody" hidden>
+        <a class="pb-side-item" href="terms.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M9 12.5h7M9 16h5"/></svg>
+          <span>Terms</span>
+        </a>
+        <button type="button" class="pb-side-item" data-go="notifications">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+          <span>Notifications</span>
+        </button>
         <button type="button" class="pb-side-item" data-go="account">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>
           <span>Account</span>
         </button>
-        <button type="button" class="pb-side-item" data-go="contact">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
-          <span>Contact</span>
-        </button>
-        <button type="button" class="pb-side-item" data-go="rules">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M9 12.5h7M9 16h5"/></svg>
-          <span>Rules &amp; Terms</span>
-        </button>
-        <button type="button" class="pb-side-item" id="pbSideChangePin">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg>
-          <span>Change PIN</span>
-        </button>
-        <a class="pb-side-item" id="pbSideWaChannel" href="https://chat.whatsapp.com/GRch1e9KUPw2OIobPGAHpH" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.5-4A8 8 0 1 1 20 11.5z"/><path d="M9 9.2c.3 2.3 2.5 4.5 5 5.3l1.2-1.2-1.8-1-.8.7c-.8-.3-1.6-1.1-2-2l.7-.8-1-1.8L9 9.2z"/></svg>
-          <span>WhatsApp Channel</span>
-        </a>
         <button type="button" class="pb-side-item" id="walBtnLogout">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9"/></svg>
           <span>Log out</span>
@@ -409,7 +404,7 @@
 
       <div id="userDash" class="user-dash" style="display:none;">
         <section class="rf-hero" id="rfHero" aria-label="Welcome">
-          <span class="rf-hero__pill"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>Fast, safe growth</span>
+          <span class="rf-hero__pill"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>Fast &amp; reliable growth</span>
           <h3 class="rf-hero__title">Welcome back, <span class="rf-hero__name" id="userDashName">—</span>! 👋</h3>
           <div id="udBadge" class="ud-badge" style="display:none;" role="status"></div>
           <p class="rf-hero__sub">Start a new order and grow your social media presence.</p>
@@ -421,16 +416,20 @@
         <div class="rf-tiles" id="rfTiles">
           <div class="rf-tile rf-tile--active">
             <span class="rf-iconsq rf-iconsq--lg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15v-4"/><path d="M21 9H5a2 2 0 0 1-2-2"/><path d="M21 9v7h-5a2 2 0 0 1 0-4h5"/></svg></span>
-            <div class="rf-tile__txt"><div class="rf-tile__label">Balance</div><div class="rf-tile__value" id="udBalance">৳0</div></div>
+            <div class="rf-tile__txt"><div class="rf-tile__label">Balance</div><div class="rf-tile__value" id="udBalance">৳0</div><div class="rf-tile__sub">Available to spend</div></div>
             <button type="button" class="rf-tile__add" id="udAddFundBtn" aria-label="Add funds"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
           </div>
           <div class="rf-tile">
             <span class="rf-iconsq rf-iconsq--lg rf-iconsq--green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
-            <div class="rf-tile__txt"><div class="rf-tile__label">Total Spend</div><div class="rf-tile__value" id="udSpend">৳0</div></div>
+            <div class="rf-tile__txt"><div class="rf-tile__label">Total Spend</div><div class="rf-tile__value" id="udSpend">৳0</div><div class="rf-tile__sub">Lifetime purchases</div></div>
           </div>
           <div class="rf-tile">
             <span class="rf-iconsq rf-iconsq--lg rf-iconsq--purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg></span>
-            <div class="rf-tile__txt"><div class="rf-tile__label">Total Orders</div><div class="rf-tile__value" id="udOrders">0</div></div>
+            <div class="rf-tile__txt"><div class="rf-tile__label">Total Orders</div><div class="rf-tile__value" id="udOrders">0</div><div class="rf-tile__sub">All time orders</div></div>
+          </div>
+          <div class="rf-tile">
+            <span class="rf-iconsq rf-iconsq--lg rf-iconsq--amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span>
+            <div class="rf-tile__txt"><div class="rf-tile__label">Status</div><div class="rf-tile__value bd-status-val">NEW</div><div class="rf-tile__sub">Account level: JUNIOR</div></div>
           </div>
           <div class="rf-tile" id="rfTileActive" hidden>
             <span class="rf-iconsq rf-iconsq--lg rf-iconsq--amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -444,7 +443,7 @@
 
       <!-- R11: "Jump straight to a platform" card (platform filter + search; same elements and ids as before) -->
       <section class="rf-card rf-platform" id="rfPlatformCard" aria-label="Find a service">
-        <div class="rf-micro">Jump straight to a platform</div>
+        <div class="rf-micro bd-plat-head">Jump straight to a platform</div>
       <!-- Platform Bar (SVG লোগো সহ) -->
       <div class="platform-bar" role="group" aria-label="Filter by platform">
         <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -542,7 +541,7 @@
               <div class="rf-total__txt"><div class="rf-total__lbl">Total amount</div><div class="rf-total__val" id="rfTotalAmt">0</div></div>
             </div>
             <div class="rf-total">
-              <span class="rf-iconsq rf-iconsq--lg" aria-hidden="true"><b class="rf-taka">৳</b></span>
+              <span class="rf-iconsq rf-iconsq--lg" aria-hidden="true"><b class="rf-taka">$</b></span>
               <div class="rf-total__txt"><div class="rf-total__lbl" id="rfChargeLbl">Charge</div><div class="ab-charge-box rf-total__val" id="abCharge" aria-labelledby="rfChargeLbl">৳0.00</div></div>
             </div>
           </div>
@@ -573,6 +572,30 @@
         </div>
         <div class="dd-options" id="ddOptions"></div>
       </div>
+
+      <!-- Order Summary -->
+      <section class="rf-card bd-summary" id="bdOrderSummary" aria-label="Order summary">
+        <h3>📋 Order Summary</h3>
+        <p class="bd-summary__empty" id="bdSummaryEmpty">Your order summary will appear here once you select a service.</p>
+        <dl class="bd-summary__rows" id="bdSummaryBody" hidden></dl>
+      </section>
+
+      <!-- How it works -->
+      <section class="bd-steps" id="bdHowItWorks" aria-label="How it works">
+        <h3>How it works — 4 simple steps</h3>
+        <div class="bd-steps__grid">
+          <div class="rf-card bd-step"><span class="bd-step__no" aria-hidden="true">1</span><b>Choose a service</b><p>Pick any platform and service you need.</p></div>
+          <div class="rf-card bd-step"><span class="bd-step__no" aria-hidden="true">2</span><b>Add funds</b><p>Top up using bKash, Nagad or Rocket.</p></div>
+          <div class="rf-card bd-step"><span class="bd-step__no" aria-hidden="true">3</span><b>Place your order</b><p>Enter your link &amp; quantity, then submit.</p></div>
+          <div class="rf-card bd-step"><span class="bd-step__no" aria-hidden="true">4</span><b>Watch it grow</b><p>Track delivery in real-time from My Orders.</p></div>
+        </div>
+      </section>
+
+      <!-- Top Services -->
+      <section class="rf-card bd-top" id="bdTopServices" aria-label="Top services" hidden>
+        <div class="bd-top__head"><h3>Top Services</h3><button type="button" id="bdTopAll">See All</button></div>
+        <div class="bd-top__list" id="bdTopList"></div>
+      </section>
       </div><!-- /#rfMain -->
 
       <!-- R11b: right rail (below the form on phones, beside it from 1180px). Own wording (D1); Important Notes = real rules (rules-view). -->
@@ -971,8 +994,14 @@
     <!-- Top-up View: every step is its own page -->
 <!-- PB:ZONE topup-view [L1 টপ-আপ] -->
     <div id="topup-view" class="view-section dark-section" style="display:none;">
-      <div class="track-box" style="max-width:480px;margin:0 auto;">
+      <div class="track-box bd-topup">
         <button type="button" id="tfBackWallet" class="af-back">← Balance</button>
+        <section class="rf-card bd-page-head" aria-labelledby="tfTitle">
+          <span class="bd-page-head__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg></span>
+          <div class="bd-page-head__t"><h1 id="tfTitle">Add Funds</h1><p>Add money to your account using bKash, Nagad, Rocket, Upay, Visa, Mastercard, PayPal or Crypto.</p></div>
+          <span class="bd-page-head__bal" id="bdTfBal">≈ ৳0.00</span>
+        </section>
+        <div class="bd-tf-grid">
           <!-- STEP A: amount + method (Add Funds card) -->
           <div id="tfStepA" class="af-card">
             <div class="af-head">
@@ -992,6 +1021,13 @@
                 <div class="tf-method pay-card" data-method="bKash" role="radio" aria-checked="false" tabindex="0"><img src="bKash.png" loading="lazy" decoding="async" alt="bKash" class="pay-logo-img"><span>bKash</span></div>
                 <div class="tf-method pay-card" data-method="Nagad" role="radio" aria-checked="false" tabindex="0"><img src="nagad.png" loading="lazy" decoding="async" alt="Nagad" class="pay-logo-img"><span>Nagad</span></div>
                 <div class="tf-method pay-card" data-method="Rocket" role="radio" aria-checked="false" tabindex="0"><img src="rocket.png" loading="lazy" decoding="async" alt="Rocket" class="pay-logo-img"><span>Rocket</span></div>
+                <div class="pay-card bd-tf-soon" data-soon="Upay" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#f97316;">U</span><span>Upay</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="Visa" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#1a1f71;">V</span><span>Visa</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="Mastercard" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#eb001b;">M</span><span>Mastercard</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="PayPal" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#003087;">P</span><span>PayPal</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="Crypto" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#f7931a;">C</span><span>Crypto</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="Binance Pay" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#f0b90b;color:#1e293b;">B</span><span>Binance Pay</span><em>Soon</em></div>
+                <div class="pay-card bd-tf-soon" data-soon="Bank Transfer" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#0ea5e9;">🏦</span><span>Bank Transfer</span><em>Soon</em></div>
               </div>
 
               <div class="af-note">Minimum top-up <b>৳20</b>. Choose a payment method and enter the amount.</div>
@@ -1004,17 +1040,17 @@
 
               <div class="af-label">Quick Amount</div>
               <div id="tfQuickAmts" class="af-quick">
-                <button type="button" class="tf-qamt" data-amt="50">৳50</button>
                 <button type="button" class="tf-qamt" data-amt="100">৳100</button>
                 <button type="button" class="tf-qamt" data-amt="200">৳200</button>
                 <button type="button" class="tf-qamt" data-amt="500">৳500</button>
                 <button type="button" class="tf-qamt" data-amt="1000">৳1000</button>
                 <button type="button" class="tf-qamt" data-amt="2000">৳2000</button>
+                <button type="button" class="tf-qamt" data-amt="5000">৳5000</button>
               </div>
 
               <div class="af-summary" aria-live="polite">
                 <div><span>AMOUNT</span><b id="afSumAmount">৳0.00</b></div>
-                <div><span>FEE</span><b class="af-green" id="afSumFee">৳0.00</b></div>
+                <div><span>Processing Fee (0%)</span><b class="af-green" id="afSumFee">৳0.00</b></div>
                 <div id="afSumBonusCell" hidden><span>BONUS 🎁</span><b class="af-green" id="afSumBonus">+৳0</b></div>
                 <div><span>YOU GET</span><b id="afSumTotal">৳0.00</b></div>
               </div>
@@ -1092,17 +1128,39 @@
 
           <div id="walletTopMsg" style="margin-top:10px;font-size:13px;color:#94a3b8;text-align:center;"></div>
 
+          <aside class="bd-tf-side">
+            <section class="rf-card bd-info" id="bdTutCard" aria-labelledby="bdTutTitle">
+              <h3 id="bdTutTitle"><span class="rf-iconsq" aria-hidden="true">▶</span>Watch Tutorial</h3>
+              <p>Watch our step-by-step tutorial on how to add funds to your account.</p>
+              <div class="bd-info__video">Your browser does not support the video tag.</div>
+            </section>
+            <section class="rf-card bd-info" id="bdBonusCard" aria-labelledby="bdBonusTitle" hidden>
+              <h3 id="bdBonusTitle"><span class="rf-iconsq" aria-hidden="true">🎁</span>Deposit bonus</h3>
+              <p>Get up to 10% bonus on your deposits. Bonus is calculated based on your deposit amount.</p>
+              <div class="bd-bonus__tiers" id="bdBonusTiers"></div>
+              <div class="bd-info__note">Note: Bonus is added automatically to your account balance after successful payment.</div>
+            </section>
+            <section class="rf-card bd-info" aria-labelledby="bdKnowTitle">
+              <h3 id="bdKnowTitle"><span class="rf-iconsq" aria-hidden="true">ℹ</span>Good to know</h3>
+              <ul class="bd-info__list">
+                <li>💳 Multiple payment methods available</li>
+                <li>⚡ Instant balance update after payment</li>
+                <li>🔒 Secure payment processing</li>
+              </ul>
+            </section>
+          </aside>
+        </div>
 
-          <div id="tfFundHistory" class="af-card">
-            <div class="af-head">
-              <div class="af-head-icon" aria-hidden="true">🕘</div>
-              <div>
-                <div class="af-title">Add Fund History</div>
-                <div class="af-sub">Recent deposits</div>
-              </div>
+        <div id="tfFundHistory" class="af-card">
+          <div class="af-head">
+            <div class="af-head-icon" aria-hidden="true">🕘</div>
+            <div>
+              <div class="af-title">Payment history</div>
+              <div class="af-sub">Recent deposits</div>
             </div>
-            <div class="af-body"><div id="walletFundHistory" class="muted" style="font-size:13px;">Loading…</div></div>
           </div>
+          <div class="af-body"><div id="walletFundHistory" class="muted" style="font-size:13px;">Loading…</div><nav class="bd-pager" id="tfHistPager" aria-label="Deposit history pages"></nav></div>
+        </div>
       </div>
     </div>
 
@@ -1174,15 +1232,22 @@
             <span class="sl-attn__car" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span>
           </button>
           <div class="sl-attn__body" id="slAttnBody" hidden>
-            <ul>
-              <li><b>Check the link and quantity.</b> A wrong link or quantity is not refundable.</li>
-              <li><b>Keep the profile or post public</b> while the order is running.</li>
-              <li><b>Prices are per 1,000.</b> Open <i>Details</i> on a service to see its refill terms.</li>
-            </ul>
+            <p>Please review our <button type="button" class="sl-lnk" data-go="rules">Terms of Service</button> and <a href="#faqSection">FAQ</a> before placing an order. Make sure your profile/account is public and the link is correct.</p>
             <div class="sl-attn__acts">
               <button type="button" class="sl-btn sl-buy" data-go="rules">Read the rules</button>
               <button type="button" class="sl-btn" data-go="tickets">Open a ticket</button>
             </div>
+          </div>
+        </section>
+        <section class="rf-card bd-kb" aria-labelledby="slKbTitle">
+          <div class="bd-kb__head">
+            <span class="rf-iconsq" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <div><h3 id="slKbTitle">Knowledge Base</h3><p>Frequently asked questions about our services. Click on a question to see the answer.</p></div>
+          </div>
+          <div class="faq-list">
+            <div class="faq-item"><button type="button" class="faq-question" aria-expanded="false"><span>How long does it take to start an order?</span><span class="faq-plus" aria-hidden="true">+</span></button><div class="faq-answer" hidden>Most orders start within 0–15 minutes after you place them.</div></div>
+            <div class="faq-item"><button type="button" class="faq-question" aria-expanded="false"><span>What should I do if my order is delayed?</span><span class="faq-plus" aria-hidden="true">+</span></button><div class="faq-answer" hidden>Check the order status in My Orders. If it is still pending or processing after the expected time, open a support ticket with the order ID and we will check it.</div></div>
+            <div class="faq-item"><button type="button" class="faq-question" aria-expanded="false"><span>Are these services safe for my account?</span><span class="faq-plus" aria-hidden="true">+</span></button><div class="faq-answer" hidden>Yes. We never ask for your password, and delivery goes to your public profile or post. Keep the profile or post public while the order is running.</div></div>
           </div>
         </section>
         <label class="sl-search">
@@ -1234,7 +1299,8 @@
         <section class="rf-card rf-dn-head" aria-labelledby="dnTitle">
           <div class="rf-dn-head__top">
             <span class="rf-iconsq rf-iconsq--lg"><svg class="rf-dn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></span>
-            <div class="rf-dn-head__t"><h1 class="rf-card__title" id="dnTitle">Order Statistics</h1><p class="rf-card__sub">A live feed of recently delivered orders, with how fast each one was completed.</p></div>
+            <div class="rf-dn-head__t"><h1 class="rf-card__title" id="dnTitle">Statistics</h1><p class="rf-card__sub">Real-time statistics of completed orders.</p></div>
+            <span class="bd-dn-live"><span class="bd-live-dot"></span>Live feed</span>
           </div>
           <div class="rf-dn-head__acts">
             <button type="button" class="rf-button rf-button--primary" id="dnNew">New order</button>
@@ -1244,15 +1310,22 @@
           <div class="rf-dn-tip"><svg class="rf-dn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>See a service you like? Tap <b>Buy now</b> to open it in New order.</span></div>
         </section>
 
-        <section class="rf-card rf-dn-find" aria-label="Search the feed">
-          <label class="rf-dn-search" for="dnSearch">
-            <svg class="rf-dn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-            <input id="dnSearch" type="search" placeholder="Search by service ID or name" autocomplete="off" inputmode="search" aria-label="Search by service ID or service name">
-          </label>
-          <div class="rf-dn-count" id="dnCount" role="status" aria-live="polite" hidden></div>
+        <section class="rf-card bd-dn-feed" aria-labelledby="dnFeedTitle">
+          <div class="bd-dn-feed__head">
+            <h2 id="dnFeedTitle"><span class="bd-live-dot"></span>Live Statistics Feed</h2>
+            <label class="bd-live-tgl" for="bdDnLive">Live Updates <span class="bd-switch"><input type="checkbox" id="bdDnLive" checked><span class="bd-switch__knob"></span></span></label>
+          </div>
+          <div class="bd-dn-feed__controls">
+            <label class="rf-dn-search" for="dnSearch">
+              <svg class="rf-dn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="dnSearch" type="search" placeholder="Search orders..." autocomplete="off" inputmode="search" aria-label="Search by service ID or service name">
+            </label>
+            <label>Date Range <select id="bdDnRange" aria-label="Date range"><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select></label>
+          </div>
+          <div class="bd-dn-summary"><span id="dnCount" role="status" aria-live="polite"></span></div>
+          <div class="rf-dn-list" id="dnList"><div class="rf-dn-msg" role="status">Loading…</div></div>
+          <nav class="bd-pager" id="bdDnPager" aria-label="Feed pages"></nav>
         </section>
-
-        <div class="rf-dn-list" id="dnList"><div class="rf-dn-msg" role="status">Loading…</div></div>
       </div>
     </div>
 
@@ -1364,6 +1437,12 @@
         </div>
 
         <div id="ohMain" hidden>
+          <section class="rf-card bd-page-head" aria-labelledby="ohTitle">
+            <span class="bd-page-head__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
+            <div class="bd-page-head__t"><h1 id="ohTitle">Orders</h1><p>Track and manage your orders.</p></div>
+            <button type="button" class="rf-button rf-button--primary" data-bd-go="new-order">New Order</button>
+          </section>
+
           <div class="pb-oh-stats" id="ohStats" aria-label="Order summary">
             <div class="pb-oh-stat"><span class="v" id="ohStTotal">0</span><span class="l">Total orders</span></div>
             <div class="pb-oh-stat"><span class="v" id="ohStSpent">৳0</span><span class="l">Total spent</span></div>
@@ -1381,11 +1460,11 @@
           <div class="pb-oh-filters" id="ohFilters" role="group" aria-label="Order status">
             <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="rf-oh-lb">All</span> <span class="pb-oh-c" data-c="All">0</span></button>
             <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg><span class="rf-oh-lb">Pending</span> <span class="pb-oh-c" data-c="Pending">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12"/><path d="M13 7l5 5-5 5"/></svg><span class="rf-oh-lb">In progress</span> <span class="pb-oh-c" data-c="In progress">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg><span class="rf-oh-lb">Processing</span> <span class="pb-oh-c" data-c="Processing">0</span></button>
+            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12"/><path d="M13 7l5 5-5 5"/></svg><span class="rf-oh-lb">In Progress</span> <span class="pb-oh-c" data-c="In progress">0</span></button>
             <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span class="rf-oh-lb">Completed</span> <span class="pb-oh-c" data-c="Completed">0</span></button>
             <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg><span class="rf-oh-lb">Partial</span> <span class="pb-oh-c" data-c="Partial">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="rf-oh-lb">Canceled</span> <span class="pb-oh-c" data-c="Canceled">0</span></button>
+            <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg><span class="rf-oh-lb">Processing</span> <span class="pb-oh-c" data-c="Processing">0</span></button>
+            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="rf-oh-lb">Cancelled</span> <span class="pb-oh-c" data-c="Canceled">0</span></button>
           </div>
           </div>
 
@@ -1399,6 +1478,7 @@
               <span>Copy IDs</span>
               <span class="rf-oh-n" id="ohSelN">0</span>
             </button>
+            <button type="button" class="rf-button rf-button--soft rf-button--sm" id="ohClearSel">Clear selection</button>
           </div>
 
           <div class="pb-oh-box">
@@ -1424,12 +1504,13 @@
 <!-- PB:ZONE tickets-view [L2 সহায়তা (ধাপ ১৭ সম্পন্ন; শুধু পড়া)] -->
     <div id="tickets-view" class="view-section dark-section pb-extra-view" style="display:none;">
       <div class="pb-page rf-tk">
-        <section class="tk-hero" aria-labelledby="tkHeroTitle">
+        <section class="tk-hero bd-tk-hero" aria-labelledby="tkHeroTitle">
+          <span class="bd-page-head__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2" y="13" width="4" height="6" rx="2"/><rect x="18" y="13" width="4" height="6" rx="2"/><path d="M20 19a3 3 0 0 1-3 3h-3"/></svg></span>
           <div class="tk-hero__t">
-            <h2 id="tkHeroTitle">Create Ticket</h2>
-            <p>Need help? Our support team is always here.</p>
+            <h2 id="tkHeroTitle">Support Tickets</h2>
+            <p>Need help with an order or payment? Open a ticket — our team replies as fast as possible.</p>
           </div>
-          <svg class="tk-hero__ic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 36v-6a20 20 0 0 1 40 0v6"/><rect x="8" y="34" width="9" height="14" rx="4"/><rect x="47" y="34" width="9" height="14" rx="4"/><path d="M52 48c0 6-6 9-14 9"/><rect x="34" y="54" width="8" height="6" rx="3"/></svg>
+          <span class="bd-online"><span class="bd-live-dot"></span>Support online</span>
         </section>
 
         <div class="pb-quick rf-tk-quick">
@@ -1452,8 +1533,13 @@
         <!-- ===== List view: Submit Ticket + Ticket History ===== -->
         <div id="tkListView" class="tk-stack">
           <section class="tk-card pb-form" id="tkForm" role="group" aria-labelledby="tkFormTitle">
-            <h3 class="tk-bar" id="tkFormTitle">Submit Ticket</h3>
+            <h3 class="tk-bar" id="tkFormTitle">New ticket</h3>
             <div class="tk-body">
+              <p class="rf-card__sub" style="margin:0 0 12px;">Pick a category and fill in the details.</p>
+              <div class="bd-tk-mode" role="group" aria-label="Support type">
+                <button type="button" id="bdTkAi" aria-pressed="true">Ai Support (Orders)</button>
+                <button type="button" id="bdTkHuman" aria-pressed="false">Human Support</button>
+              </div>
               <label class="tk-lbl" for="tkCategory">Subject</label>
               <div class="tk-sel"><select id="tkCategory" class="tk-field">
                 <option value="Orders">Order</option>
@@ -1473,11 +1559,21 @@
                 <div class="rf-hint" id="tkSubNote" hidden></div>
               </div>
 
+              <label class="tk-lbl">Subcategory</label>
+              <div class="bd-tk-subs" id="bdTkSubs" role="group" aria-label="Subcategory">
+                <button type="button" data-sub="Speed up" aria-pressed="false">Speed up</button>
+                <button type="button" data-sub="Refill" aria-pressed="true">Refill</button>
+                <button type="button" data-sub="Other" aria-pressed="false">Fake Complete</button>
+                <button type="button" data-sub="Partial / Cancel" aria-pressed="false">Cancel</button>
+              </div>
+
               <div class="pb-hint-box rf-tk-hint" id="tkHint" hidden></div>
 
-              <label class="tk-lbl" for="tkOrderId">Order ID <span class="pb-hint rf-tk-opt" id="tkOrderHint">(required)</span></label>
-              <input id="tkOrderId" class="tk-field" type="text" maxlength="30" placeholder="Example ID: 3736" autocomplete="off" autocapitalize="characters" aria-describedby="tkOrderInfo tkOrderTip">
-              <div class="rf-hint" id="tkOrderTip">You can copy the ID from your Orders page. One order per ticket.</div>
+              <div class="bd-tk-oidrow">
+                <label class="tk-lbl" for="tkOrderId">Order ID <span class="pb-hint rf-tk-opt" id="tkOrderHint">(required)</span><span class="bd-tk-count" id="bdTkCount">0 / 100</span></label>
+                <input id="tkOrderId" class="tk-field" type="text" maxlength="100" placeholder="Example ID: 3736" autocomplete="off" autocapitalize="characters" aria-describedby="tkOrderInfo tkOrderTip">
+                <div class="rf-hint" id="tkOrderTip">You can copy the ID from your Orders page. One order per ticket.</div>
+              </div>
 
               <aside class="rf-panel rf-tk-prog pb-progress" id="tkProgress" aria-labelledby="tkProgTitle">
                 <div class="rf-micro" id="tkProgTitle">Order status</div>
@@ -1499,8 +1595,27 @@
             </div>
           </section>
 
+          <aside class="bd-tk-side">
+            <section class="rf-card bd-info" aria-labelledby="tkFastTitle">
+              <h3 id="tkFastTitle"><span class="rf-iconsq" aria-hidden="true">💡</span>Faster answers</h3>
+              <ul class="bd-info__list">
+                <li><span class="rf-iconsq" aria-hidden="true">🤖</span><span><b>AI Support</b> — refill, cancel, speed up and fake-complete requests. Just enter the order IDs (up to 100, comma separated).</span></li>
+                <li><span class="rf-iconsq" aria-hidden="true">🎧</span><span><b>Human Support</b> — anything else. Explain the problem and attach a screenshot if needed.</span></li>
+                <li><span class="rf-iconsq" aria-hidden="true">🎫</span><span><b>One ticket per problem</b> — please don't open duplicates.</span></li>
+              </ul>
+            </section>
+            <section class="rf-card bd-info" aria-labelledby="tkGuideTitle">
+              <h3 id="tkGuideTitle"><span class="rf-iconsq" aria-hidden="true">📊</span>Status guide</h3>
+              <ul class="bd-info__list">
+                <li><span class="rf-iconsq" aria-hidden="true">⏳</span><span><b>Pending</b> — Waiting for our reply — no need to open a new ticket.</span></li>
+                <li><span class="rf-iconsq" aria-hidden="true">↩️</span><span><b>Answered</b> — We replied — open the ticket to read it.</span></li>
+                <li><span class="rf-iconsq" aria-hidden="true">🔒</span><span><b>Closed</b> — Solved. Open a new ticket if you need more help.</span></li>
+              </ul>
+            </section>
+          </aside>
+
           <section class="tk-card rf-tk-mine" id="tkMine" aria-labelledby="tkMineTitle">
-            <h3 class="tk-bar" id="tkMineTitle">Ticket History</h3>
+            <h3 class="tk-bar" id="tkMineTitle">My tickets</h3>
             <div class="tk-body">
               <div class="tk-search">
                 <svg class="rf-tk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1678,19 +1793,41 @@
 <!-- Footer -->
 <footer class="site-footer" aria-label="Site footer">
   <div class="footer-grid">
-    <div class="footer-brand">
-      <img src="logo-mark.svg?v=20261117r10" alt="Boost Plus" class="footer-logo-img">
-      <span>Boost <span class="bp-plus">Plus</span></span>
+    <div class="bd-foot-col">
+      <div class="footer-brand">
+        <img src="logo-mark.svg?v=20261117r10" alt="Boost Plus" class="footer-logo-img">
+        <span>Boost <span class="bp-plus">Plus</span></span>
+      </div>
+      <p class="footer-desc">Cheap &amp; reliable SMM panel in Bangladesh with bKash &amp; Nagad payments.</p>
+      <!-- Social profile URLs are not configured yet; these are labels until the links are added. -->
+      <div class="bd-foot-social" aria-label="Social links">
+        <span class="bd-foot-soc">Facebook</span><span class="bd-foot-soc">Instagram</span><span class="bd-foot-soc">YouTube</span><span class="bd-foot-soc">Telegram</span>
+      </div>
     </div>
-    <p class="footer-desc">A trusted digital subscription and SMM service shop in Bangladesh.</p>
-    <div class="footer-links">
-      <a href="https://wa.me/8801921018882?text=Assalamu%20Alaikum%2C%20boostplus%20order%20help%20lagbe" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>WhatsApp Chat</a>
-      <a href="https://chat.whatsapp.com/GRch1e9KUPw2OIobPGAHpH" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Community Group</a>
-      <a href="#weAcceptSection">Payment Methods</a>
-      <a class="pb-faq-link" href="#faqSection">FAQ</a>
+    <div class="bd-foot-col">
+      <h4>Quick Links</h4>
+      <a href="#" data-bd-go="new-order">New order</a>
+      <a href="#" data-bd-go="orders">My Order</a>
+      <a href="#" data-bd-topup="1">Add Balance</a>
+      <a href="#" data-bd-go="services">Services List</a>
+    </div>
+    <div class="bd-foot-col">
+      <h4>Support</h4>
+      <a href="#" data-bd-go="tickets">Support</a>
+      <a href="#faqSection">FAQ</a>
       <a href="terms.html">Terms</a>
-      <a href="privacy.html">Privacy Policy</a>
-      <a href="refund.html">Refund &amp; Refill Policy</a>
+      <a href="#" data-bd-go="contact">Contact</a>
+    </div>
+    <div class="bd-foot-col">
+      <h4>Payment Methods</h4>
+      <a href="#" data-bd-topup="1">bKash</a>
+      <a href="#" data-bd-topup="1">Nagad</a>
+      <a href="#" data-bd-topup="1">Rocket</a>
+      <a href="#" data-bd-topup="1">Upay</a>
+      <a href="#" data-bd-topup="1">Visa</a>
+      <a href="#" data-bd-topup="1">Mastercard</a>
+      <a href="#" data-bd-topup="1">PayPal</a>
+      <a href="#" data-bd-topup="1">Crypto</a>
     </div>
   </div>
   <div class="footer-copyright">&copy; 2026 Boost Plus. All rights reserved.</div>
@@ -1763,6 +1900,7 @@ if ("serviceWorker" in navigator) {
   <script src="design/ref-shell.js?v=20261118r17" defer></script>
   <script src="design/ref-home.js?v=20261117r11a" defer></script>
 <script src="design/ref-rail.js?v=20261117r11b" defer></script>
+<script src="design/skin.js?v=20261210a" defer></script>
 <script>
 (function(){
   var box=document.getElementById("lpPlat"); if(!box) return;

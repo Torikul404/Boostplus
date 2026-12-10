@@ -488,7 +488,6 @@
       row('Delivered', pct + '%');
     }
     const acts = [];
-    if (o.can_refill) acts.push(actionsHtml(o));
     acts.push('<button type="button" class="rf-button rf-button--soft rf-button--sm pb-oh-act" data-act="help" data-id="' + id + '">' + oci('help') + 'Need help with this order?</button>');
     return '<dl class="rf-oc-dl">' + rows.join('') + '</dl><div class="rf-oc-acts">' + acts.join(' ') + '</div>';
   }
@@ -500,23 +499,42 @@
     const active = k === 'pending' || k === 'processing' || k === 'in progress';
     const started = liveVal(o, 'start_count'), remains = liveVal(o, 'remains');
     const name = o.service_name || o.service_code || 'Order';
+    // Progress: a completed order is 100%; otherwise from the live Remaining vs Quantity when known.
+    let pct = null;
+    if (k === 'completed') pct = 100;
+    else {
+      const lv = liveMap[String(o.order_id)], q = Number(o.quantity);
+      if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0 && k !== 'pending') pct = Math.max(0, Math.min(100, Math.round((q - Number(lv.remains)) / q * 100)));
+    }
+    const prog = pct == null ? '' :
+      '<div class="rf-oc-prog" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><span class="rf-oc-prog__bar" style="width:' + pct + '%"></span></div>' +
+      '<div class="rf-oc-prog__lbl">Progress · ' + pct + '%</div>';
+    // Bottom action row: Refill (when allowed) + Cancel / Speed Up (opens the Report window).
+    const acts = [];
+    if (o.can_refill) acts.push(actionsHtml(o));
+    if (o.can_cancel || o.can_speedup) {
+      const rep = o.can_cancel ? ['flag', 'Cancel'] : ['bolt', 'Speed Up'];
+      acts.push('<button type="button" class="rf-button rf-button--warn rf-button--sm" data-act="report" data-id="' + id + '">' + oci(rep[0]) + rep[1] + '</button>');
+    }
     return '<article class="rf-oc s-' + st[0] + (on ? ' is-sel' : '') + '" data-id="' + id + '">' +
       '<div class="rf-oc-top">' +
         '<input type="checkbox" class="rf-oh-chk rf-oc-chk" data-sel="' + id + '"' + (on ? ' checked' : '') + ' aria-label="Select order ' + esc(did(o)) + '">' +
         '<span class="rf-oc-plat" aria-hidden="true">' + platIconHtml(platOf(o)) + '</span>' +
-        '<span class="rf-chip rf-chip--id rf-oc-id">#' + esc(did(o)) + '</span>' +
+        '<b class="rf-oc-name" title="' + esc(name) + '">' + esc(name) + '</b>' +
         '<button type="button" class="rf-oc-copy" data-copy="' + esc(did(o)) + '" title="Copy order ID" aria-label="Copy order ID ' + esc(did(o)) + '">' + oci('copy') + '<span>Copy</span></button>' +
+        (o.service_code && !active ? '<button type="button" class="rf-button rf-button--primary rf-button--sm rf-oc-buy" data-act="reorder" data-id="' + id + '">' + oci('cart') + 'Buy again</button>' : '') +
+        '<span class="rf-oc-st rf-oc-st--' + st[0] + '">' + oci(st[1]) + '<span>' + esc(statusLabel(o.status)) + '</span></span>' +
       '</div>' +
-      '<div class="rf-oc-svc">' + (o.service_code ? '<span class="rf-oc-code">' + oci('tag') + '#' + esc(o.service_code) + '</span>' : '') +
-        '<b class="rf-oc-name" title="' + esc(name) + '">' + esc(name) + '</b></div>' +
-      (linkHtml ? '<div class="rf-oc-link"><span class="rf-iconsq">' + oci('link') + '</span>' + linkHtml + '</div>' : '') +
-      '<div class="rf-oc-date"><div class="rf-oc-dd"><span class="rf-oc-k">Date</span><span class="rf-oc-dt">' + oci('cal') + esc(fmtDate(o.created_at)) + '</span></div>' +
-        (o.service_code && !active ? '<button type="button" class="rf-button rf-button--primary rf-button--sm rf-oc-buy" data-act="reorder" data-id="' + id + '">' + oci('cart') + 'Buy now</button>' : '') + '</div>' +
-      '<div class="rf-oc-stats">' + statBox('Quantity', esc(num(o.quantity))) + statBox('Charge', '৳' + esc(chg(o.amount))) +
-        (started != null ? statBox('Start count', esc(started)) : '') + (remains != null ? statBox('Remains', esc(remains)) : '') + '</div>' +
-      '<div class="rf-oc-foot"><span class="rf-oc-st rf-oc-st--' + st[0] + '">' + oci(st[1]) + '<span>' + esc(statusLabel(o.status)) + '</span></span>' +
+      '<div class="rf-oc-boxes"><span class="rf-oc-boxes__lbl">Start count</span><div class="rf-oc-boxes__row">' +
+        statBox('ID', '#' + esc(did(o))) + statBox('Date', esc(fmtDate(o.created_at))) + statBox('Quantity', esc(num(o.quantity))) +
+        (remains != null ? statBox('Remaining', esc(remains)) : (k === 'completed' ? statBox('Remaining', '0') : '')) +
+      '</div></div>' +
+      '<div class="rf-oc-svcblock"><span class="rf-oc-svcblock__lbl">Service</span>' +
+        '<b class="rf-oc-name" title="' + esc(name) + '">' + esc(name) + '</b>' +
+        '<span class="rf-oc-svcblock__det">Details: ' + (o.service_code ? '#' + esc(o.service_code) + ' · ' : '') + (linkHtml || '—') + '</span>' +
         '<button type="button" class="rf-oc-more" data-det="' + id + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ocd-' + id + '">' + oci('eye') + '<span>Details</span></button></div>' +
-      ((o.can_cancel || o.can_speedup) ? '<div class="rf-oc-acts rf-oc-acts--card"><button type="button" class="rf-button rf-button--warn rf-button--sm" data-act="report" data-id="' + id + '">' + oci('flag') + 'Report</button></div>' : '') +
+      prog +
+      (acts.length ? '<div class="rf-oc-acts rf-oc-acts--card">' + acts.join(' ') + '</div>' : '') +
       '<div class="rf-oc-detail" id="ocd-' + id + '"' + (isOpen ? '' : ' hidden') + '>' + ocDetail(o, id, started, remains) + '</div>' +
     '</article>';
   }

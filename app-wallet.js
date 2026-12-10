@@ -125,27 +125,73 @@
     el.textContent = "৳" + (Number(bal) || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 }); // ড্যাশবোর্ডের মতোই ফরম্যাট
   }
 
+  // Payment history pagination (Add Balance পাতা): ১০টি করে, #tfHistPager-এ পেজ বাটন
+  var TF_HIST_PAGE_SIZE = 10;
+  var tfHistRows = [];
+  var tfHistPage = 1;
+
+  function tfHistPageCount() {
+    return Math.max(1, Math.ceil(tfHistRows.length / TF_HIST_PAGE_SIZE));
+  }
+
+  function tfHistRowHtml(r) {
+    const n = Number(r.amount) || 0;
+    const when = String(r.created_at || r.date || "").slice(0, 19).replace("T", " ");
+    return "<div class='af-hrow'>" +
+      "<div><div class='af-hname'>" + esc(r.reason || r.type || "Deposit") + "</div>" +
+      (when ? "<div class='af-hdate'>" + esc(when) + "</div>" : "") + "</div>" +
+      "<div class='af-hamt'>+" + n.toFixed(2) + "</div></div>";
+  }
+
+  function renderTfHistPager() {
+    const pager = document.getElementById("tfHistPager");
+    if (!pager) return;
+    const total = tfHistPageCount();
+    if (tfHistRows.length <= TF_HIST_PAGE_SIZE) { pager.innerHTML = ""; return; }
+    let h = "<button type='button' data-tfpage='prev'" + (tfHistPage <= 1 ? " disabled" : "") + ">Prev</button>";
+    for (let p = 1; p <= total; p++) {
+      h += "<button type='button' data-tfpage='" + p + "'" + (p === tfHistPage ? " aria-current='page'" : "") + ">" + p + "</button>";
+    }
+    h += "<button type='button' data-tfpage='next'" + (tfHistPage >= total ? " disabled" : "") + ">Next</button>";
+    pager.innerHTML = h;
+    pager.querySelectorAll("button[data-tfpage]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const k = b.getAttribute("data-tfpage");
+        const total2 = tfHistPageCount();
+        if (k === "prev") tfHistPage = Math.max(1, tfHistPage - 1);
+        else if (k === "next") tfHistPage = Math.min(total2, tfHistPage + 1);
+        else tfHistPage = Math.min(total2, Math.max(1, Number(k) || 1));
+        renderTfHistPage();
+      });
+    });
+  }
+
+  function renderTfHistPage() {
+    const hist = document.getElementById("walletFundHistory");
+    if (!hist) return;
+    if (tfHistPage > tfHistPageCount()) tfHistPage = tfHistPageCount();
+    if (tfHistPage < 1) tfHistPage = 1;
+    const start = (tfHistPage - 1) * TF_HIST_PAGE_SIZE;
+    hist.innerHTML = tfHistRows.slice(start, start + TF_HIST_PAGE_SIZE).map(tfHistRowHtml).join("");
+    renderTfHistPager();
+  }
+
   async function loadWalletHistory() {
     const token = getToken();
     const hist = document.getElementById("walletFundHistory");
     if (!hist) return;
-    if (!token) { hist.textContent = "Please log in"; return; }
+    if (!token) { hist.textContent = "Please log in"; tfHistRows = []; tfHistPage = 1; renderTfHistPager(); return; }
     try {
       const d = await walletPost({ action: "wallet_auth", sub: "history", token: token, limit: 30 });
-      if (!d || !d.ok) { hist.textContent = (d && d.message) || "Failed to load"; return; }
+      if (!d || !d.ok) { hist.textContent = (d && d.message) || "Failed to load"; tfHistRows = []; tfHistPage = 1; renderTfHistPager(); return; }
       // শুধু ডিপোজিট (টপ-আপ) — পজিটিভ অ্যামাউন্টের এন্ট্রি
-      const rows = (d.ledger || []).filter(function (r) { return (Number(r.amount) || 0) > 0; });
-      if (!rows.length) { hist.innerHTML = "<span class='muted'>No funds have been added yet</span>"; return; }
-      hist.innerHTML = rows.map(function (r) {
-        const n = Number(r.amount) || 0;
-        const when = String(r.created_at || r.date || "").slice(0, 19).replace("T", " ");
-        return "<div class='af-hrow'>" +
-          "<div><div class='af-hname'>" + esc(r.reason || r.type || "Deposit") + "</div>" +
-          (when ? "<div class='af-hdate'>" + esc(when) + "</div>" : "") + "</div>" +
-          "<div class='af-hamt'>+" + n.toFixed(2) + "</div></div>";
-      }).join("");
+      tfHistRows = (d.ledger || []).filter(function (r) { return (Number(r.amount) || 0) > 0; });
+      tfHistPage = 1;
+      if (!tfHistRows.length) { hist.innerHTML = "<span class='muted'>No funds have been added yet</span>"; renderTfHistPager(); return; }
+      renderTfHistPage();
     } catch (e) {
       hist.textContent = netErrMsg(e);
+      tfHistRows = []; tfHistPage = 1; renderTfHistPager();
     }
   }
 
