@@ -234,7 +234,10 @@
     if (!sessToken()) return setMsg('Please log in to open a ticket.');
     if (category === 'Orders' && !orderId) return setMsg('Enter the Order ID for an Orders ticket.');
     if (message.length < 5) return setMsg('Write a message.');
-    if (Date.now() - lastSubmitAt < COOLDOWN_MS) return setMsg('Please wait a moment and try again.');
+    if (Date.now() - lastSubmitAt < COOLDOWN_MS) {
+      const wait = Math.ceil((COOLDOWN_MS - (Date.now() - lastSubmitAt)) / 1000);
+      return setMsg('Please wait ' + wait + ' second' + (wait === 1 ? '' : 's') + ' and try again.');
+    }
 
     const api = sheetApi();
     if (!api) return setMsg('Server is not configured.');
@@ -252,13 +255,13 @@
     el.submit.disabled = true;
     el.subLbl.textContent = 'Submitting…';
     try {
-      const files = [];
-      for (const f of pickedFiles) {
+      // ছবিগুলো একসাথে কমপ্রেস হয় (একটা না পড়লে সেটা বাদ যায়, টিকিট আটকায় না)
+      const files = (await Promise.all(pickedFiles.map(async (f) => {
         try {
           const c = await compressProofImage(f);
-          files.push({ base64: c.base64, mime: c.mime });
-        } catch (_) { /* skip an unreadable image rather than blocking the ticket */ }
-      }
+          return { base64: c.base64, mime: c.mime };
+        } catch (_) { return null; }
+      }))).filter(Boolean);
       if (!pendingTicketId) pendingTicketId = newTicketId();
       const payload = { action: 'ticket_create', ticket_id: pendingTicketId, category, subcategory, order_id: orderId, token: sessToken(), message, files };
 
@@ -291,6 +294,11 @@
 
       // success — the list below is reloaded from the account on the server
       lastSubmitAt = Date.now();
+      // সাথে সাথে তালিকায় দেখাই (Open) — loadTickets() পরে সার্ভারের সাথে মেলায়
+      try {
+        accountList.unshift({ ticket_id: doneTicketId, category: category, subcategory: subcategory, order_id: orderId, message: message, status: 'Open', created_at: new Date().toISOString(), thread: [] });
+        renderList();
+      } catch (_) {}
       setMsg(`Ticket submitted. Ticket ID: ${doneTicketId}` + (actNote ? ' — ' + actNote : ''), 'ok');
       pendingTicketId = null;
       el.orderId.value = ''; showOrderInfo(''); el.message.value = ''; pickedFiles = []; renderFiles();
@@ -497,7 +505,18 @@
     } catch (_) { /* offline — keep what is on screen */ }
   }
 
-  function onOpen() { if (openId) closeDetail(); loadTickets(); }
+  // টিকেট পেইজ খোলা থাকলে ৩০ সেকেন্ডে একবার তালিকা আপডেট হয় (অর্ডার হিস্ট্রির মতো)
+  let tkPoll = null;
+  function onOpen() {
+    if (openId) closeDetail();
+    loadTickets();
+    if (!tkPoll) {
+      tkPoll = setInterval(() => {
+        if (!view || view.style.display === 'none' || document.visibilityState !== 'visible') return;
+        loadTickets();
+      }, 30000);
+    }
+  }
   document.addEventListener('pb:tickets-open', onOpen);
   if (view.style.display === 'block') onOpen();   // opened by a /#tickets deep link before this file loaded
 

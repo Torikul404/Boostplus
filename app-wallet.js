@@ -13,6 +13,8 @@
 
   const REQUEST_TIMEOUT_MS = 30000; // server gets 30s, then we stop waiting
 
+  let ordering = false; // একসাথে দুই অর্ডার যাতে না যায় — walletInstantOrder-এর in-flight গার্ড
+
   async function walletPost(body) {
     const url = api();
     if (!url) throw new Error("API is not configured");
@@ -799,18 +801,24 @@
     if (msg) msg.textContent = "Processing…";
     const btn = document.getElementById("walletPayBtn");
     if (btn) btn.disabled = true;
+    // Routing fix (2026-12-10): send the picked entry's provider so the server
+    // forwards to THIS provider — never the code-only map's last-wins provider.
+    // No provider on the entry (e.g. old L1 shards) -> send nothing; the server
+    // then keeps today's fallback.
+    const orderBody = {
+      action: "wallet_order",
+      token: token,
+      service_code: selectedPackage.code,
+      service_name: selectedPackage.name,
+      platform: selectedPackage.platform || "",
+      link: link,
+      quantity: qty,
+      comments: (typeof orderComments !== "undefined" ? orderComments : "") || "",
+      amount: total
+    };
+    if (selectedPackage.provider) orderBody.provider = String(selectedPackage.provider);
     try {
-      const d = await walletPost({
-        action: "wallet_order",
-        token: token,
-        service_code: selectedPackage.code,
-        service_name: selectedPackage.name,
-        platform: selectedPackage.platform || "",
-        link: link,
-        quantity: qty,
-        comments: (typeof orderComments !== "undefined" ? orderComments : "") || "",
-        amount: total
-      });
+      const d = await walletPost(orderBody);
       if (!d || !d.ok) {
         if (msg) msg.textContent = (d && d.message) || (d && d.error) || "Order failed";
         if (btn) btn.disabled = false;
@@ -956,7 +964,8 @@
   window.pbLowBalCheck = pbLowBalCheck;
 
   /** অর্ডার সবসময় এখানেই শেষ হয় (সফল বা দেখানো এরর) — সরাসরি পেমেন্ট পপআপ আর নেই।
-   *  সবসময় ফ্রেশ ব্যালেন্স আনা হয়, যাতে টপ-আপের পর পুরনো ক্যাশ ব্যালেন্সে আটকে না যায়। */
+   *  প্রি-ফ্লাইট "me" কল নেই: ক্যাশ ব্যালেন্সেই চলে (ক্যাশ না থাকলে একবারই আনে);
+   *  ব্যালেন্স সার্ভারেই যাচাই হয়, আর সফল উত্তরে ফ্রেশ ব্যালেন্স আসে। */
   async function walletInstantOrder(pkg, link, qty, comments) {
     const token = getToken();
     if (!token) { location.href = "login.html"; return true; }
@@ -967,22 +976,24 @@
       abShowResult(false, "<b>Order not placed</b><br>The price could not be verified. Refresh the page and try again.");
       return true;
     }
-    let bal;
-    try {
-      const me = await walletPost({ action: "wallet_auth", sub: "me", token: token });
-      if (me && !me.ok && me.error === "busy") {
-        abShowResult(false, "<b>Order not placed</b><br>Server busy, try again in a moment.");
+    let bal = Number(window._walletBalance);
+    if (isNaN(bal)) {
+      try {
+        const me = await walletPost({ action: "wallet_auth", sub: "me", token: token });
+        if (me && !me.ok && me.error === "busy") {
+          abShowResult(false, "<b>Order not placed</b><br>Server busy, try again in a moment.");
+          return true;
+        }
+        if (!me || !me.ok) {
+          abShowResult(false, "<b>Session expired</b><br>Please <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">log in</a> again.");
+          return true;
+        }
+        bal = Number(me.balance) || 0;
+        window._walletBalance = bal;
+      } catch (e) {
+        abShowResult(false, "<b>Order not placed</b><br>" + abEsc(netErrMsg(e)));
         return true;
       }
-      if (!me || !me.ok) {
-        abShowResult(false, "<b>Session expired</b><br>Please <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">log in</a> again.");
-        return true;
-      }
-      bal = Number(me.balance) || 0;
-      window._walletBalance = bal;
-    } catch (e) {
-      abShowResult(false, "<b>Order not placed</b><br>" + abEsc(netErrMsg(e)));
-      return true;
     }
     lowBalSet(total, bal);   // ফ্রেশ ব্যালেন্সে যথেষ্ট হলে আগের (পুরনো) সতর্কবার্তা লুকায়
     if (bal < total) {
@@ -990,18 +1001,23 @@
       if (lb) { try { lb.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
       return true;
     }
+    if (ordering) return true;
+    ordering = true;
+    // Routing fix (2026-12-10): send the picked entry's provider (see Edit A).
+    const orderBody2 = {
+      action: "wallet_order",
+      token: token,
+      service_code: pkg.code,
+      service_name: pkg.name,
+      platform: pkg.platform || "",
+      link: link,
+      quantity: Number(qty),
+      comments: comments || "",
+      amount: total
+    };
+    if (pkg.provider) orderBody2.provider = String(pkg.provider);
     try {
-      const d = await walletPost({
-        action: "wallet_order",
-        token: token,
-        service_code: pkg.code,
-        service_name: pkg.name,
-        platform: pkg.platform || "",
-        link: link,
-        quantity: Number(qty),
-        comments: comments || "",
-        amount: total
-      });
+      const d = await walletPost(orderBody2);
       if (!d || !d.ok) {
         if (d && d.error === "auth") {
           abShowResult(false, "<b>Session expired</b><br>Please <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">log in</a> again.");
@@ -1017,6 +1033,12 @@
       }
       if (d.balance != null) window._walletBalance = Number(d.balance);
       try { localStorage.setItem("lastOrderId", d.order_id); } catch (e) {}
+      // সাথে সাথে হিস্ট্রিতে দেখাই (Pending) — সার্ভারের তালিকা এলে মিলে যাবে
+      try {
+        if (window.PB_ORDERS && typeof window.PB_ORDERS.prepend === "function") {
+          window.PB_ORDERS.prepend({ order_id: d.order_id, service_code: pkg.code, service_name: pkg.name, platform: pkg.platform || "", link: link, quantity: Number(qty), amount: total, status: "Pending", created_at: new Date().toISOString() });
+        }
+      } catch (e) {}
       const charged = (d.amount != null ? Number(d.amount) : total);
       abShowResult(true,
         '<div style="font-size:22px;font-weight:700;margin-bottom:6px;">Your order received</div>' +
@@ -1028,12 +1050,27 @@
         "Balance: ৳" + (Number(d.balance) || 0).toFixed(2));
       ["abLink", "abQty", "abComments"].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ""; });
       lowBalSet(0, 0);
-      try { refreshWalletUI(); } catch (e) {}
-      try { refreshUserDash(); } catch (e) {}
+      // ফ্রেশ ব্যালেন্স সরাসরি দেখাই — refreshWalletUI/refreshUserDash-এর ২টা "me" কল
+      // + ১টা history কল আর লাগে না (উত্তরেই d.balance আসে); updateUserDash-কে
+      // আধা ডেটা দিলে total_spend/total_orders মুছে যেত, তাই শুধু ব্যালেন্সের জায়গাগুলো আপডেট করি
+      if (d.balance != null) {
+        const nb = Number(d.balance) || 0;
+        setNavBalance(nb);
+        const balEl = document.getElementById("walletBal");
+        if (balEl) { balEl.setAttribute("data-v", String(nb)); balEl.textContent = "৳" + nb.toFixed(2); }
+        const udB = document.getElementById("udBalance");
+        if (udB) udB.textContent = "৳" + nb.toLocaleString("en-BD", { maximumFractionDigits: 2 });
+        try {
+          const c = JSON.parse(localStorage.getItem("pb_dash_cache") || "null");
+          if (c && c.d) { c.d.balance = nb; localStorage.setItem("pb_dash_cache", JSON.stringify(c)); }
+        } catch (e) {}
+      }
       return true;
     } catch (e) {
       abShowResult(false, "<b>Order not placed</b><br>" + abEsc(netErrMsg(e)) + "<br><small>To confirm whether money was deducted, check your Wallet balance or Track Order.</small>");
       return true;
+    } finally {
+      ordering = false;
     }
   }
   window.walletInstantOrder = walletInstantOrder;

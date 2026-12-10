@@ -703,6 +703,15 @@ async function load(force) {
     get: function (id) {
       const k = String(id || '').trim().toUpperCase();
       return all.find(function (o) { return String(o.order_id).toUpperCase() === k; }) || all.find(function (o) { return did(o).toUpperCase() === k; }) || null;
-    }
+    },
+    // সদ্য দেওয়া অর্ডার সাথে সাথে তালিকার উপরে দেখাই (২০ সেকেন্ডের ক্যাশ যাতে লুকাতে না পারে)
+    prepend: function (order) {
+      if (!order) return;
+      all.unshift(order);
+      loadedAt = Date.now();
+      render();
+    },
+    // পরের load(false) যাতে ক্যাশ না ধরে, ফ্রেশ তালিকা আনে
+    invalidate: function () { loadedAt = 0; }
   };
 })();
