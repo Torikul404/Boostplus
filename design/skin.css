@@ -359,6 +359,50 @@
 .pb-bnav-btn { font-size: 13px; min-height: 62px; gap: 4px; }
 .pb-bnav-btn svg { width: 26px !important; height: 26px !important; }
 
+/* ============================================================
+   My Order page — exactly the demo (header, search, chips,
+   order cards with 4 meta boxes + progress bar, numbered pager)
+   ============================================================ */
+.oh-head-card { margin-bottom: 16px; }
+.oh-head-card h2 { font-size: 18px; margin: 0 0 6px; letter-spacing: -.01em; }
+.oh-head-card .sub { color: #5B7A94; margin: 0; }
+.oh-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.oh-search { flex: 1; min-width: 200px; position: relative; }
+.oh-search input { width: 100%; min-height: 44px; border: 1.5px solid #D8E8F5; border-radius: 12px; padding: 10px 14px 10px 40px; background: #fff; }
+.oh-search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: #8FB3CC; }
+.oh-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.oh-chips .pb-oh-f { min-height: 38px; padding: 8px 15px; border-radius: 999px; border: 1.5px solid #D8E8F5; background: #fff; font-weight: 700; color: #0F2A44; display: inline-flex; align-items: center; }
+.oh-chips .pb-oh-f.active { background: #0EA5E9; border-color: #0EA5E9; color: #fff; }
+.oh-grid { display: grid; gap: 16px; }
+.oh-card { background: #fff; border: 1px solid #D8E8F5; border-radius: 18px; padding: 20px; }
+.oh-mut { color: #5B7A94; font-size: 13px; }
+.oh-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800; }
+.oh-pill.green { background: #DCFCE7; color: #16A34A; }
+.oh-pill.blue { background: #E0F2FE; color: #0284C7; }
+.oh-pill.orange { background: #FFEDD5; color: #EA7C28; }
+.oh-pill.red { background: #FEE2E2; color: #DC2626; }
+.oh-pill.grey { background: #EEF3F8; color: #5B7A94; }
+.oh-meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.oh-meta-grid div { background: #F5FAFE; border-radius: 12px; padding: 9px 12px; }
+.oh-meta-grid small { display: block; color: #5B7A94; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+.oh-meta-grid b { font-size: 14.5px; }
+.oh-meta-grid div:nth-child(1) { background: #EFF8FF; }
+.oh-meta-grid div:nth-child(2) { background: #ECFDF3; }
+.oh-meta-grid div:nth-child(3) { background: #F3EFFF; }
+.oh-meta-grid div:nth-child(4) { background: #FFF4E5; }
+@media (max-width: 560px) { .oh-meta-grid { grid-template-columns: repeat(2, 1fr); } }
+.oh-bar { height: 8px; background: #E6F0F8; border-radius: 99px; overflow: hidden; margin-top: 10px; }
+.oh-bar i { display: block; height: 100%; background: #0EA5E9; border-radius: 99px; }
+.oh-bar i.done { background: #16A34A; }
+.oh-pager { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 16px; }
+.oh-pager button { min-width: 38px; min-height: 38px; border-radius: 10px; border: 1.5px solid #D8E8F5; background: #fff; font-weight: 700; padding: 6px 12px; }
+.oh-pager button.active { background: #0EA5E9; color: #fff; border-color: #0EA5E9; }
+.oh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 12px; border: 0; background: #0EA5E9; color: #fff; font-weight: 800; }
+.oh-btn.ghost { background: #fff; color: #0284C7; border: 1.5px solid #0EA5E9; }
+.oh-btn.soft { background: #E0F2FE; color: #0284C7; }
+.oh-btn.small { min-height: 38px; padding: 7px 14px; font-size: 13.5px; }
+.oh-btn:disabled { opacity: .55; cursor: not-allowed; }
+
 /* --- New Order: bright 3-stop hero gradient (demo) --- */
 #app { --rf-hero: linear-gradient(135deg, #0277BD 0%, #0EA5E9 55%, #38BDF8 100%); }
 
@@ -399,50 +443,3 @@ label[for="tkCategory"], #tkCategory, .tk-sel:has(> #tkCategory) { display: none
 
 /* --- Statistics: remove header actions, tip row, summary strip, pager, Buy now buttons --- */
 .rf-dn-head__acts, .rf-dn-tip, .bd-dn-summary, #bdDnPager, .rf-dn-buy { display: none !important; }
-
-/* ==========================================================
-   New Order — completion pass (2026-12-10, round 2)
-   Match the md page order exactly: hero → 4 stat cards → form →
-   Order Summary → How it works → Top Services → Important Notes → footer.
-   ========================================================== */
-
-/* Home-only marketing blocks are not part of the logged-in New Order page
-   (brand banner + ticker + trust chips, "How to order", "Why", "Payment Methods"). */
-body:not(.pb-guest) > header,
-body:not(.pb-guest) #howItWorks,
-body:not(.pb-guest) .why-choose-section,
-body:not(.pb-guest) #weAcceptSection { display: none !important; }
-
-/* md has exactly 4 stat cards — the extra "Active orders" tile stays out. */
-#rfTileActive { display: none !important; }
-@media (min-width: 992px) { #rfTiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-
-/* How it works: all four cards start on the same line. */
-.bd-steps__grid > .bd-step { margin: 0; }
-.bd-step { height: 100%; }
-@media (max-width: 767px) {
-  .bd-steps__grid { gap: 10px; }
-  .bd-step { padding: 14px 16px; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; }
-  .bd-step__no { grid-row: 1 / span 2; margin: 0; }
-  .bd-step p { grid-column: 2; }
-}
-
-/* Important Notes: soft card with a blue left border and 4 check lines. */
-.bd-notes { margin: 0 0 14px; padding: 18px 20px; border-left: 4px solid var(--primary); }
-.bd-notes h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--rf-ink); }
-.bd-notes__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.bd-notes__list li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; color: var(--rf-sub); }
-.bd-notes__list li > span:first-child { flex: 0 0 auto; }
-.bd-notes__list b { color: var(--rf-ink); font-weight: 800; }
-
-/* Right rail is gone, so the desktop page is one centered column
-   (hero, stat cards, form and cards all share the same width). */
-@media (min-width: 1180px) {
-  #services-view { max-width: 860px; grid-template-columns: minmax(0, 1fr); }
-  #services-view > #rfMain { grid-column: 1; }
-}
-.bd-notes .rf-inlink { min-height: 0; display: inline; vertical-align: baseline; }
-
-/* Logged-in pages: no footer (links duplicate the sidebar; it also listed
-   Visa/Mastercard/PayPal/Crypto, which Boostplus does not accept). Guests keep it. */
-body:not(.pb-guest) > footer.site-footer { display: none !important; }
