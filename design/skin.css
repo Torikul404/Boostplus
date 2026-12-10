@@ -298,10 +298,11 @@
 .rf-railcard .rf-row__sub { overflow-wrap: break-word; }
 
 /* ---------- Sidebar: demo alignment (2026-12-10) ---------- */
-/* Demo spec: logo "B" square + Boostplus/SMM Panel; plain 20px line icons
-   (#7FA6C4, no coloured squares); active item light-blue #E0F2FE / #0284C7;
-   12 flat items, no headings/dividers; user strip pinned to sidebar bottom;
-   no standalone New Order button, no currency selector in the drawer. */
+/* Sidebar: bdsmmpanel style per md file (2026-12-10) — logo "B" square +
+   Boostplus/SMM Panel; light-blue icon tiles; active item light-blue
+   #E0F2FE / #0284C7; 12 flat items, no headings/dividers; profile card at
+   the top (avatar, name, balance, NEW / 2% / JUNIOR); no standalone New
+   Order button, no currency selector in the drawer. */
 
 /* Logo: solid #0EA5E9 "B" square + Boostplus / SMM Panel */
 .pb-sidebar-title { display: flex; align-items: center; gap: 10px; }
@@ -313,25 +314,27 @@
 .bd-drawer-new { display: none !important; }
 .bd-grp-h { display: none !important; }
 
-/* Plain line icons: 20px, muted slate-blue, no coloured square. */
-.pb-sidebar-nav .pb-side-item svg { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; color: #7FA6C4 !important; flex: 0 0 auto; }
+/* bdsmmpanel-style icon tiles: uniform light-blue 40px tile, blue icon (no multi-colour tints). */
+.pb-sidebar-nav .pb-side-item svg { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 12px; background: #E0F2FE !important; box-shadow: none; color: #0284C7 !important; flex: 0 0 auto; }
+.pb-sidebar-nav .pb-side-item[data-go="orders"] svg,
+.pb-sidebar-nav .pb-side-item#pbSideAddFund svg,
+.pb-sidebar-nav .pb-side-item[data-go="tickets"] svg,
+.pb-sidebar-nav .pb-side-item[data-go="done"] svg,
+.pb-sidebar-nav .pb-side-item#walBtnLogout svg,
+.pb-sidebar-nav .pb-side-item[data-go="dashboard"] svg,
+.pb-sidebar-nav .pb-side-item[data-go="terms"] svg,
+.pb-sidebar-nav .pb-side-item[data-go="notifications"] svg { background: #E0F2FE !important; color: #0284C7 !important; }
 
 /* Active item: light blue (not solid blue), dark-blue text/icon. */
 .pb-sidebar-nav .pb-side-item.active { background: #E0F2FE; color: #0284C7; box-shadow: none; }
 .pb-sidebar-nav .pb-side-item.active svg { background: transparent !important; border-color: transparent; color: #0EA5E9 !important; box-shadow: none; }
 .pb-sidebar-nav .pb-side-item:hover { background: #F0F7FE; }
 
-/* Bottom user strip: avatar + name/balance, pinned to the sidebar bottom. */
-.pb-acct { display: flex; flex-direction: row; align-items: center; gap: 10px; flex: 0 0 auto; padding: 14px 16px; margin: 0; border: 0; border-top: 1px solid #D8E8F5; border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
-.pb-acct-avatar { width: 38px !important; height: 38px !important; border: 0; font-size: 16px; box-shadow: none; flex: 0 0 auto; }
-.pb-acct-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pb-acct-num { margin-top: 0; font-size: 14px; font-weight: 700; }
-.pb-acct-balbar { display: block; margin-top: 0; width: auto; padding: 0; background: transparent; color: var(--rf-sub); }
-.pb-acct-bal { font-size: 12px; font-weight: 600; color: var(--rf-sub); }
-.pb-acct-bal::before { content: "Balance: "; font-weight: 600; }
-.pb-acct-add { display: none; }
-.pb-acct-mob, .pb-sidebar .bd-level { display: none; }
-.pb-acct-login { width: auto; margin: 0 0 0 auto; }
+/* Top profile card (bdsmmpanel style, per md file): avatar on top, name, balance
+   button, NEW / 2% / JUNIOR level row. The card layout comes from the base
+   stylesheets (support.css / sidebar.css / ref-shell.css); no strip overrides. */
+.pb-acct { margin-bottom: 10px; }
+.pb-acct-mob { display: none; }
 
 /* No currency selector inside the sidebar drawer (demo has none). */
 .pb-sidebar .pb-cur, .pb-sidebar .rf-cur-slot { display: none; }
