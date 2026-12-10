@@ -652,7 +652,7 @@
       b.setAttribute("aria-checked", on ? "true" : "false");
     });
     const go = document.getElementById("tfGoPayer");
-    if (go) go.disabled = !(Number(document.getElementById("walTopAmount").value) >= MIN_TOPUP && method);
+    if (go) { go.disabled = !(Number(document.getElementById("walTopAmount").value) >= MIN_TOPUP && method); go.textContent = "Pay with " + method; }
   }
 
   function tfGoToPayer() {
@@ -780,6 +780,8 @@
         }
       });
     });
+    // Demo default: bKash pre-selected so the Pay button reads "Pay with bKash".
+    if (!tfState.method) tfSelectMethod("bKash");
     const amt = document.getElementById("walTopAmount");
     if (amt) amt.addEventListener("input", function () {
       const go = document.getElementById("tfGoPayer");
@@ -1221,7 +1223,7 @@
         if (a) a.textContent = money(v);
         if (f) f.textContent = money(0);
         if (t) t.textContent = money(v);
-        if (goBtn) goBtn.textContent = v >= MIN_TOPUP ? "💳 Pay ৳" + v.toFixed(2) : "💳 Pay";
+        if (goBtn) goBtn.textContent = "Pay with " + (tfState.method || "bKash");
         document.querySelectorAll(".tf-qamt").forEach(function (b) {
           b.classList.toggle("active", Number(b.getAttribute("data-amt")) === v);
         });
