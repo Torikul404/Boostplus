@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210b" />
+<link rel="stylesheet" href="design/skin.css?v=20261210c" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -132,28 +132,11 @@
 <!-- PB:ZONE pbSidebar [L2 শেল: সাইডবার] -->
   <aside class="pb-sidebar" id="pbSidebar" aria-label="Menu drawer" aria-hidden="true" inert>
     <div class="pb-sidebar-head">
-      <span class="pb-sidebar-title"><img src="logo-mark.svg?v=20261117r10" alt="" class="site-nav-logo"><span>Boost <span class="bp-plus">Plus</span></span></span>
+      <span class="pb-sidebar-title"><span class="bd-logo-mark">B</span><span class="bd-logo-text">Boostplus<span class="bd-logo-sub">SMM Panel</span></span></span>
       <button type="button" class="pb-sidebar-close" id="pbSidebarClose" aria-label="Close menu">&times;</button>
     </div>
     <nav class="pb-sidebar-nav" aria-label="Sidebar menu">
       <div class="pb-side-slot" id="pbSideLevelSlot" aria-hidden="true"></div><!-- ধাপ ২৯: প্রোফাইল-কার্ডের ওপরে লেভেলের জায়গা (লেভেল পরে) -->
-      <div class="pb-acct" id="pbAcct">
-        <button type="button" class="pb-acct-avatar" id="pbAcctAvatar" aria-label="Change photo" title="Change photo">
-          <span id="pbAcctInit">?</span><img id="pbAcctImg" alt="" hidden>
-        </button>
-        <input type="file" id="pbAcctFile" accept="image/*" hidden>
-        <div class="pb-acct-num" id="pbAcctNum">—</div>
-        <div class="pb-acct-mob" id="pbAcctMob"></div>
-        <div class="pb-acct-balbar">
-          <span class="pb-acct-bal" id="pbAcctBal">—</span>
-          <button type="button" class="pb-acct-add" id="pbAcctAdd" aria-label="Add funds">+</button>
-        </div>
-        <div class="bd-level" id="bdLevel" aria-label="Account level">
-          <div class="bd-level__row"><span>NEW</span><b>2%</b><span>JUNIOR</span></div>
-          <div class="bd-level__bar"><span class="bd-level__fill"></span></div>
-        </div>
-        <button type="button" class="pb-acct-login" id="pbAcctLogin" hidden>Log in / Register</button>
-      </div>
       <button type="button" class="bd-drawer-new" id="bdDrawerNew">✚ New Order</button>
       <div class="bd-grp-h">MENU</div>
       <button type="button" class="pb-side-item" data-go="new-order">
@@ -190,32 +173,46 @@
         <span>Dashboard</span>
       </button>
       <div class="bd-grp-h">ACCOUNT &amp; HELP</div>
-      <div class="rf-grp" id="rfGrpAcct">
-        <button type="button" class="rf-grp-head" id="rfGrpAcctBtn" aria-expanded="false" aria-controls="rfGrpAcctBody">
-          <svg class="rf-grp-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>
-          <span class="rf-grp-t">Account &amp; Help</span>
-          <svg class="rf-grp-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
-        <div class="rf-sub" id="rfGrpAcctBody" hidden>
-        <a class="pb-side-item" href="terms.html">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M9 12.5h7M9 16h5"/></svg>
-          <span>Terms</span>
-        </a>
-        <button type="button" class="pb-side-item" data-go="notifications">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
-          <span>Notifications</span>
-        </button>
-        <button type="button" class="pb-side-item" data-go="account">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>
-          <span>Account</span>
-        </button>
-        <button type="button" class="pb-side-item" id="walBtnLogout">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9"/></svg>
-          <span>Log out</span>
-        </button>
+      <button type="button" class="pb-side-item" data-go="account">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>
+        <span>Account &amp; Help</span>
+      </button>
+      <a class="pb-side-item" href="terms.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h8l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14.5 3.5V8H19M9 12.5h7M9 16h5"/></svg>
+        <span>Terms</span>
+      </a>
+      <button type="button" class="pb-side-item" data-go="notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>
+        <span>Notifications</span>
+      </button>
+      <button type="button" class="pb-side-item" data-go="account">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c.8-3.6 3.6-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>
+        <span>Account</span>
+      </button>
+      <button type="button" class="pb-side-item" id="walBtnLogout">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M16 8l4 4-4 4M20 12H9"/></svg>
+        <span>Log out</span>
+      </button>
+    </nav>
+    <div class="pb-acct" id="pbAcct">
+      <button type="button" class="pb-acct-avatar" id="pbAcctAvatar" aria-label="Change photo" title="Change photo">
+        <span id="pbAcctInit">?</span><img id="pbAcctImg" alt="" hidden>
+      </button>
+      <input type="file" id="pbAcctFile" accept="image/*" hidden>
+      <div class="pb-acct-txt">
+        <div class="pb-acct-num" id="pbAcctNum">—</div>
+        <div class="pb-acct-balbar">
+          <span class="pb-acct-bal" id="pbAcctBal">—</span>
+          <button type="button" class="pb-acct-add" id="pbAcctAdd" aria-label="Add funds">+</button>
         </div>
       </div>
-    </nav>
+      <div class="pb-acct-mob" id="pbAcctMob" hidden></div>
+      <div class="bd-level" id="bdLevel" aria-label="Account level" hidden>
+        <div class="bd-level__row"><span>NEW</span><b>2%</b><span>JUNIOR</span></div>
+        <div class="bd-level__bar"><span class="bd-level__fill"></span></div>
+      </div>
+      <button type="button" class="pb-acct-login" id="pbAcctLogin" hidden>Log in / Register</button>
+    </div>
   </aside>
 
   <!-- ===== Stay Connected popup — layer 5 ===== -->
