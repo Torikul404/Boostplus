@@ -163,6 +163,13 @@
         document.dispatchEvent(new CustomEvent('pb:account-open'));
         requestAnimationFrame(scrollToApp);
         break;
+      case 'dashboard':
+        showExtraView('dashboard-view');
+        setHash('dashboard');
+        setActive('dashboard');
+        document.dispatchEvent(new CustomEvent('pb:dashboard-open'));
+        requestAnimationFrame(scrollToApp);
+        break;
       case 'tickets':
         showExtraView('tickets-view');
         setHash('tickets');
@@ -197,7 +204,7 @@
   // Deep links: /#tickets, /#contact and /#rules
   function routeFromHash() {
     const h = (location.hash || '').replace('#', '');
-    if (h === 'tickets' || h === 'contact' || h === 'rules' || h === 'orders' || h === 'account' || h === 'services' || h === 'done' || h === 'refunds') go(h);
+    if (h === 'tickets' || h === 'contact' || h === 'rules' || h === 'orders' || h === 'account' || h === 'services' || h === 'done' || h === 'refunds' || h === 'dashboard') go(h);
   }
   window.addEventListener('hashchange', routeFromHash);
   routeFromHash();
