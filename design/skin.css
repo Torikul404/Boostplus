@@ -296,3 +296,46 @@
 
 /* 3. Important Notes rows: stop aggressive word-breaking so words keep their spaces. */
 .rf-railcard .rf-row__sub { overflow-wrap: break-word; }
+
+/* ---------- Sidebar: demo alignment (2026-12-10) ---------- */
+/* Demo spec: logo "B" square + Boostplus/SMM Panel; plain 20px line icons
+   (#7FA6C4, no coloured squares); active item light-blue #E0F2FE / #0284C7;
+   12 flat items, no headings/dividers; user strip pinned to sidebar bottom;
+   no standalone New Order button, no currency selector in the drawer. */
+
+/* Logo: solid #0EA5E9 "B" square + Boostplus / SMM Panel */
+.pb-sidebar-title { display: flex; align-items: center; gap: 10px; }
+.bd-logo-mark { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #0EA5E9; color: #fff; font-size: 20px; font-weight: 800; line-height: 1; flex: 0 0 auto; }
+.bd-logo-text { display: flex; flex-direction: column; line-height: 1.15; font-size: 20px; font-weight: 800; color: var(--rf-ink); }
+.bd-logo-sub { font-size: 11px; font-weight: 600; color: #5B7A94; }
+
+/* Hide the standalone New Order button and the MENU / ACCOUNT & HELP headings (demo has none). */
+.bd-drawer-new { display: none !important; }
+.bd-grp-h { display: none !important; }
+
+/* Plain line icons: 20px, muted slate-blue, no coloured square. */
+.pb-sidebar-nav .pb-side-item svg { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none; color: #7FA6C4 !important; flex: 0 0 auto; }
+
+/* Active item: light blue (not solid blue), dark-blue text/icon. */
+.pb-sidebar-nav .pb-side-item.active { background: #E0F2FE; color: #0284C7; box-shadow: none; }
+.pb-sidebar-nav .pb-side-item.active svg { background: transparent !important; border-color: transparent; color: #0EA5E9 !important; box-shadow: none; }
+.pb-sidebar-nav .pb-side-item:hover { background: #F0F7FE; }
+
+/* Bottom user strip: avatar + name/balance, pinned to the sidebar bottom. */
+.pb-acct { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding: 14px 16px; margin: 0; border: 0; border-top: 1px solid #D8E8F5; border-radius: 0; background: transparent; text-align: left; }
+.pb-acct-avatar { width: 38px; height: 38px; border: 0; font-size: 16px; box-shadow: none; flex: 0 0 auto; }
+.pb-acct-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pb-acct-num { margin-top: 0; font-size: 14px; font-weight: 700; }
+.pb-acct-balbar { display: block; margin-top: 0; width: auto; padding: 0; background: transparent; color: var(--rf-sub); }
+.pb-acct-bal { font-size: 12px; font-weight: 600; color: var(--rf-sub); }
+.pb-acct-bal::before { content: "Balance: "; font-weight: 600; }
+.pb-acct-add { display: none; }
+.pb-acct-mob, .pb-sidebar .bd-level { display: none; }
+.pb-acct-login { width: auto; margin: 0 0 0 auto; }
+
+/* No currency selector inside the sidebar drawer (demo has none). */
+.pb-sidebar .pb-cur, .pb-sidebar .rf-cur-slot { display: none; }
+
+/* Bottom nav (mobile): active tab is dark-blue text/icon only, no solid pill. */
+.pb-bnav-btn.on { background: transparent; color: #0284C7; }
+.pb-bnav-btn.on::after { display: none; }
