@@ -68,13 +68,14 @@
       '<div class="rf-dn-top"><span class="rf-dn-pf' + (r.icon ? '' : ' rf-dn-pf--ic') + '">' + (r.icon || CHECK) + '</span>' +
         '<span class="rf-chip rf-chip--id">#' + esc(x.code) + '</span>' +
         '<button type="button" class="rf-button rf-button--outline rf-button--sm rf-dn-copy" data-copy="' + esc(x.code) + '">' + COPY + '<span>Copy</span></button></div>' +
-      '<h3 class="rf-dn-name">' + esc(x.code) + ' – ' + esc(r.nm) + '</h3>' +
+      '<h3 class="rf-dn-name">' + esc(r.nm) + '</h3>' +
       '<div class="rf-dn-acts"><span class="rf-pill rf-pill--completed">Completed</span>' +
         '<button type="button" class="rf-button rf-button--primary rf-dn-buy" data-buy="' + esc(x.code) + '">' + CART + '<span>Buy now</span></button></div>' +
       '<div class="rf-dn-grid">' +
         (isFinite(rate) ? '<div class="rf-dn-tile"><small>Rate / 1000</small><b>' + esc(money(rate)) + '</b></div>' : '') +
         '<div class="rf-dn-tile"><small>Date</small><b>' + esc(when(x.at)) + '</b></div>' +
         '<div class="rf-dn-tile"><small>Duration</small><b class="rf-dn-fast">' + esc((window.pbTookEn || String)(x.took)) + '</b></div>' +
+        '<div class="rf-dn-tile"><small>Remaining</small><b>0</b></div>' +
         (isFinite(charge) ? '<div class="rf-dn-tile"><small>Charge</small><b>' + esc(money(charge)) + '</b></div>' : '') +
         '<div class="rf-dn-tile"><small>Quantity</small><b>' + esc(Number(x.qty).toLocaleString('en-US')) + '</b></div>' +
         (r.svc ? '<div class="rf-dn-tile"><small>Service</small><b>' + esc(r.svc) + '</b></div>' : '') +
