@@ -79,6 +79,15 @@
     });
   }
 
+  /* ---------- New Order: Important Notes link ---------- */
+  function initNotes() {
+    var n = $("bdNotes"); if (!n) return;
+    n.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-go]") : null;
+      if (t && window.PB_nav && PB_nav.go) PB_nav.go(t.getAttribute("data-go"));
+    });
+  }
+
   /* ---------- New Order: Order Summary ---------- */
   function initOrderSummary() {
     var card = $("bdOrderSummary"), empty = $("bdSummaryEmpty"), body = $("bdSummaryBody");
@@ -287,7 +296,7 @@
   }
 
   function init() {
-    initDrawerNew(); initMenuExtras(); initTopServices();
+    initDrawerNew(); initMenuExtras(); initTopServices(); initNotes();
     initOrderSummary(); initBonusTiers(); initTopupBal(); initTicketMode();
     initBdNav(); initTopupSoon(); initTicketSuggest(); initServicesKb(); initStatsControls(); initOrdersClear();
   }
