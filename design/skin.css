@@ -490,3 +490,6 @@ body:not(.pb-guest) #weAcceptSection { display: none !important; }
 /* Logged-in pages: no footer (links duplicate the sidebar; it also listed
    Visa/Mastercard/PayPal/Crypto, which Boostplus does not accept). Guests keep it. */
 body:not(.pb-guest) > footer.site-footer { display: none !important; }
+
+/* Service ID pill in the Service field (md: light gradient ≈#2AB5F3). */
+.svc-id-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; background: linear-gradient(135deg, #38BDF8, #0EA5E9); color: #fff; font-size: 12px; font-weight: 800; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
