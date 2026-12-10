@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210c" />
+<link rel="stylesheet" href="design/skin.css?v=20261210d" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -402,9 +402,9 @@
       <div id="userDash" class="user-dash" style="display:none;">
         <section class="rf-hero" id="rfHero" aria-label="Welcome">
           <span class="rf-hero__pill"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>Fast &amp; reliable growth</span>
-          <h3 class="rf-hero__title">Welcome back, <span class="rf-hero__name" id="userDashName">—</span>! 👋</h3>
+          <h3 class="rf-hero__title">Welcome back, <span class="rf-hero__name" id="userDashName">—</span>!</h3>
           <div id="udBadge" class="ud-badge" style="display:none;" role="status"></div>
-          <p class="rf-hero__sub">Start a new order and grow your social media presence.</p>
+          <p class="rf-hero__sub">Place a new order and grow your social media presence.</p>
           <div class="rf-hero__actions">
             <button type="button" class="rf-button rf-button--white" id="rfHeroBrowse"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Browse services</button>
             <button type="button" class="rf-button rf-button--ghost" id="rfHeroTrack"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M3 12h4l3-8 4 16 3-8h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Track orders</button>
@@ -450,23 +450,23 @@
         <button class="platform-btn active" data-platform="all" aria-pressed="true" aria-label="All" title="All">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M4 12h16M4 17.5h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
-        <button class="platform-btn" data-platform="facebook" aria-pressed="false" aria-label="Facebook" title="Facebook">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M16.67 15.47l.53-3.47h-3.33V9.75c0-.95.47-1.88 1.96-1.88h1.51V4.92s-1.37-.23-2.69-.23c-2.74 0-4.53 1.66-4.53 4.67V12H7.08v3.47h3.05v8.39a12.1 12.1 0 0 0 3.75 0v-8.39z"/></svg>
-        </button>
-        <button class="platform-btn" data-platform="twitter" aria-pressed="false" aria-label="X" title="X">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="#000"/><path fill="#fff" d="M17.5 6.2h2.2l-4.8 5.5 5.6 7.4h-4.4l-3.4-4.5-3.9 4.5H6.6l5.1-5.9L6.3 6.2h4.5l3.1 4.1 3.6-4.1zm-.77 11.6h1.2L9.34 7.53H8.05l8.68 10.27z"/></svg>
+        <button class="platform-btn" data-platform="instagram" aria-pressed="false" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="url(#pfIgGrad)"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="6" r="1.35" fill="#fff"/></svg>
         </button>
         <button class="platform-btn" data-platform="tiktok" aria-pressed="false" aria-label="TikTok" title="TikTok">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
         </button>
+        <button class="platform-btn" data-platform="youtube" aria-pressed="false" aria-label="YouTube" title="YouTube">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0" y="3.5" width="24" height="17" rx="5" fill="#FF0000"/><path fill="#fff" d="M9.8 8.6v6.8l5.9-3.4z"/></svg>
+        </button>
+        <button class="platform-btn" data-platform="facebook" aria-pressed="false" aria-label="Facebook" title="Facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path fill="#fff" d="M16.67 15.47l.53-3.47h-3.33V9.75c0-.95.47-1.88 1.96-1.88h1.51V4.92s-1.37-.23-2.69-.23c-2.74 0-4.53 1.66-4.53 4.67V12H7.08v3.47h3.05v8.39a12.1 12.1 0 0 0 3.75 0v-8.39z"/></svg>
+        </button>
         <button class="platform-btn" data-platform="telegram" aria-pressed="false" aria-label="Telegram" title="Telegram">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M16.906 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
         </button>
-        <button class="platform-btn" data-platform="instagram" aria-pressed="false" aria-label="Instagram" title="Instagram">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="url(#pfIgGrad)"/><circle cx="12" cy="12" r="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="6" r="1.35" fill="#fff"/></svg>
-        </button>
-        <button class="platform-btn" data-platform="youtube" aria-pressed="false" aria-label="YouTube" title="YouTube">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0" y="3.5" width="24" height="17" rx="5" fill="#FF0000"/><path fill="#fff" d="M9.8 8.6v6.8l5.9-3.4z"/></svg>
+        <button class="platform-btn" data-platform="twitter" aria-pressed="false" aria-label="X" title="X">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="23" height="23" rx="6.5" fill="#000"/><path fill="#fff" d="M17.5 6.2h2.2l-4.8 5.5 5.6 7.4h-4.4l-3.4-4.5-3.9 4.5H6.6l5.1-5.9L6.3 6.2h4.5l3.1 4.1 3.6-4.1zm-.77 11.6h1.2L9.34 7.53H8.05l8.68 10.27z"/></svg>
         </button>
         <button class="platform-btn" data-platform="whatsapp" aria-pressed="false" aria-label="WhatsApp" title="WhatsApp">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#25D366"/><path fill="#fff" transform="translate(4.8 4.8) scale(.6)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -1317,7 +1317,7 @@
               <svg class="rf-dn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
               <input id="dnSearch" type="search" placeholder="Search orders..." autocomplete="off" inputmode="search" aria-label="Search by service ID or service name">
             </label>
-            <label>Date Range <select id="bdDnRange" aria-label="Date range"><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select></label>
+            <label>Date Range <select id="bdDnRange" aria-label="Date range"><option value="24" selected>Today</option><option value="168">Last 7 days</option><option value="720">Last 30 days</option></select></label>
           </div>
           <div class="bd-dn-summary"><span id="dnCount" role="status" aria-live="polite"></span></div>
           <div class="rf-dn-list" id="dnList"><div class="rf-dn-msg" role="status">Loading…</div></div>
@@ -1436,7 +1436,7 @@
         <div id="ohMain" hidden>
           <section class="rf-card bd-page-head" aria-labelledby="ohTitle">
             <span class="bd-page-head__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
-            <div class="bd-page-head__t"><h1 id="ohTitle">Orders</h1><p>Track and manage your orders.</p></div>
+            <div class="bd-page-head__t"><h1 id="ohTitle">My Orders</h1><p>Track and manage your orders.</p></div>
             <button type="button" class="rf-button rf-button--primary" data-bd-go="new-order">New Order</button>
           </section>
 
@@ -1460,8 +1460,7 @@
             <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12"/><path d="M13 7l5 5-5 5"/></svg><span class="rf-oh-lb">In Progress</span> <span class="pb-oh-c" data-c="In progress">0</span></button>
             <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><span class="rf-oh-lb">Completed</span> <span class="pb-oh-c" data-c="Completed">0</span></button>
             <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg><span class="rf-oh-lb">Partial</span> <span class="pb-oh-c" data-c="Partial">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg><span class="rf-oh-lb">Processing</span> <span class="pb-oh-c" data-c="Processing">0</span></button>
-            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="rf-oh-lb">Cancelled</span> <span class="pb-oh-c" data-c="Canceled">0</span></button>
+            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false"><svg class="rf-oh-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 9l6 6M15 9l-6 6"/></svg><span class="rf-oh-lb">Canceled</span> <span class="pb-oh-c" data-c="Canceled">0</span></button>
           </div>
           </div>
 
@@ -1548,18 +1547,18 @@
               <div id="tkSubWrap">
                 <label class="tk-lbl" for="tkSub">Sub category</label>
                 <div class="tk-sel"><select id="tkSub" class="tk-field">
-                  <option value="Refill">Refill</option>
-                  <option value="Partial / Cancel">Partial / Cancel</option>
                   <option value="Speed up">Speed up</option>
-                  <option value="Other">Other</option>
+                  <option value="Refill">Refill</option>
+                  <option value="Other">Fake Complete</option>
+                  <option value="Partial / Cancel">Cancel</option>
                 </select></div>
                 <div class="rf-hint" id="tkSubNote" hidden></div>
               </div>
 
               <label class="tk-lbl">Subcategory</label>
               <div class="bd-tk-subs" id="bdTkSubs" role="group" aria-label="Subcategory">
-                <button type="button" data-sub="Speed up" aria-pressed="false">Speed up</button>
-                <button type="button" data-sub="Refill" aria-pressed="true">Refill</button>
+                <button type="button" data-sub="Speed up" aria-pressed="true">Speed up</button>
+                <button type="button" data-sub="Refill" aria-pressed="false">Refill</button>
                 <button type="button" data-sub="Other" aria-pressed="false">Fake Complete</button>
                 <button type="button" data-sub="Partial / Cancel" aria-pressed="false">Cancel</button>
               </div>
@@ -1588,7 +1587,7 @@
               <div class="pb-files rf-tk-files" id="tkFileList"></div>
 
               <div class="pb-msg" id="tkMsg" role="alert" aria-live="polite"></div>
-              <button type="button" class="tk-submit" id="tkSubmit"><span class="rf-tk-sublbl">Submit ticket</span></button>
+              <button type="button" class="tk-submit" id="tkSubmit"><span class="rf-tk-sublbl">✈ Submit ticket</span></button>
             </div>
           </section>
 
