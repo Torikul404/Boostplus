@@ -496,3 +496,19 @@ body:not(.pb-guest) > footer.site-footer { display: none !important; }
 
 /* Payment history: green "Paid" status pill (md status pill colours). */
 .af-hpaid { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 99px; background: #DCFCE7; color: #16A34A; font-size: 11px; font-weight: 800; }
+
+/* Dashboard page: header icon + recent-activity rows. */
+.rf-db-ic { width: 22px; height: 22px; }
+.rf-db-recent .rf-card__sub { margin-bottom: 10px; }
+.rf-db-recent #dbAllOrders { margin-top: 12px; }
+.db-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; padding: 11px 12px; background: var(--rf-card); border: 1px solid var(--rf-bd); border-radius: 12px; margin-bottom: 8px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.db-row:hover { border-color: var(--rf-brand); }
+.db-row__id { font-weight: 800; font-size: 13px; color: var(--rf-brand); white-space: nowrap; }
+.db-row__nm { font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-row__meta { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; flex-wrap: wrap; }
+.db-row__meta b { font-size: 13px; }
+.db-row__meta small { color: var(--rf-sub); font-size: 12px; }
+@media (min-width: 720px) {
+  .db-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .db-row__meta { grid-column: auto; }
+}
