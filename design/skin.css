@@ -366,8 +366,10 @@
 /* --- New Order: Submit button 58px tall --- */
 #abOrderFields .ab-submit-btn { min-height: 58px; }
 
-/* --- New Order: remove the right rail + separate Order Summary (demo has neither) --- */
-#rfRail, #bdOrderSummary { display: none !important; }
+/* --- New Order: remove the right rail only. The Order Summary stays: the md
+   file (bdsmmpanel) HAS a separate "Order Summary" card below the form, so it
+   is NOT hidden. (Earlier it was hidden by mistake, following the demo.) --- */
+#rfRail { display: none !important; }
 
 /* --- My Order: remove stats strip, bulk bar, sort/refresh tools --- */
 #ohStats, #ohBulk, .pb-oh-tools { display: none !important; }
