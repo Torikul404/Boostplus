@@ -443,3 +443,50 @@ label[for="tkCategory"], #tkCategory, .tk-sel:has(> #tkCategory) { display: none
 
 /* --- Statistics: remove header actions, tip row, summary strip, pager, Buy now buttons --- */
 .rf-dn-head__acts, .rf-dn-tip, .bd-dn-summary, #bdDnPager, .rf-dn-buy { display: none !important; }
+
+/* ==========================================================
+   New Order — completion pass (2026-12-10, round 2)
+   Match the md page order exactly: hero → 4 stat cards → form →
+   Order Summary → How it works → Top Services → Important Notes → footer.
+   ========================================================== */
+
+/* Home-only marketing blocks are not part of the logged-in New Order page
+   (brand banner + ticker + trust chips, "How to order", "Why", "Payment Methods"). */
+body:not(.pb-guest) > header,
+body:not(.pb-guest) #howItWorks,
+body:not(.pb-guest) .why-choose-section,
+body:not(.pb-guest) #weAcceptSection { display: none !important; }
+
+/* md has exactly 4 stat cards — the extra "Active orders" tile stays out. */
+#rfTileActive { display: none !important; }
+@media (min-width: 992px) { #rfTiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* How it works: all four cards start on the same line. */
+.bd-steps__grid > .bd-step { margin: 0; }
+.bd-step { height: 100%; }
+@media (max-width: 767px) {
+  .bd-steps__grid { gap: 10px; }
+  .bd-step { padding: 14px 16px; display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; }
+  .bd-step__no { grid-row: 1 / span 2; margin: 0; }
+  .bd-step p { grid-column: 2; }
+}
+
+/* Important Notes: soft card with a blue left border and 4 check lines. */
+.bd-notes { margin: 0 0 14px; padding: 18px 20px; border-left: 4px solid var(--primary); }
+.bd-notes h3 { margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--rf-ink); }
+.bd-notes__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bd-notes__list li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.5; color: var(--rf-sub); }
+.bd-notes__list li > span:first-child { flex: 0 0 auto; }
+.bd-notes__list b { color: var(--rf-ink); font-weight: 800; }
+
+/* Right rail is gone, so the desktop page is one centered column
+   (hero, stat cards, form and cards all share the same width). */
+@media (min-width: 1180px) {
+  #services-view { max-width: 860px; grid-template-columns: minmax(0, 1fr); }
+  #services-view > #rfMain { grid-column: 1; }
+}
+.bd-notes .rf-inlink { min-height: 0; display: inline; vertical-align: baseline; }
+
+/* Logged-in pages: no footer (links duplicate the sidebar; it also listed
+   Visa/Mastercard/PayPal/Crypto, which Boostplus does not accept). Guests keep it. */
+body:not(.pb-guest) > footer.site-footer { display: none !important; }
