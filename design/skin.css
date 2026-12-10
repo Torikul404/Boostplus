@@ -284,3 +284,15 @@
 /* ---------- New Order: step circles + Submit gradient ---------- */
 #app .rf-step__no { background: #0EA5E9; color: #fff; }
 #abOrderFields .ab-submit-btn { background: var(--grad); color: #fff; }
+
+/* ---------- Live-check fixes (2026-12-10) ---------- */
+/* 1. Stat values (e.g. Balance): never break a number mid-digit; shrink on narrow screens so it fits on one line. */
+.rf-tile__value { overflow-wrap: normal; white-space: nowrap; }
+@media (max-width: 480px) { .rf-tile__value { font-size: 15px; } }
+
+/* 2. Sidebar level badge (NEW / 2% / JUNIOR): guarantee spacing between the parts. */
+.bd-level__row { gap: 8px; }
+.bd-level__row > * { flex-shrink: 0; }
+
+/* 3. Important Notes rows: stop aggressive word-breaking so words keep their spaces. */
+.rf-railcard .rf-row__sub { overflow-wrap: break-word; }
