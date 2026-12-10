@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210m" />
+<link rel="stylesheet" href="design/skin.css?v=20261210n" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -1759,6 +1759,53 @@
 
         
 <!-- PB:ZONE account-view [L2 ধাপ ২২: অ্যাকাউন্ট পাতা — চারটি সেকশন; 2FA ও API key পরে] -->
+    <!-- PB:ZONE dashboard-view [Dashboard — 4 stat cards + recent activity] -->
+    <div id="dashboard-view" class="view-section dark-section pb-extra-view" style="display:none;">
+      <div class="rf-pg rf-pg--db pb-dash-page">
+        <section class="rf-card rf-pg-head" aria-labelledby="dbTitle">
+          <div class="rf-pg-head__top">
+            <span class="rf-iconsq rf-iconsq--lg"><svg class="rf-db-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg></span>
+            <div class="rf-pg-head__t"><h1 class="rf-card__title" id="dbTitle">Dashboard</h1><p class="rf-card__sub">Welcome back, <span id="dbName">—</span>! Here is what is happening with your account today.</p></div>
+          </div>
+          <div class="rf-pg-head__acts">
+            <button type="button" class="rf-button rf-button--primary" id="dbNew">New order</button>
+            <button type="button" class="rf-button rf-button--soft" id="dbMy">My orders</button>
+            <button type="button" class="rf-button rf-button--soft" id="dbFind">Find a service</button>
+          </div>
+        </section>
+        <div class="rf-card rf-db-guest" id="dbGuest" hidden>
+          <p>Log in to see your dashboard.</p>
+          <button type="button" class="rf-button rf-button--primary rf-button--lg" id="dbLoginBtn">Log in / Register</button>
+        </div>
+        <div id="dbMain">
+          <div class="rf-tiles" id="dbTiles">
+            <div class="rf-tile rf-tile--active">
+              <span class="rf-iconsq rf-iconsq--lg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15v-4"/><path d="M21 9H5a2 2 0 0 1-2-2"/><path d="M21 9v7h-5a2 2 0 0 1 0-4h5"/></svg></span>
+              <div class="rf-tile__txt"><div class="rf-tile__label">Balance</div><div class="rf-tile__value" id="dbBalance">৳0</div><div class="rf-tile__sub">Available to spend</div></div>
+              <button type="button" class="rf-tile__add" id="dbAddFundBtn" aria-label="Add funds"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+            </div>
+            <div class="rf-tile">
+              <span class="rf-iconsq rf-iconsq--lg rf-iconsq--green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+              <div class="rf-tile__txt"><div class="rf-tile__label">Total Spend</div><div class="rf-tile__value" id="dbSpend">৳0</div><div class="rf-tile__sub">Lifetime purchases</div></div>
+            </div>
+            <div class="rf-tile">
+              <span class="rf-iconsq rf-iconsq--lg rf-iconsq--purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg></span>
+              <div class="rf-tile__txt"><div class="rf-tile__label">Total Orders</div><div class="rf-tile__value" id="dbOrders">0</div><div class="rf-tile__sub">All time orders</div></div>
+            </div>
+            <div class="rf-tile">
+              <span class="rf-iconsq rf-iconsq--lg rf-iconsq--amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span>
+              <div class="rf-tile__txt"><div class="rf-tile__label">Status</div><div class="rf-tile__value bd-status-val">NEW</div><div class="rf-tile__sub">Account level: JUNIOR</div></div>
+            </div>
+          </div>
+          <section class="rf-card rf-db-recent" aria-labelledby="dbRecentTitle">
+            <h2 class="rf-card__title" id="dbRecentTitle">Recent activity</h2>
+            <p class="rf-card__sub">Your latest orders at a glance.</p>
+            <div id="dbRecent"><div class="rf-dn-msg" role="status">Loading…</div></div>
+            <button type="button" class="rf-button rf-button--soft" id="dbAllOrders">View all orders</button>
+          </section>
+        </div>
+      </div>
+    </div>
   </main>
 <!-- Recent-completed-orders social-proof toast -->
 <div id="recentOrderToast" class="recent-toast" aria-live="polite"></div>
@@ -1822,6 +1869,7 @@
   <script src="app-tickets.js?v=20261210n"></script>
   <script src="app-wallet.js?v=20261210n"></script>
   <script src="app-orders.js?v=20261210h"></script>
+  <script src="app-dashboard.js?v=20261210a"></script>
 <script src="app-gate.js?v=20261106a"></script>
   <script src="app-popup.js?v=20261026r"></script>
   <script src="app-bottomnav.js?v=20261118r15"></script>
