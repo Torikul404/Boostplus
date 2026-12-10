@@ -322,8 +322,8 @@
 .pb-sidebar-nav .pb-side-item:hover { background: #F0F7FE; }
 
 /* Bottom user strip: avatar + name/balance, pinned to the sidebar bottom. */
-.pb-acct { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; padding: 14px 16px; margin: 0; border: 0; border-top: 1px solid #D8E8F5; border-radius: 0; background: transparent; text-align: left; }
-.pb-acct-avatar { width: 38px; height: 38px; border: 0; font-size: 16px; box-shadow: none; flex: 0 0 auto; }
+.pb-acct { display: flex; flex-direction: row; align-items: center; gap: 10px; flex: 0 0 auto; padding: 14px 16px; margin: 0; border: 0; border-top: 1px solid #D8E8F5; border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
+.pb-acct-avatar { width: 38px !important; height: 38px !important; border: 0; font-size: 16px; box-shadow: none; flex: 0 0 auto; }
 .pb-acct-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pb-acct-num { margin-top: 0; font-size: 14px; font-weight: 700; }
 .pb-acct-balbar { display: block; margin-top: 0; width: auto; padding: 0; background: transparent; color: var(--rf-sub); }
@@ -339,3 +339,56 @@
 /* Bottom nav (mobile): active tab is dark-blue text/icon only, no solid pill. */
 .pb-bnav-btn.on { background: transparent; color: #0284C7; }
 .pb-bnav-btn.on::after { display: none; }
+
+/* ---------- Pages: demo alignment (2026-12-10) ---------- */
+/* Align every page to the demo design (md research file + demo artifact).
+   Mostly hides live-only extras and restyles to the demo's values. */
+
+/* --- Shell / top header --- */
+.rf-page-title { font-size: 19px; color: #0284C7; }
+.site-nav-tabs .pb-cur { display: none; }
+/* Support chip in the header: solid blue like the demo (not white outline). */
+#rfHdrWa { background: var(--primary); color: #fff; border-color: var(--primary); }
+#rfHdrWa::before { background: var(--primary); border-color: var(--primary); }
+
+/* --- Bottom nav: demo labels are 11px bold --- */
+.pb-bnav-btn { font-size: 11px; }
+
+/* --- New Order: bright 3-stop hero gradient (demo) --- */
+#app { --rf-hero: linear-gradient(135deg, #0277BD 0%, #0EA5E9 55%, #38BDF8 100%); }
+
+/* --- New Order: platform heading in all caps --- */
+.bd-plat-head { text-transform: uppercase; }
+
+/* --- New Order: Submit button 58px tall --- */
+#abOrderFields .ab-submit-btn { min-height: 58px; }
+
+/* --- New Order: remove the right rail + separate Order Summary (demo has neither) --- */
+#rfRail, #bdOrderSummary { display: none !important; }
+
+/* --- My Order: remove stats strip, bulk bar, sort/refresh tools --- */
+#ohStats, #ohBulk, .pb-oh-tools { display: none !important; }
+
+/* --- Add Balance: remove the back button --- */
+#tfBackWallet { display: none !important; }
+
+/* --- Support: remove WhatsApp/Telegram quick cards, Order status panel, My Tickets search + filters --- */
+.rf-tk-quick, #tkProgress, #tkSearch, #tkFilters { display: none !important; }
+/* Support: hide the extra Subject select (JS still reads its default "Orders" value). */
+label[for="tkCategory"], #tkCategory, .tk-sel:has(> #tkCategory) { display: none !important; }
+/* Support: hide Message + Attach files in AI mode (show only in Human mode). */
+#tkForm:not(.bd-tk-human) #tkMessage,
+#tkForm:not(.bd-tk-human) label[for="tkMessage"],
+#tkForm:not(.bd-tk-human) #tkAttachBtn,
+#tkForm:not(.bd-tk-human) #tkFileList { display: none !important; }
+
+/* --- Services List: hide Quick help + quick-filter chips --- */
+#slHelp, #slChips { display: none !important; }
+/* Services List: Attention banner open as a yellow card (not a collapsed toggle). */
+#slAttnBody { display: block !important; }
+#slAttnBtn { display: none !important; }
+/* Services List: price as bold blue text on white (not a filled blue pill). */
+.sl-price { background: transparent; color: var(--primary); padding: 0; border-radius: 0; }
+
+/* --- Statistics: remove header actions, tip row, summary strip, pager, Buy now buttons --- */
+.rf-dn-head__acts, .rf-dn-tip, .bd-dn-summary, #bdDnPager, .rf-dn-buy { display: none !important; }
