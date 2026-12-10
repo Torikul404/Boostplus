@@ -493,3 +493,6 @@ body:not(.pb-guest) > footer.site-footer { display: none !important; }
 
 /* Service ID pill in the Service field (md: light gradient ≈#2AB5F3). */
 .svc-id-pill { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; background: linear-gradient(135deg, #38BDF8, #0EA5E9); color: #fff; font-size: 12px; font-weight: 800; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+
+/* Payment history: green "Paid" status pill (md status pill colours). */
+.af-hpaid { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 99px; background: #DCFCE7; color: #16A34A; font-size: 11px; font-weight: 800; }
