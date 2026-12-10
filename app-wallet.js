@@ -137,10 +137,13 @@
   function tfHistRowHtml(r) {
     const n = Number(r.amount) || 0;
     const when = String(r.created_at || r.date || "").slice(0, 19).replace("T", " ");
+    const id = String(r.ref || r.id || "").replace(/-BONUS$/, "");
     return "<div class='af-hrow'>" +
       "<div><div class='af-hname'>" + esc(r.reason || r.type || "Deposit") + "</div>" +
-      (when ? "<div class='af-hdate'>" + esc(when) + "</div>" : "") + "</div>" +
-      "<div class='af-hamt'>+" + n.toFixed(2) + "</div></div>";
+      (when ? "<div class='af-hdate'>" + esc(when) + "</div>" : "") +
+      (id ? "<div class='af-hdate'>#" + esc(id) + "</div>" : "") + "</div>" +
+      "<div style='text-align:right;'><div class='af-hamt'>+৳" + n.toFixed(2) + "</div>" +
+      "<div class='af-hpaid'>Paid</div></div></div>";
   }
 
   function renderTfHistPager() {
@@ -1218,7 +1221,7 @@
         if (a) a.textContent = money(v);
         if (f) f.textContent = money(0);
         if (t) t.textContent = money(v);
-        if (goBtn) goBtn.textContent = v >= MIN_TOPUP ? "Pay ৳" + v.toFixed(2) : "Pay";
+        if (goBtn) goBtn.textContent = v >= MIN_TOPUP ? "💳 Pay ৳" + v.toFixed(2) : "💳 Pay";
         document.querySelectorAll(".tf-qamt").forEach(function (b) {
           b.classList.toggle("active", Number(b.getAttribute("data-amt")) === v);
         });
