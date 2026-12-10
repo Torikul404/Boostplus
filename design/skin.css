@@ -332,7 +332,7 @@
 .pb-sidebar { display: flex; flex-direction: column; }
 .pb-sidebar-nav { flex: 1; min-height: 0; overflow-y: auto; }
 @media (min-width: 1024px) { .pb-sidebar { width: 264px; } }
-.pb-acct { display: flex; gap: 10px; align-items: center; margin: 0; padding: 14px 18px; border-top: 1px solid var(--rf-bd); border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
+.pb-acct { display: flex; flex-direction: row; gap: 10px; align-items: center; margin: 0; padding: 12px 18px; border-top: 0; border-bottom: 1px solid var(--rf-bd); border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
 .pb-acct-avatar { flex: 0 0 auto; width: 38px; height: 38px; padding: 0; border-radius: 50%; background: linear-gradient(135deg, #38BDF8, #0369A1); color: #fff; font-size: 15px; font-weight: 800; box-shadow: none; }
 .pb-acct-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .pb-acct-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
