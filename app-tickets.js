@@ -387,7 +387,7 @@
       const st = tState(t);
       return `
       <button type="button" class="tk-item${unread ? ' is-unread' : ''}" data-id="${escapeHtml(t.ticket_id)}">
-        ${unread ? '<span class="tk-unread">Unread</span>' : ''}
+        ${unread ? '<span class="tk-unread">NEW</span>' : ''}
         <span class="tk-col tk-col--id"><span class="tk-h">ID</span><span class="tk-v">${escapeHtml(t.ticket_id)}</span></span>
         <span class="tk-col tk-col--sub"><span class="tk-h">Subject</span><span class="tk-v tk-v--link">${escapeHtml(subjectOf(t))}</span></span>
         <span class="tk-col tk-col--st"><span class="tk-h">Status</span><span class="tk-v tk-s tk-s--${st}">${escapeHtml(stText(t))}</span></span>
