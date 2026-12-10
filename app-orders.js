@@ -356,8 +356,8 @@
   // ---------- order card: exactly the demo layout ----------
   // Top: #ID + status pill + date + Refill/Cancel. Service + link.
   // Meta grid: Quantity / Delivered / Remaining / Charge. Progress bar + "% complete".
-  function pillFor(o) {
-    const k = stKey(o.status);
+  function pillFor(o, dispStatus) {
+    const k = stKey(dispStatus || o.status);
     const map = { Completed: ['Completed', 'green'], 'In progress': ['In Progress', 'blue'], Partial: ['Partial', 'orange'], Pending: ['Pending', 'grey'], Canceled: ['Canceled', 'red'] };
     const m = map[k] || [statusLabel(o.status) || k, 'grey'];
     return '<span class="oh-pill ' + m[1] + '">' + esc(m[0]) + '</span>';
@@ -371,12 +371,15 @@
     const link = o.link ? esc(shortLink(o.link)) : '';
     const q = Number(o.quantity) || 0;
     const charge = '৳' + esc(chg(o.amount));
+    const lv = liveMap[String(o.order_id)];
+    // Live state from the provider (bdsmmpanel-style): the sheet status can lag
+    // behind, so the pill shows the provider's current state when we have it.
+    const dispStatus = (lv && lv.live && lv.status) ? lv.status : o.status;
     // Delivered / Remaining: Completed = all delivered; Pending = none yet; otherwise from live status.
     let delivered = null, remains = null, pct = null;
     if (k === 'Completed') { delivered = q; remains = 0; pct = 100; }
     else if (k === 'Pending') { delivered = 0; remains = q; pct = 0; }
     else {
-      const lv = liveMap[String(o.order_id)];
       if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0) {
         remains = Number(lv.remains);
         delivered = Math.max(0, q - remains);
@@ -388,6 +391,9 @@
     const prog = pct == null ? '' :
       '<div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
       '<div class="oh-mut" style="margin-top:6px">' + pct + '% complete</div>';
+    // Start count from the provider — what the count was when the order started.
+    const sc = (lv && lv.live && lv.start_count != null && lv.start_count !== '' && !isNaN(Number(lv.start_count))) ? Number(lv.start_count) : null;
+    const startLine = sc == null ? '' : '<div class="oh-mut" style="margin-top:6px">Start count: ' + num(sc) + '</div>';
     // Actions: Refill (Completed/Partial, server allows) + Cancel (Pending/In Progress, server allows).
     const acts = [];
     if (o.can_refill && (k === 'Completed' || k === 'Partial')) {
@@ -399,11 +405,12 @@
     }
     return '<div class="oh-card">' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
-        '<b>#' + esc(did(o)) + '</b>' + pillFor(o) + '<span class="oh-mut">' + esc(fmtDate(o.created_at)) + '</span>' +
+        '<b>#' + esc(did(o)) + '</b>' + pillFor(o, dispStatus) + '<span class="oh-mut">' + esc(fmtDate(o.created_at)) + '</span>' +
         (acts.length ? '<span style="margin-left:auto">' + acts.join(' ') + '</span>' : '') +
       '</div>' +
       '<div style="margin-top:8px"><b>' + esc(name) + '</b><br><span class="oh-mut">' + link + '</span></div>' +
       '<div class="oh-meta-grid">' + metaBox('Quantity', num(q)) + metaBox('Delivered', dv) + metaBox('Remaining', rm) + metaBox('Charge', charge) + '</div>' +
+      startLine +
       prog +
     '</div>';
   }
