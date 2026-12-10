@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261210p" />
+<link rel="stylesheet" href="design/skin.css?v=20261210q" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -135,23 +135,6 @@
       <span class="pb-sidebar-title"><span class="bd-logo-mark">B</span><span class="bd-logo-text">Boostplus<span class="bd-logo-sub">SMM Panel</span></span></span>
       <button type="button" class="pb-sidebar-close" id="pbSidebarClose" aria-label="Close menu">&times;</button>
     </div>
-<div class="pb-acct" id="pbAcct">
-      <button type="button" class="pb-acct-avatar" id="pbAcctAvatar" aria-label="Change photo" title="Change photo">
-        <span id="pbAcctInit">?</span><img id="pbAcctImg" alt="" hidden>
-      </button>
-      <input type="file" id="pbAcctFile" accept="image/*" hidden>
-        <div class="pb-acct-num" id="pbAcctNum">—</div>
-        <div class="pb-acct-balbar">
-          <span class="pb-acct-bal" id="pbAcctBal">—</span>
-          <button type="button" class="pb-acct-add" id="pbAcctAdd" aria-label="Add funds">+</button>
-        </div>
-      <div class="pb-acct-mob" id="pbAcctMob" hidden></div>
-      <div class="bd-level" id="bdLevel" aria-label="Account level">
-        <div class="bd-level__row"><span>NEW</span><b>2%</b><span>JUNIOR</span></div>
-        <div class="bd-level__bar"><span class="bd-level__fill"></span></div>
-      </div>
-      <button type="button" class="pb-acct-login" id="pbAcctLogin" hidden>Log in / Register</button>
-    </div>
 
     <nav class="pb-sidebar-nav" aria-label="Sidebar menu">
       <div class="pb-side-slot" id="pbSideLevelSlot" aria-hidden="true"></div><!-- ধাপ ২৯: প্রোফাইল-কার্ডের ওপরে লেভেলের জায়গা (লেভেল পরে) -->
@@ -212,7 +195,22 @@
         <span>Log out</span>
       </button>
     </nav>
-    
+    <div class="pb-acct" id="pbAcct">
+      <button type="button" class="pb-acct-avatar" id="pbAcctAvatar" aria-label="Change photo" title="Change photo">
+        <span id="pbAcctInit">?</span><img id="pbAcctImg" alt="" hidden>
+      </button>
+      <input type="file" id="pbAcctFile" accept="image/*" hidden>
+      <div class="pb-acct-info">
+        <b class="pb-acct-num" id="pbAcctNum">—</b>
+        <span class="pb-acct-balbar"><span class="pb-acct-ballbl">Balance: </span><span class="pb-acct-bal" id="pbAcctBal">—</span><button type="button" class="pb-acct-add" id="pbAcctAdd" aria-label="Add funds">+</button></span>
+        <span class="pb-acct-mob" id="pbAcctMob" hidden></span>
+      </div>
+      <div class="bd-level" id="bdLevel" aria-label="Account level">
+        <div class="bd-level__row"><span>NEW</span><b>2%</b><span>JUNIOR</span></div>
+        <div class="bd-level__bar"><span class="bd-level__fill"></span></div>
+      </div>
+      <button type="button" class="pb-acct-login" id="pbAcctLogin" hidden>Log in / Register</button>
+    </div>
   </aside>
 
   <!-- ===== Stay Connected popup — layer 5 ===== -->
@@ -1896,7 +1894,7 @@
   <script src="app-checkout.js?v=20261030a"></script>
   <script src="app-proof-upload.js?v=20261026r"></script>
   <script src="app-misc.js?v=20261115a"></script>
-  <script src="app-sidebar.js?v=20261118r17"></script>
+  <script src="app-sidebar.js?v=20261210a"></script>
   <script src="app-tickets.js?v=20261210n"></script>
   <script src="app-wallet.js?v=20261210n"></script>
   <script src="app-orders.js?v=20261210h"></script>
