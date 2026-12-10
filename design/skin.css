@@ -354,8 +354,10 @@
 #rfHdrWa { background: var(--primary); color: #fff; border-color: var(--primary); }
 #rfHdrWa::before { background: var(--primary); border-color: var(--primary); }
 
-/* --- Bottom nav: demo labels are 11px bold --- */
-.pb-bnav-btn { font-size: 11px; }
+/* --- Bottom nav: correct readable size (user: the bar was too small).
+   Labels 13px, icons 26px, taller buttons. Replaces the 11px demo size. --- */
+.pb-bnav-btn { font-size: 13px; min-height: 62px; gap: 4px; }
+.pb-bnav-btn svg { width: 26px !important; height: 26px !important; }
 
 /* --- New Order: bright 3-stop hero gradient (demo) --- */
 #app { --rf-hero: linear-gradient(135deg, #0277BD 0%, #0EA5E9 55%, #38BDF8 100%); }
