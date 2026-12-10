@@ -512,3 +512,24 @@ body:not(.pb-guest) > footer.site-footer { display: none !important; }
   .db-row { grid-template-columns: auto minmax(0, 1fr) auto; }
   .db-row__meta { grid-column: auto; }
 }
+
+/* Notifications page: rows + NEW badge + sidebar count. */
+.rf-nt-ic { width: 22px; height: 22px; }
+.nt-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 4px; border-bottom: 1px solid var(--rf-bd); }
+.nt-row:last-child { border-bottom: 0; }
+.nt-row.is-unread { background: #F0F9FF; margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: 10px; }
+.nt-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; font-size: 16px; background: var(--rf-tint-blue-bg); color: var(--rf-tint-blue-fg); }
+.nt-ic--ticket { background: #FEF3C7; color: #B45309; }
+.nt-ic--notice { background: #FCE7F3; color: #BE185D; }
+.nt-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nt-tx b { font-size: 13.5px; font-weight: 800; }
+.nt-tx span { font-size: 13px; color: var(--rf-sub); }
+.nt-new { display: inline-block; padding: 1px 7px; border-radius: 99px; background: #0EA5E9; color: #fff; font-size: 10px; font-weight: 800; vertical-align: 1px; margin-left: 4px; }
+.nt-time { flex: none; font-size: 12px; color: var(--rf-sub); white-space: nowrap; }
+.nt-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #EF4444; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Account & Help: FAQ ("Quick answers") card. */
+.rf-ac-faq__title { margin: 0 0 4px; font-size: 16px; font-weight: 800; color: var(--rf-ink); }
+.rf-ac-faq__list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.rf-ac-faq__list li { font-size: 13.5px; line-height: 1.55; color: var(--rf-sub); }
+.rf-ac-faq__list li b { display: block; color: var(--rf-ink); font-weight: 800; margin-bottom: 2px; }
