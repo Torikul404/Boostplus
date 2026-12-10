@@ -3,11 +3,11 @@
    • সাইটের সব সার্ভিস, ক্যাটাগরি ধরে ভাগ — নাম ও ক্যাটাগরি boostplus-এর নিজস্ব
      (প্রোভাইডারের আসল নাম নয়: pbDropdownName + সার্ভিসের নিজের ক্যাটাগরি; প্রোভাইডারের কোনো তথ্য এই পাতায় আসেই না)
    • ফিল্টার: Category মেনু · Advanced Filters (দাম-সীমা, প্ল্যাটফর্ম, পছন্দের) · সার্চ
-   • কার্ড: প্ল্যাটফর্ম আইকন · ♡ পছন্দ (ফোনে সেভ) · ID (ট্যাপে কপি) · দাম · Min/Max · গড় সময় · Statistics / Details / Buy Now
+   • কার্ড: প্ল্যাটফর্ম আইকন · ♡ পছন্দ (ফোনে সেভ) · ID (ট্যাপে কপি) · দাম · Min/Max · গড় সময় · Statistics / Details / Buy
    • ডেটা: app-catalog.js-এর allPackages (স্টুডিও/অ্যাডমিন থেকে যোগ-বন্ধ service_meta-সহ) — নতুন কোনো রিকোয়েস্ট নেই
    • হালকা: একসাথে ২৪টি কার্ড আঁকে (নিচে নামলে নিজে আরও), আইকন = একটি SVG স্প্রাইট (বারের SVG থেকে), ছবি নেই, ইভেন্ট ডেলিগেশন
    • Average time/Statistics শুধু আসল ডেলিভারি রেকর্ড থাকলে (ভুয়া সময় কখনো নয়)
-   • R12: Attention banner · hero stats (সত্যিকারের গণনা) · কার্ড = ☆ + ID চিপ, দাম "PER 1000", Min/Max/সময় চিপ, Statistics/Details, Buy Now · ক্যাটাগরি বার + "N services" · ডেস্কটপে এক-সারির কার্ড (ref-services.css)
+   • R12: Attention banner · hero stats (সত্যিকারের গণনা) · কার্ড = ☆ + ID চিপ, দাম "Rate / 1000", Min/Max/সময় চিপ, Statistics/Details, Buy · ক্যাটাগরি বার + "N services" · ডেস্কটপে এক-সারির কার্ড (ref-services.css)
    ========================================================== */
 (function () {
   "use strict";
@@ -174,7 +174,7 @@
     state.open[code] = kind; panel.innerHTML = panelHTML(code, kind); panel.hidden = false;
   }
 
-  /* ---------- Buy Now: নতুন-অর্ডার পাতায় এই সার্ভিস সিলেক্ট ---------- */
+  /* ---------- Buy: নতুন-অর্ডার পাতায় এই সার্ভিস সিলেক্ট ---------- */
   function buy(code) {
     if (window.PB_nav && PB_nav.go) PB_nav.go("new-order");
     setTimeout(function () { try { pickSearchResult(code); } catch (e) { console.warn("svclist buy:", e); } }, 160);
@@ -238,11 +238,12 @@
       '<div class="sl-c-l"><span class="sl-pfsq">' + icon(p.platform) + "</span>" +
       '<button type="button" class="sl-heart" data-sl-fav="' + code + '" aria-pressed="' + fav + '" aria-label="Favorite">' + (fav ? "★" : "☆") + "</button>" +
       '<button type="button" class="sl-idc" data-sl-copy="' + code + '" aria-label="Copy ID ' + code + '"><span>' + code + '</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>' +
-      '<div class="sl-c-r"><div class="sl-pricebox"><span class="sl-price">' + priceHTML + '</span><span class="sl-per">PER 1000</span></div>' +
+      '<div class="sl-c-r"><div class="sl-pricebox"><span class="sl-per">Rate / 1000</span><span class="sl-price">' + priceHTML + '</span></div>' +
       '<div class="sl-acts">' + (d ? '<button type="button" class="sl-btn sl-stat" data-sl-stat="' + code + '">' + I.bars + "<span>Statistics</span></button>" : "") +
       '<button type="button" class="sl-btn sl-det" data-sl-view="' + code + '">' + I.info + "<span>Details</span></button></div>" +
-      '<button type="button" class="sl-btn sl-buy sl-buynow" data-sl-buy="' + code + '">' + I.cart + "<span>Buy Now</span></button></div>" +
-      '<div class="sl-c-m"><h3 class="sl-nm">' + esc(nameOf(p)) + "</h3>" + badgesHTML(p) +
+      '<button type="button" class="sl-btn sl-buy sl-buynow" data-sl-buy="' + code + '">' + I.cart + "<span>Buy</span></button></div>" +
+      '<div class="sl-c-m"><h3 class="sl-nm">' + esc(nameOf(p)) + "</h3>" +
+      '<div class="sl-desc">' + esc(platLabel(p.platform)) + ' · ' + esc(p.category || "Other") + (String(p.refill || "").toLowerCase() === "yes" ? " · Refill" : "") + "</div>" + badgesHTML(p) +
       '<div class="sl-r2"><span class="sl-min">' + I.down + "Min: " + num(p.min) + '</span><span class="sl-max">' + I.up + "Max: " + num(p.max) + "</span>" +
       (d ? '<span class="sl-avg">' + I.clock + esc(delText(d)) + "</span>" : "") + "</div></div>" +
       '<div class="sl-panel" hidden></div></article>';
