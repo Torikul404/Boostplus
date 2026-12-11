@@ -4,7 +4,7 @@ async function applyServiceMeta(list) {
   try {
     const api = (typeof sheetApi === 'function' ? sheetApi() : (window.BOOSTPLUS_SHEET_API || '')).trim();
     if (!api || !list) return list;   // list খালি হলেও custom সার্ভিস মার্জ হবে (legacy সব লুকানো থাকলে)
-    const res = await fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=service_meta', { method: 'GET' });
+    const res = await fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=service_meta&_=' + Date.now(), { method: 'GET', cache: 'no-store' });
     const data = await res.json();
     if (!data || !data.ok) return list;
     const hidden = new Set((data.hidden || []).map(String));

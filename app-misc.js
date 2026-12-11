@@ -57,7 +57,7 @@ function runProviderLookup() {
     return `
       <div class="lookup-card${exact ? ' exact' : ''}">
         <div class="lookup-card-top">
-          <div class="lookup-code">${escapeHtml(pkg.code)}${badge}</div>
+          <div class="lookup-code">${escapeHtml(window.pbCode ? pbCode(pkg.code) : pkg.code)}${badge}</div>
           <div class="lookup-price">৳${price} / 1K</div>
         </div>
         <div class="lookup-name service-name">${platformBadge}<span class="service-name-text">${escapeHtml(pkg.name)}</span></div>
