@@ -4908,6 +4908,55 @@ window.addEventListener("hashchange", function () {
   showRoute(routeFromHash());
 });
 
+/* ================= রিয়েল-টাইম আপডেট (admin_pulse, ১৫ সেকেন্ড) ================= */
+var PULSE = { since: null, fails: 0, busy: false, timer: null };
+var PULSE_ICON = { "new": "🛒", done: "✅", fund: "💰", refund: "↩️", ticket: "🎫", alert: "⚠️", other: "🔔" };
+function pulseSchedule(ms) {
+  if (PULSE.timer) clearTimeout(PULSE.timer);
+  PULSE.timer = setTimeout(pulsePoll, ms);
+}
+function pulsePoll() {
+  if (!getToken() || document.hidden || PULSE.busy) { pulseSchedule(15000); return; }
+  PULSE.busy = true;
+  apiCall("admin_pulse", { since: PULSE.since || 0 }).then(function (j) {
+    PULSE.busy = false;
+    if (!isOk(j)) { PULSE.fails++; pulseSchedule(Math.min(60000, 15000 * (PULSE.fails + 1))); return; }
+    PULSE.fails = 0;
+    var first = PULSE.since == null;
+    if (j.last != null) PULSE.since = j.last;
+    var events = j.events || [];
+    if (!first && events.length) {
+      if (events.length <= 2) {
+        events.forEach(function (e) {
+          toast((PULSE_ICON[e.k] || "🔔") + " " + (e.ti || "") + (e.b ? " — " + e.b : ""));
+        });
+      } else {
+        toast("🔔 " + bnNum(events.length) + "টি নতুন আপডেট");
+      }
+      if (navigator.vibrate) navigator.vibrate(60);
+      refreshBadges();
+      var kinds = {};
+      events.forEach(function (e) { kinds[e.k] = 1; });
+      var r = currentRoute;
+      if (r === "home" || r === "orders" || r === "tasks" || r === "notif" ||
+          ((r === "tickets" || r === "inbox") && (kinds.ticket || kinds["new"])) ||
+          (r === "pt" && kinds.ticket)) {
+        var loader = PAGE_LOADERS[r];
+        if (loader) loader(true);
+      }
+    }
+    pulseSchedule(15000);
+  }).catch(function () {
+    PULSE.busy = false;
+    PULSE.fails++;
+    pulseSchedule(Math.min(60000, 15000 * (PULSE.fails + 1)));
+  });
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && getToken()) pulseSchedule(600);
+});
+window.addEventListener("online", function () { if (getToken()) pulseSchedule(600); });
+
 function init() {
   applyLook();
   $("#refreshBtn").innerHTML = icon("refresh");
@@ -4930,6 +4979,8 @@ function init() {
     if (!getToken() || document.hidden) return;
     if (currentRoute === "home") loadHome(false);
   }, 60000);
+  /* রিয়েল-টাইম pulse শুরু */
+  pulseSchedule(3000);
 }
 init();
 
