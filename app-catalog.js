@@ -1476,6 +1476,49 @@ window.pbReloadCatalog = function () {
   if (window.PB_A11Y) PB_A11Y.syncCatalog();
   renderPackages();
   pbLoadCatalog();
+/* ইনস্ট্যান্ট অন/অফ: প্রতি ১৫ সেকেন্ডে service_meta যাচাই; বদল হলেই তালিকা নতুন করে সাজে (রিলোড ছাড়া) */
+(function () {
+  var sig = null, busy = false;
+  function metaSig(d) {
+    try {
+      return JSON.stringify([
+        (d.hidden || []).slice().sort(),
+        (d.custom || []).map(function (c) { return [c.code, c.name, c.pricePerK, c.category, c.platform, c.min, c.max].join("|"); }).sort(),
+        d.prices || {}, d.discounts || {}
+      ]);
+    } catch (e) { return ""; }
+  }
+  window.pbMetaCheckNow = function () {
+    if (busy || document.hidden) return;
+    var api = (typeof sheetApi === 'function' ? sheetApi() : (window.BOOSTPLUS_SHEET_API || '')).trim();
+    if (!api) return;
+    busy = true;
+    fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=service_meta&_=' + Date.now(), { method: 'GET', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        busy = false;
+        if (!d || !d.ok) return;
+        var s2 = metaSig(d);
+        if (sig === null) { sig = s2; return; }
+        if (s2 === sig) return;
+        sig = s2;
+        return PB_CATALOG.loadAll()
+          .then(function (full) { return applyServiceMeta(full.filter(function (p) { return !p.legacy; })); })
+          .then(function (full) {
+            allPackages = full;
+            catalogLoadState = 'full';
+            if (typeof pbUpdateServiceCount === 'function') pbUpdateServiceCount();
+            renderPackages();
+            if (typeof window.pbPickerRefresh === 'function') window.pbPickerRefresh();
+          });
+      })
+      .catch(function () { busy = false; });
+  };
+  setInterval(window.pbMetaCheckNow, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) window.pbMetaCheckNow(); });
+  setTimeout(window.pbMetaCheckNow, 4000);
+})();
+
 };
 pbLoadCatalog();
 

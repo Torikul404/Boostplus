@@ -43,7 +43,8 @@
       refreshOriginal(); render();
       try { document.dispatchEvent(new CustomEvent("pb:service-picked")); } catch (_) {}
     });
-    $("pkCatBtn").addEventListener("click", function () { openSheet("cat"); });
+    window.pbPickerRefresh = function () { try { if ($("pkSheet") && !$("pkSheet").hidden) openSheet(sheetKind); } catch (e) {} };
+        $("pkCatBtn").addEventListener("click", function () { openSheet("cat"); });
     $("pkSvcBtn").addEventListener("click", function () { openSheet("svc"); });
     return true;
   }
@@ -155,6 +156,7 @@
   }
 
   function openSheet(kind) {
+    if (typeof window.pbMetaCheckNow === 'function') window.pbMetaCheckNow();
     var sel = $(kind === "cat" ? "pkCat" : "pkSvc");
     var items = kind === "cat" ? catItems : svcItems;
     if (!sel || sel.disabled || !items.length) return;
