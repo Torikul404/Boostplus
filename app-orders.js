@@ -13,6 +13,19 @@
   let loading = false;
   let loadedAt = 0;
 
+  // আগের হিস্ট্রি ফোনেই সেভ থাকে — পেজ খুললেই সাথে সাথে দেখায়, ফ্রেশ ডেটা পেছনে এসে আপডেট করে
+  const ordersCacheKey = () => 'pb_orders_cache_' + mobile();
+  function readOrdersCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(ordersCacheKey()) || 'null');
+      if (c && Array.isArray(c.orders) && Date.now() - Number(c.at || 0) < 7 * 86400000) return c.orders;
+    } catch (e) {}
+    return null;
+  }
+  function saveOrdersCache() {
+    try { localStorage.setItem(ordersCacheKey(), JSON.stringify({ at: Date.now(), orders: all.slice(0, 200) })); } catch (e) {}
+  }
+
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const token = () => { try { return localStorage.getItem(LS_TOKEN) || ''; } catch (e) { return ''; } };
   const savedName = () => { try { return localStorage.getItem('pb_wallet_name') || ''; } catch (e) { return ''; } };
@@ -457,7 +470,11 @@ async function load(force) {
     let failed = false;
     if (window.PB_A11Y) PB_A11Y.busy($('ohList'), true);
     ohOk();
-    if (!all.length) render();
+    if (!all.length) {
+      const cached = readOrdersCache();
+      if (cached && cached.length) { all = cached; counts(); }
+      render();
+    }
     try {
       const url = apiUrl();
       if (!url) throw new Error('API is not configured');
@@ -470,8 +487,10 @@ async function load(force) {
       if (d && d.ok) {
         all = (d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; });
         loadedAt = Date.now();
+        saveOrdersCache();
       } else if (d && d.error === 'auth') {
         all = [];
+        try { localStorage.removeItem(ordersCacheKey()); } catch (e) {}
         guest.hidden = false; main.hidden = true;
       } else {
         failed = true;
@@ -536,6 +555,7 @@ async function load(force) {
       if (!order) return;
       all.unshift(order);
       loadedAt = Date.now();
+      saveOrdersCache();
       render();
     },
     // পরের load(false) যাতে ক্যাশ না ধরে, ফ্রেশ তালিকা আনে
