@@ -114,7 +114,7 @@
         '<span class="pk-opt-cnt">' + esc(it.n) + '</span>';
     } else {
       var fv = favGet().indexOf(String(it.v)) >= 0;
-      inner = '<span class="pk-opt-top"><span class="pk-code">' + esc(it.v) + '</span><span class="pk-opt-price">' + esc(it.price) + '</span></span>' +
+      inner = '<span class="pk-opt-top"><span class="pk-code">' + esc(window.pbCode ? pbCode(it.v) : it.v) + '</span><span class="pk-opt-price">' + esc(it.price) + '</span></span>' +
         '<span class="pk-opt-sname" title="' + esc(it.full) + '">' + esc(it.name) + '</span>' +
         (it.tags.length ? '<span class="pk-opt-tags">' + it.tags.map(function (g) {
           var yes = /refill|guarantee/i.test(g) && !/\b(no|non|none)\b/i.test(g);
