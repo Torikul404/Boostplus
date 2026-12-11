@@ -208,7 +208,7 @@
     if (!o) return;
     closeReport();
     const opts = reportOptions(o);
-    const name = o.service_name || o.service_code || '';
+    const name = o.service_name || pbCode(o.service_code) || '';
     const ov = document.createElement('div');
     ov.id = 'pbReport';
     ov.className = 'pb-rp-ov';
@@ -288,7 +288,7 @@
     const rows = all.filter((o) => {
       if (filter !== 'All' && stKey(o.status) !== filter) return false;
       if (!q) return true;
-      return (String(o.order_id) + ' ' + did(o) + ' ' + o.link + ' ' + o.service_name + ' ' + o.service_code + ' ' + o.status + ' ' + o.created_at).toLowerCase().indexOf(q) !== -1;
+      return (String(o.order_id) + ' ' + did(o) + ' ' + o.link + ' ' + o.service_name + ' ' + pbCode(o.service_code) + ' ' + o.status + ' ' + o.created_at).toLowerCase().indexOf(q) !== -1;
     });
     const ts = (o) => { const d = toDate(o.created_at); return d ? d.getTime() : 0; };
     rows.sort((x, y) => ts(y) - ts(x));
@@ -367,12 +367,12 @@
   }
   function ocHtml(o) {
     const id = esc(o.order_id), k = stKey(o.status);
-    const name = o.service_name || o.service_code || 'Order';
+    const name = o.service_name || pbCode(o.service_code) || 'Order';
     const link = o.link ? esc(shortLink(o.link)) : '';
     const q = Number(o.quantity) || 0;
     const charge = '৳' + esc(chg(o.amount));
     const lv = liveMap[String(o.order_id)];
-    // Live state from the provider (bdsmmpanel-style): the sheet status can lag
+    // Live state from the provider: the sheet status can lag
     // behind, so the pill shows the provider's current state when we have it.
     const dispStatus = (lv && lv.live && lv.status) ? lv.status : o.status;
     // Delivered / Remaining: Completed = all delivered; Pending = none yet; otherwise from live status.

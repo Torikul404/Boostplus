@@ -45,7 +45,7 @@
     let nm = x.name || '—';
     try { if (p && typeof pbDropdownName === 'function') nm = pbDropdownName(p) || nm; } catch (e) {}
     const svc = p ? [pf.label, p.category].filter(Boolean).join(' · ') : '';
-    return { x, nm, svc, icon: pf.icon, hay: (String(x.code) + ' ' + nm + ' ' + (x.name || '') + ' ' + svc).toLowerCase() };
+    return { x, nm, svc, icon: pf.icon, hay: (pbCode(x.code) + ' ' + nm + ' ' + (x.name || '') + ' ' + svc).toLowerCase() };
   }
 
   // per-1000 rate (BDT) from the catalog; NaN when the service is not in the catalog
@@ -66,8 +66,8 @@
     const money = (n) => '৳' + (Number(n) || 0).toFixed(2);
     return '<article class="rf-card rf-dn-card">' +
       '<div class="rf-dn-top"><span class="rf-dn-pf' + (r.icon ? '' : ' rf-dn-pf--ic') + '">' + (r.icon || CHECK) + '</span>' +
-        '<span class="rf-chip rf-chip--id">#' + esc(x.code) + '</span>' +
-        '<button type="button" class="rf-button rf-button--outline rf-button--sm rf-dn-copy" data-copy="' + esc(x.code) + '">' + COPY + '<span>Copy</span></button></div>' +
+        '<span class="rf-chip rf-chip--id">#' + esc(pbCode(x.code)) + '</span>' +
+        '<button type="button" class="rf-button rf-button--outline rf-button--sm rf-dn-copy" data-copy="' + esc(pbCode(x.code)) + '">' + COPY + '<span>Copy</span></button></div>' +
       '<h3 class="rf-dn-name">' + esc(r.nm) + '</h3>' +
       '<div class="rf-dn-acts"><span class="rf-pill rf-pill--completed">Completed</span>' +
         '<button type="button" class="rf-button rf-button--primary rf-dn-buy" data-buy="' + esc(x.code) + '">' + CART + '<span>Buy now</span></button></div>' +

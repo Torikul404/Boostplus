@@ -80,7 +80,7 @@
       if (to.length && !to.every(function (k) { return hasTag(p, k); })) return false;
       if (hasMin || hasMax) { var pr = priceOf(p); if (!isFinite(pr)) return false; if (hasMin && pr < state.min) return false; if (hasMax && pr > state.max) return false; }
       if (words) {
-        var hay = (String(p.code) + " " + nameOf(p) + " " + (p.category || "") + " " + (p.platform || "")).toLowerCase();
+        var hay = (pbCode(p.code) + " " + nameOf(p) + " " + (p.category || "") + " " + (p.platform || "")).toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) !== -1; });
       }
       return true;
@@ -230,14 +230,14 @@
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
   };
   function cardHTML(p) {
-    var code = esc(p.code), price = priceOf(p), base = baseOf(p), fav = !!favs[String(p.code)];
+    var code = esc(p.code), dcode = esc(pbCode(p.code)), price = priceOf(p), base = baseOf(p), fav = !!favs[String(p.code)];
     var priceHTML = (isFinite(price) && isFinite(base) && price < base - 1e-9)
       ? "<s>" + esc(fmt(base)) + "</s>" + esc(fmt(price)) : esc(fmt(price));
     var d = p.delivery && p.delivery.label ? p.delivery : null;
     return '<article class="sl-card" data-code="' + code + '">' +
       '<div class="sl-c-l"><span class="sl-pfsq">' + icon(p.platform) + "</span>" +
       '<button type="button" class="sl-heart" data-sl-fav="' + code + '" aria-pressed="' + fav + '" aria-label="Favorite">' + (fav ? "★" : "☆") + "</button>" +
-      '<button type="button" class="sl-idc" data-sl-copy="' + code + '" aria-label="Copy ID ' + code + '"><span>' + code + '</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>' +
+      '<button type="button" class="sl-idc" data-sl-copy="' + dcode + '" aria-label="Copy ID ' + dcode + '"><span>' + dcode + '</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>' +
       '<div class="sl-c-r"><div class="sl-pricebox"><span class="sl-per">Rate / 1000</span><span class="sl-price">' + priceHTML + '</span></div>' +
       '<div class="sl-acts">' + (d ? '<button type="button" class="sl-btn sl-stat" data-sl-stat="' + code + '">' + I.bars + "<span>Statistics</span></button>" : "") +
       '<button type="button" class="sl-btn sl-det" data-sl-view="' + code + '">' + I.info + "<span>Details</span></button></div>" +
