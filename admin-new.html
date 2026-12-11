@@ -3073,6 +3073,16 @@ function renderNotif() {
   if (NOTIF.data && !waOn) {
     h += '<div class="stale-note">WhatsApp চালু নেই — সার্ভার সেটিংসে WA_MODE ও WA_GROUP_ID দিন।</div>';
   }
+  if (NOTIF.data && NOTIF.data.kinds) {
+    var waKinds = NOTIF.data.kinds || [];
+    h += '<section class="panel"><div class="panel-title">WhatsApp-এ নিজে থেকে যাবে</div>' +
+      '<div class="row-meta">যে ধরনগুলো চালু থাকবে, নতুন এলে সেগুলো WhatsApp গ্রুপে অটো যাবে।</div>' +
+      '<div class="chips">' + ["new", "done", "fund", "refund", "ticket", "alert", "other"].map(function (k) {
+        var on = waKinds.indexOf(k) >= 0;
+        return '<button type="button" class="chip' + (on ? " on" : "") + '" data-wa-kind="' + k + '" aria-pressed="' + on + '">' +
+          (on ? "✓ " : "") + NOTIF_KIND[k].label + "</button>";
+      }).join("") + "</div></section>";
+  }
   h += searchBoxHtml("notifSearch", "নোটিফিকেশন খুঁজুন", NOTIF.q);
   h += chipsHtml([
     { id: "all", label: "সব", count: items.length },
@@ -3105,6 +3115,21 @@ function renderNotif() {
   $("#content").innerHTML = h;
   document.querySelectorAll("[data-notif-filter]").forEach(function (b) {
     b.addEventListener("click", function () { NOTIF.filter = b.dataset.notifFilter; renderNotif(); });
+  });
+  document.querySelectorAll("[data-wa-kind]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.dataset.waKind;
+      var kinds = (NOTIF.data.kinds || []).slice();
+      var i = kinds.indexOf(k);
+      if (i >= 0) kinds.splice(i, 1); else kinds.push(k);
+      NOTIF.data.kinds = kinds;
+      renderNotif();
+      apiCall("admin_notif_cfg", { kinds: kinds }).then(function (j) {
+        if (isOk(j)) { NOTIF.data.kinds = j.kinds || kinds; toast("সেভ হয়েছে ✓"); }
+        else { toast("সেভ হয়নি: " + ((j && j.error) || "error")); }
+        renderNotif();
+      }).catch(function () { toast("সেভ হয়নি — নেটওয়ার্ক সমস্যা"); renderNotif(); });
+    });
   });
   document.querySelectorAll("[data-notif-read]").forEach(function (b) {
     b.addEventListener("click", function () {
