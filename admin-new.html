@@ -445,6 +445,23 @@ html[data-theme="dark"] .segmented button.active{color:var(--primary-light)}
 }
 .toast.bad{background:var(--red)}
 
+/* action wiring: spinner, bulk bar, select, cost comparison */
+.btn-spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-2px;animation:btnspin .7s linear infinite}
+@keyframes btnspin{to{transform:rotate(360deg)}}
+button[disabled]{opacity:.65;pointer-events:none}
+.bulk-float{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:6px;align-items:center;background:var(--card,#fff);border:1px solid var(--border,#dbe7f3);border-radius:14px;padding:8px 10px;box-shadow:0 10px 30px rgba(15,42,68,.22);max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}
+.bulk-float .bulk-count{font-weight:700;font-size:13px}
+.ord-sel{width:18px;height:18px;accent-color:var(--accent,#0EA5E9);flex:none;margin-top:2px}
+.cost-box{border:1px solid var(--border,#dbe7f3);border-radius:12px;padding:10px 12px;margin-top:10px;display:grid;gap:7px}
+.cost-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+.cost-row b{white-space:nowrap}
+.cost-row .r{color:var(--red,#dc2626)} .cost-row .g{color:var(--green,#16a34a)}
+.stale-note.danger{background:var(--red-bg,#fef2f2);color:var(--red,#dc2626);font-weight:600}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.detail-grid>div{background:var(--surface-muted,#f1f7fd);border-radius:10px;padding:8px 10px}
+.detail-grid span{display:block;font-size:11.5px;color:var(--muted,#5b7186)}
+.detail-grid b{font-size:14px;word-break:break-word}
+
 </style>
 <script>
 /* theme + accent before paint — no flash */
@@ -511,10 +528,10 @@ try {
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
-/* Boostplus Admin — fresh rebuild, demo-matched (read-only slice).
+/* Boostplus Admin — fresh rebuild, demo-matched.
    Layout/style: ../demo-layout.md (approved demo, exact). API: ../spec.md §1.
-   Plain JS, no framework. Mutation buttons render as in demo but only toast
-   "পরের ধাপে চালু হবে" — no mutation action is ever called from this build. */
+   Plain JS, no framework. All action buttons wired to the real backend with
+   Bengali confirm dialogs; mutations only on explicit button taps. */
 "use strict";
 
 /* ================= config / storage ================= */
@@ -525,7 +542,6 @@ var THEME_KEY = "pb_admin_theme";
 var CZ_KEY = "pb_admin_customize";
 var QUICK_KEY = "pb_admin_quick";
 var READ_KEY = "pba_notif_read";
-var NEXT_STEP = "পরের ধাপে চালু হবে";
 var NOT_CONNECTED = "এই পেজের ডেটা এখনো যুক্ত হয়নি";
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -542,6 +558,7 @@ function cacheGet(key) {
 function cacheSet(key, data) {
   try { lsSet("pba_cache_" + key, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
 }
+function cacheDel(key) { lsDel("pba_cache_" + key); }
 
 /* ================= helpers ================= */
 function $(sel, root) { return (root || document).querySelector(sel); }
@@ -606,7 +623,6 @@ function toast(msg, kind) {
   box.appendChild(el);
   setTimeout(function () { el.remove(); }, kind === "bad" ? 4500 : 3200);
 }
-function nextStep() { toast(NEXT_STEP); }
 
 function skeletonHtml(n) {
   var h = "";
@@ -688,11 +704,45 @@ function apiCall(action, params, tokenOverride) {
   });
 }
 function isOk(j) { return !!(j && j.ok); }
+var ERR_BN = {
+  unauthorized: "ভুল admin token — আবার লগইন করুন।",
+  locked_out: "Admin panel সাময়িকভাবে লক — কিছুক্ষণ পর চেষ্টা করুন।",
+  busy: "সার্ভার ব্যস্ত — একটু পরে চেষ্টা করুন।",
+  fee_mismatch: "দাম/ফি মেলেনি — তালিকা হালনাগাদ করা হয়েছে, আবার দেখে চেষ্টা করুন।",
+  already_forwarded: "অর্ডারটি আগেই প্রোভাইডারে পাঠানো হয়েছে।",
+  order_not_found: "অর্ডার পাওয়া যায়নি।",
+  ticket_not_found: "টিকিট পাওয়া যায়নি।",
+  invalid_status: "স্ট্যাটাস ঠিক নয়।",
+  insufficient_balance: "ব্যালেন্স কম — এই পরিমাণ কাটা যাবে না।",
+  invalid_price: "দাম ঠিক নয় — সঠিক সংখ্যা দিন।",
+  invalid_discount: "ছাড়ের তথ্য ঠিক নয়।",
+  code_required: "সার্ভিস কোড লাগবে।",
+  mobile_required: "মোবাইল/ইউজারনেম লাগবে।",
+  empty_text: "আগে নোটিশের লেখা দিন।",
+  unknown_provider: "এই প্রোভাইডার কনফিগে নেই।",
+  no_backup: "এই সার্ভিসের ব্যাকআপ প্রোভাইডার বসানো নেই।",
+  no_primary: "এই সার্ভিসের প্রাইমারি প্রোভাইডার জানা নেই।",
+  same_provider: "ব্যাকআপ প্রাইমারির মতো একই প্রোভাইডার হতে পারে না।",
+  service_not_found: "ব্যাকআপ সার্ভিস-আইডি প্রোভাইডারের তালিকায় নেই।",
+  check_failed: "প্রোভাইডারের তালিকা আনা যায়নি — আইডি যাচাই করা গেল না।",
+  no_config: "এই প্রোভাইডারের কনফিগ (API) বসানো নেই।",
+  bad_op: "অ্যাকশন ঠিক নয়।",
+  too_many: "একবারে সর্বোচ্চ সীমা পার হয়ে গেছে।",
+  in_progress: "এই ব্যাচ চলছে বা আধাআধি থেমেছে — নতুন করে চালাবেন না, অর্ডার তালিকা দেখুন।",
+  refund_failed: "রিফান্ড দেওয়া যায়নি।",
+  provider_unsupported: "এই প্রোভাইডারে অটো টিকিট যায় না — হাতে পাঠাতে হবে।",
+  no_provider_order: "প্রোভাইডার অর্ডার আইডি নেই (অর্ডার এখনো প্রোভাইডারে যায়নি)।"
+};
+function errBn(j, fallback) {
+  var e = j && j.error ? String(j.error) : "";
+  if (ERR_BN[e]) return ERR_BN[e];
+  if (j && j.message) return String(j.message);
+  if (e) return (fallback || "কাজটি হয়নি") + " (" + e + ")";
+  return fallback || "কাজটি হয়নি — আবার চেষ্টা করুন।";
+}
 function errText(j) {
   var e = j && j.error ? String(j.error) : "";
-  if (e === "unauthorized") return "ভুল admin token — আবার লগইন করুন।";
-  if (e === "locked_out") return "Admin panel সাময়িকভাবে লক — কিছুক্ষণ পর চেষ্টা করুন।";
-  if (e === "busy") return "সার্ভার ব্যস্ত — একটু পরে চেষ্টা করুন।";
+  if (ERR_BN[e]) return ERR_BN[e];
   return "লোড করা যায়নি" + (e ? " (" + e + ")" : "") + " — আবার চেষ্টা করুন।";
 }
 function handleAuthError(j) {
@@ -885,6 +935,89 @@ function openSheet(html) {
   $("#sheetBackdrop").hidden = false;
 }
 function closeSheet() { $("#sheetBackdrop").hidden = true; $("#sheet").innerHTML = ""; }
+
+/* ================= actions: confirm + safe runner =================
+   Every mutation goes through here: Bengali confirm first (when asked),
+   button disabled + spinner while in flight (double-submit guard),
+   success toast + refresh, server error as Bengali toast. */
+var confirmResolve = null;
+function confirmSheet(opts) {
+  return new Promise(function (resolve) {
+    confirmResolve = resolve;
+    openSheet("<h3>" + esc(opts.title) + "</h3>" +
+      (opts.body ? '<p class="page-sub" style="white-space:pre-line">' + esc(opts.body) + "</p>" : "") +
+      (opts.warn ? '<div class="stale-note">⚠ ' + esc(opts.warn) + "</div>" : "") +
+      '<div class="sheet-actions">' +
+      '<button type="button" class="btn btn-ghost" data-confirm-no>' + esc(opts.noLabel || "না") + "</button>" +
+      '<button type="button" class="btn ' + (opts.danger ? "btn-danger" : "btn-primary") + '" data-confirm-ok>' +
+      esc(opts.okLabel || "হ্যাঁ, করুন") + "</button></div>");
+    var focusBtn = $(opts.danger ? "[data-confirm-no]" : "[data-confirm-ok]");
+    if (focusBtn) setTimeout(function () { focusBtn.focus(); }, 60);
+  });
+}
+function settleConfirm(v) {
+  if (!confirmResolve) return;
+  var r = confirmResolve;
+  confirmResolve = null;
+  closeSheet();
+  r(v);
+}
+function setBtnBusy(btn, on) {
+  if (!btn) return;
+  if (on) {
+    btn.dataset.busy = "1";
+    btn.dataset.label = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-spin" aria-hidden="true"></span> চলছে…';
+  } else {
+    delete btn.dataset.busy;
+    btn.disabled = false;
+    if (btn.dataset.label != null) btn.innerHTML = btn.dataset.label;
+    delete btn.dataset.label;
+  }
+}
+/* opts: {confirm, success(j)->msg|null, refresh(j), onOk(j),
+   onFail(j)->true if handled, onNetwork(), networkMsg, failMsg} */
+function actCall(btn, action, params, opts) {
+  opts = opts || {};
+  if (btn && btn.dataset.busy) return Promise.resolve(null);
+  var run = function () {
+    setBtnBusy(btn, true);
+    return apiCall(action, params).then(function (j) {
+      setBtnBusy(btn, false);
+      if (handleAuthError(j)) return j;
+      if (isOk(j)) {
+        var msg = opts.success ? opts.success(j) : "হয়ে গেছে ✓";
+        if (msg) toast(msg);
+        if (opts.onOk) opts.onOk(j);
+        if (opts.refresh) opts.refresh(j);
+      } else {
+        var handled = opts.onFail ? opts.onFail(j) : false;
+        if (!handled) {
+          toast(errBn(j, opts.failMsg), "bad");
+          if (j && String(j.error) === "fee_mismatch" && opts.refresh) opts.refresh(j);
+        }
+      }
+      return j;
+    }).catch(function () {
+      setBtnBusy(btn, false);
+      toast(opts.networkMsg || "নেটওয়ার্ক সমস্যা — ফল জানা যায়নি। তালিকা দেখে নিয়ে আবার চেষ্টা করুন।", "bad");
+      if (opts.onNetwork) opts.onNetwork();
+      return null;
+    });
+  };
+  if (opts.confirm) {
+    return confirmSheet(opts.confirm).then(function (yes) {
+      if (!yes) return null;
+      return run();
+    });
+  }
+  return run();
+}
+function refreshCurrent() {
+  var loader = PAGE_LOADERS[currentRoute];
+  if (loader) loader(true);
+}
 
 /* ================= router ================= */
 var PAGE_LOADERS = {};
@@ -1340,7 +1473,7 @@ function loadHome(force) {
 PAGE_LOADERS.home = loadHome;
 
 /* ================= ORDERS ================= */
-var ORD = { view: "all", status: "All", q: "", orders: null, balances: null, dash: null, seq: 0 };
+var ORD = { view: "all", status: "All", q: "", orders: null, balances: null, dash: null, seq: 0, sel: {}, batch: null };
 var ORDER_CHIPS = [
   { id: "All", label: "সব" }, { id: "Processing", label: "চলমান" },
   { id: "Pending", label: "অপেক্ষমাণ" }, { id: "Completed", label: "সম্পন্ন" },
@@ -1366,12 +1499,403 @@ function orderCard(o) {
     h += '<div class="row-meta" style="color:var(--red)">' + esc(trunc(o.note, 110)) + "</div>";
   }
   h += '<div class="row-actions">' +
+    '<label class="ord-sel"><input type="checkbox" data-ord-sel="' + esc(o.order_id) + '"' +
+    (ORD.sel[String(o.order_id)] ? " checked" : "") + ' aria-label="বাছুন"></label>' +
     '<button type="button" class="mini-btn" data-order-detail="' + esc(o.order_id) + '">বিস্তারিত</button>' +
-    '<button type="button" class="mini-btn" data-next>রিফিল</button>' +
-    '<button type="button" class="mini-btn danger" data-next>ক্যানসেল</button></div></div>' +
+    orderActionBtns(o) + '</div></div>' +
     '<div class="row-side"><span class="amt">' + taka(o.amount) + "</span>" + orderPill(o.status) + "</div></div>";
   return h;
 }
+
+function orderSummary(o) {
+  return "#" + o.order_id + " · " + (o.service_name || o.service_code || "সার্ভিস") +
+    " · পরিমাণ " + intFmt(o.quantity) + " · " + taka(o.amount) +
+    (o.whatsapp ? "\nকাস্টমার: " + o.whatsapp : "");
+}
+function orderEvidence(o) {
+  return !!(o.provider_order_id || o.live_provider_status || o.live_start_count);
+}
+function orderFailed(o) {
+  return /FAILED|not enough funds|Auto-forward error|place manually/i.test(String(o.note || ""));
+}
+function orderActionBtns(o) {
+  var id = esc(o.order_id), st = String(o.status || ""), h = "";
+  function b(act, label, cls) {
+    return '<button type="button" class="mini-btn' + (cls ? " " + cls : "") +
+      '" data-ord-act="' + act + '" data-oid="' + id + '">' + label + "</button>";
+  }
+  if (st === "Pending") {
+    h += b("approve", "✅ চালু করুন", "solid") + b("reject", "ক্যানসেল", "danger");
+  } else if (st === "Processing" || st === "Approved") {
+    if ((orderFailed(o) || !orderEvidence(o)) &&
+        !/cancel/i.test(String(o.live_provider_status || "")))
+      h += b("retryfwd", "🔄 API-তে আবার পাঠান", "solid");
+    if (orderEvidence(o) && o.refill_allowed !== false) h += b("refill", "রিফিল");
+    h += b("retryord", "🔁 নতুন অর্ডার") + b("complete", "সম্পন্ন করুন") + b("reject", "ক্যানসেল", "danger");
+  } else if (st === "Partial") {
+    h += b("reorder", "🔄 বাকিটা আবার পাঠান", "solid") + b("refill", "রিফিল") +
+      b("complete", "সম্পন্ন করুন") + b("reject", "ক্যানসেল", "danger");
+  } else if (st === "Rejected") {
+    if (String(o.paid_from || "").toLowerCase() === "wallet") h += b("refund", "💰 ওয়ালেটে রিফান্ড", "solid");
+    h += b("delete", "🗑 মুছে ফেলুন", "danger");
+  } else if (st === "Completed") {
+    if (o.refill_allowed !== false) h += b("refill", "রিফিল");
+  }
+  return h;
+}
+function findOrder(oid) {
+  return (ORD.orders || []).filter(function (x) { return String(x.order_id) === String(oid); })[0] || null;
+}
+function refreshOrders() {
+  cacheDel("orders_all");
+  ORD.sel = {};
+  loadOrders(true);
+  refreshBadges();
+}
+function orderUpdate(btn, o, status, opts) {
+  opts = opts || {};
+  var params = { order_id: o.order_id, status: status };
+  if (opts.note) params.note = opts.note;
+  if (opts.skipForward) params.skip_forward = true;
+  return actCall(btn, "admin_update", params, {
+    confirm: opts.confirm,
+    success: opts.success,
+    failMsg: "স্ট্যাটাস বদলানো যায়নি",
+    refresh: refreshOrders
+  });
+}
+function rejectSuccess(j) {
+  if (j.refunded) return "✅ বাতিল হয়েছে। ওয়ালেটে " + taka(j.refunded) + " রিফান্ড (নতুন ব্যালেন্স " + taka(j.balance) + ")";
+  if (j.refund_error) return "⚠ বাতিল হয়েছে, কিন্তু রিফান্ড ব্যর্থ: " + j.refund_error + " — ওয়ালেট থেকে ম্যানুয়ালি দিন।";
+  return "✅ অর্ডার বাতিল (Rejected) হয়েছে";
+}
+function orderAction(act, o, btn) {
+  if (!o) return;
+  var sum = orderSummary(o);
+  if (act === "approve") {
+    orderUpdate(btn, o, "Processing", {
+      confirm: { title: "চালু (Processing) করবেন?", body: sum, okLabel: "হ্যাঁ, চালু করুন" },
+      success: function () { return "✅ Processing হয়েছে"; }
+    });
+  } else if (act === "complete") {
+    orderUpdate(btn, o, "Completed", {
+      confirm: { title: "সম্পন্ন (Completed) চিহ্নিত করবেন?", body: sum, okLabel: "হ্যাঁ, সম্পন্ন করুন" },
+      success: function () { return "✅ সম্পন্ন হয়েছে"; }
+    });
+  } else if (act === "reject") {
+    orderUpdate(btn, o, "Rejected", {
+      confirm: { title: "অর্ডার বাতিল (Rejected) করবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, বাতিল করুন",
+        warn: "ওয়ালেটে পরিশোধ করা টাকা কাস্টমারের ওয়ালেটে ফেরত যাবে। প্রোভাইডারের অর্ডার এতে বাতিল হবে না।" },
+      success: rejectSuccess
+    });
+  } else if (act === "refund") {
+    orderUpdate(btn, o, "Rejected", {
+      note: "wallet refund check",
+      confirm: { title: "ওয়ালেটে রিফান্ড দেবেন?", body: sum, okLabel: "হ্যাঁ, রিফান্ড দিন",
+        warn: "একবারের বেশি রিফান্ড হবে না (সার্ভার আটকায়)।" },
+      success: function (j) {
+        if (j.refunded) return "✅ " + taka(j.refunded) + " রিফান্ড হয়েছে। নতুন ব্যালেন্স " + taka(j.balance);
+        if (j.refund_error) return "⚠ রিফান্ড ব্যর্থ: " + j.refund_error;
+        return "ℹ এই অর্ডারের রিফান্ড আগেই দেওয়া হয়েছে।";
+      }
+    });
+  } else if (act === "delete") {
+    actCall(btn, "admin_delete", { order_id: o.order_id }, {
+      confirm: { title: "স্থায়ীভাবে মুছে ফেলবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, মুছে ফেলুন",
+        warn: "শীট থেকে মুছে যাবে, ফেরত আনা যাবে না।" },
+      success: function () { return "🗑 মুছে ফেলা হয়েছে"; },
+      failMsg: "ডিলেট করা যায়নি",
+      refresh: refreshOrders
+    });
+  } else if (act === "refill") {
+    actCall(btn, "admin_refill", { order_id: o.order_id }, {
+      confirm: { title: "রিফিল পাঠাবেন?", body: sum, okLabel: "হ্যাঁ, রিফিল পাঠান",
+        warn: "প্রোভাইডারে রিফিল অনুরোধ যাবে।" },
+      success: function (j) {
+        return "✅ রিফিল পাঠানো হয়েছে" + (j.provider_order_id ? " · Provider Order " + j.provider_order_id : "");
+      },
+      failMsg: "রিফিল পাঠানো যায়নি",
+      refresh: refreshOrders
+    });
+  } else if (act === "retryfwd") {
+    actCall(btn, "admin_retry_forward", { order_id: o.order_id }, {
+      confirm: { title: "প্রোভাইডার API-তে আবার পাঠাবেন?", body: sum, okLabel: "হ্যাঁ, আবার পাঠান",
+        warn: "ব্যালেন্স টপ-আপ করেছেন তো?" },
+      success: function (j) { return "✅ সফল! Provider order: " + (j.provider_order_id || "—"); },
+      onFail: function (j) {
+        if (String(j.error) === "already_forwarded") {
+          toast("আগেই forward হয়েছে" + (j.provider_order_id ? ": " + j.provider_order_id : "") +
+            (j.message ? " " + j.message : ""), "bad");
+          refreshOrders();
+          return true;
+        }
+        return false;
+      },
+      failMsg: "আবার পাঠানো যায়নি — ব্যালেন্স/API চেক করুন",
+      refresh: refreshOrders
+    });
+  } else if (act === "retryord") {
+    var remains = hasNum(o.live_remains) ? num(o.live_remains) : null;
+    var sendRetry = function (force, btn2) {
+      return actCall(btn2, "admin_retry_canceled", { order_id: o.order_id, force: !!force }, {
+        success: function (j) {
+          if (j.needs_confirm) return null;
+          return "✅ নতুন অর্ডার হয়েছে · পরিমাণ " + intFmt(j.qty) + " · Provider order " + (j.provider_order_id || "—");
+        },
+        onOk: function (j) {
+          if (!j.needs_confirm) return;
+          confirmSheet({
+            title: "তবুও নতুন অর্ডার দেবেন?",
+            body: sum + "\nProvider status: " + (j.provider_status || "—") + " (বাকি " + intFmt(j.remains) + ")",
+            warn: "Canceled নয় — ডুপ্লিকেট হতে পারে।",
+            danger: true, okLabel: "হ্যাঁ, নিশ্চিত — পাঠান"
+          }).then(function (yes) { if (yes) sendRetry(true, btn); });
+        },
+        refresh: function (j) { if (!j.needs_confirm) refreshOrders(); },
+        failMsg: "নতুন অর্ডার করা যায়নি"
+      });
+    };
+    confirmSheet({
+      title: "নতুন API অর্ডার তৈরি করবেন?",
+      body: sum + (remains != null ? "\nবাকি পরিমাণ ≈ " + intFmt(remains) : ""),
+      okLabel: "হ্যাঁ, তৈরি করুন"
+    }).then(function (yes) { if (yes) sendRetry(false, btn); });
+  } else if (act === "reorder") {
+    var rem2 = hasNum(o.live_remains) && num(o.live_remains) > 0 ? num(o.live_remains) : null;
+    var params = { order_id: o.order_id, force: true };
+    if (rem2) params.quantity = rem2;
+    actCall(btn, "admin_retry_forward", params, {
+      confirm: { title: "বাকি অংশ আবার পাঠাবেন?",
+        body: sum + (rem2 ? "\nবাকি পরিমাণ: " + intFmt(rem2) : ""), okLabel: "হ্যাঁ, পাঠান" },
+      success: function (j) { return "✅ নতুন provider order: " + (j.provider_order_id || "—") + " — Processing-এ যাচ্ছে"; },
+      onOk: function () {
+        apiCall("admin_update", { order_id: o.order_id, status: "Processing",
+          note: "Re-ordered remaining after Partial", skip_forward: true }).catch(function () {});
+      },
+      failMsg: "বাকি অংশ পাঠানো যায়নি",
+      refresh: refreshOrders
+    });
+  }
+}
+function bulkOrders(op, btn) {
+  var ids = Object.keys(ORD.sel).filter(function (k) { return ORD.sel[k]; });
+  if (!ids.length) { toast("আগে অর্ডার বাছুন", "bad"); return; }
+  if (ids.length > 25) {
+    toast("একবারে সর্বোচ্চ ২৫টি — প্রথম ২৫টি চলবে, বাকি বাছাই থেকে যাবে", "bad");
+    ids = ids.slice(0, 25);
+  }
+  var labels = { complete: "সম্পন্ন", retry: "আবার পাঠান (Retry)", refill: "রিফিল", cancel: "বাতিল + রিফান্ড" };
+  var sig = op + "|" + ids.join(",");
+  if (!ORD.batch || ORD.batch.sig !== sig) {
+    ORD.batch = { sig: sig, id: "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+  }
+  actCall(btn, "admin_bulk", { batch_id: ORD.batch.id, op: op, order_ids: ids }, {
+    confirm: {
+      title: "বাল্ক " + labels[op] + " করবেন?",
+      body: bnNum(ids.length) + "টি অর্ডার: " + ids.slice(0, 12).map(function (i) { return "#" + i; }).join(", ") +
+        (ids.length > 12 ? " …আরও " + bnNum(ids.length - 12) + "টি" : ""),
+      danger: op === "cancel",
+      warn: op === "cancel" ? "ওয়ালেটের টাকা কাস্টমারদের ফেরত যাবে। একবার করলে ফেরানো যাবে না।" : "",
+      okLabel: "হ্যাঁ, " + labels[op] + " করুন"
+    },
+    success: function (j) {
+      var okN = (j.success || []).length, failN = (j.failed || []).length, skipN = (j.skipped || []).length;
+      var msg = "✅ সফল " + bnNum(okN) + "টি" +
+        (num(j.refunded_total) ? " · মোট রিফান্ড " + taka(j.refunded_total) : "") +
+        (failN ? " · ⚠ ব্যর্থ " + bnNum(failN) + "টি" : "") +
+        (skipN ? " · বাদ " + bnNum(skipN) + "টি" : "") +
+        (j.duplicate ? " (আগের ব্যাচের ফল)" : "");
+      return msg;
+    },
+    onOk: function (j) {
+      ORD.batch = null;
+      (j.success || []).forEach(function (r) { delete ORD.sel[String(r.order_id)]; });
+      if ((j.failed || []).length || (j.skipped || []).length) {
+        var lines = (j.failed || []).map(function (r) { return "#" + r.order_id + " — " + errBn({ error: r.error }); })
+          .concat((j.skipped || []).map(function (r) { return "#" + r.order_id + " — বাদ (" + (r.reason || "") + ")"; }));
+        setTimeout(function () {
+          openSheet("<h3>বাল্ক ফলাফল</h3><p class=\"page-sub\" style=\"white-space:pre-line\">" +
+            esc(lines.slice(0, 30).join("\n")) + "</p>" +
+            '<div class="sheet-actions"><button type="button" class="btn btn-primary" data-close-sheet>বন্ধ</button></div>');
+        }, 350);
+      }
+    },
+    networkMsg: "নেটওয়ার্ক সমস্যা — ব্যাচের ফল জানা যায়নি। আবার চাপলে একই ব্যাচের ফলই আসবে (ডবল হবে না)।",
+    refresh: refreshOrders
+  });
+}
+function heldRetryAll(btn) {
+  actCall(btn, "admin_retry_held", {}, {
+    confirm: { title: "আটকে থাকা অর্ডার আবার পাঠাবেন?",
+      body: "ব্যালেন্সের অভাবে আটকে থাকা (Hold) অর্ডারগুলো প্রোভাইডারে আবার পাঠানোর চেষ্টা হবে।",
+      warn: "ব্যালেন্স না থাকলে আবার ব্যর্থ হবে।", okLabel: "হ্যাঁ, Retry করুন" },
+    success: function (j) {
+      var r = j.held_retry || j;
+      return "Hold retry: চেষ্টা " + bnNum(num(r.tried)) + " · সফল " + bnNum(num(r.ok)) + " · ব্যর্থ " + bnNum(num(r.failed));
+    },
+    failMsg: "Hold retry হয়নি",
+    refresh: refreshOrders
+  });
+}
+var USD_BDT = 131; /* backend USD_TO_BDT_RATE — cost comparison only */
+function failoverOrder(oid, btn) {
+  if (btn && btn.dataset.busy) return;
+  setBtnBusy(btn, true);
+  apiCall("admin_failover_check", { order_id: oid }).then(function (j) {
+    if (handleAuthError(j)) { setBtnBusy(btn, false); return; }
+    if (!isOk(j)) { setBtnBusy(btn, false); toast(errBn(j, "Failover যাচাই হয়নি"), "bad"); return; }
+    /* cost comparison: backup rate via set_backup dry_run, primary cost via cost watch */
+    var jobs = [
+      apiCall("admin_service_meta", { sub: "set_backup", code: j.service_code, provider: j.backup,
+        service_id: j.backup_service_id, dry_run: true }).catch(function () { return null; }),
+      apiCall("admin_cost_watch", { min_margin: 0 }).catch(function () { return null; })
+    ];
+    Promise.allSettled(jobs).then(function (res) {
+      setBtnBusy(btn, false);
+      var bk = res[0].status === "fulfilled" ? res[0].value : null;
+      var cw = res[1].status === "fulfilled" ? res[1].value : null;
+      var newRate = bk && bk.check && hasNum(bk.check.rate) ? num(bk.check.rate) : null;
+      var primUsd = null;
+      if (cw && cw.items) {
+        var hit = cw.items.filter(function (x) { return String(x.code) === String(j.service_code); })[0];
+        if (hit && hasNum(hit.now_usd)) primUsd = num(hit.now_usd);
+      }
+      var o = findOrder(oid);
+      var qty = num(j.qty), origQty = num(j.orig_qty) || qty;
+      var paid = o && hasNum(o.amount) ? num(o.amount) * (origQty ? qty / origQty : 1) : null;
+      var primCost = primUsd != null ? primUsd * USD_BDT * qty / 1000 : null;
+      var newCost = newRate != null ? newRate * USD_BDT * qty / 1000 : null;
+      var diff = (primCost != null && newCost != null) ? newCost - primCost : null;
+      var loss = (newCost != null && paid != null && newCost > paid) ? newCost - paid : 0;
+      var costHtml = '<div class="cost-box">' +
+        '<div class="cost-row"><span>কাস্টমার দিয়েছে' + (qty !== origQty ? " (এই অংশের জন্য)" : "") + "</span><b>" +
+        (paid != null ? taka(paid) : "জানা যায়নি") + "</b></div>" +
+        '<div class="cost-row"><span>বর্তমান প্রোভাইডারের খরচ (' + esc(j.primary || "—") + ")</span><b>" +
+        (primCost != null ? taka(primCost) : "জানা যায়নি") + "</b></div>" +
+        '<div class="cost-row"><span>নতুন প্রোভাইডারের খরচ (' + esc(j.backup || "—") + ")</span><b>" +
+        (newCost != null ? taka(newCost) : "জানা যায়নি") + "</b></div>" +
+        (diff != null
+          ? '<div class="cost-row"><span>খরচের পার্থক্য</span><b class="' + (diff > 0 ? "r" : "g") + '">' +
+            (diff > 0 ? "+" : diff < 0 ? "−" : "") + taka(Math.abs(diff)) + "</b></div>"
+          : "") +
+        "</div>";
+      var warnHtml = "";
+      if (newCost == null) {
+        warnHtml = '<div class="stale-note danger">🔴 নতুন প্রোভাইডারের খরচ জানা যায়নি — লস হতে পারে। ' +
+          "প্রোভাইডারের সাইটে দাম দেখে নিশ্চিত হয়ে তবেই পাঠান।</div>";
+      } else if (loss > 0) {
+        warnHtml = '<div class="stale-note danger">🔴 সতর্কতা: নতুন খরচ কাস্টমারের দেওয়া টাকার চেয়ে ' +
+          taka(loss) + " বেশি — এই Failover-এ লস হবে।</div>";
+      } else if (diff != null && diff > 0) {
+        warnHtml = '<div class="stale-note">⚠ নতুন প্রোভাইডারের খরচ ' + taka(diff) +
+          " বেশি — লাভ কমবে, তবে লস হবে না।</div>";
+      }
+      openSheet("<h3>Failover — ব্যাকআপে পাঠান</h3>" +
+        '<p class="page-sub" style="white-space:pre-line">' + esc(
+          "অর্ডার #" + oid + " ব্যাকআপে নতুন করে পাঠাবেন?\n" +
+          "প্রাইমারি: " + (j.primary || "—") +
+          (j.provider_order_id ? " (অর্ডার " + j.provider_order_id + ", অবস্থা: " + (j.primary_status || "—") + ")" : " (এখনো যায়নি)") +
+          "\nব্যাকআপ: " + (j.backup || "—") + " (সার্ভিস আইডি " + (j.backup_service_id || "—") + ")" +
+          "\nপরিমাণ: " + intFmt(qty) +
+          (qty !== origQty ? " (মূল " + intFmt(origQty) + "-এর বাকি অংশ)" : "") +
+          (j.dead ? "\nপ্রাইমারিতে অর্ডার বাতিল/ব্যর্থ — নিরাপদ।" : "")) + "</p>" +
+        costHtml + warnHtml +
+        '<div class="sheet-actions">' +
+        '<button type="button" class="btn btn-ghost" data-close-sheet>না, পাঠাব না</button>' +
+        '<button type="button" class="btn ' + (loss > 0 || newCost == null ? "btn-danger" : "btn-primary") +
+        '" id="foConfirm">' + (j.needs_confirm ? "দাম দেখেছি — পরের ধাপ" : "দাম দেখেছি — ব্যাকআপে পাঠান") +
+        "</button></div>");
+      $("#foConfirm").addEventListener("click", function () {
+        var doFailover = function (confirmDead) {
+          actCall(btn, "admin_failover", { order_id: oid, confirm_primary_dead: !!confirmDead }, {
+            success: function (r) { return "✅ ব্যাকআপে গেছে (নতুন অর্ডার " + (r.provider_order_id || "—") + ")"; },
+            failMsg: "Failover হয়নি",
+            networkMsg: "নেটওয়ার্ক সমস্যা — ফল জানা যায়নি। আগে অর্ডার তালিকা/প্রোভাইডার প্যানেল দেখে নিন, তারপর আবার চেষ্টা করুন।",
+            refresh: refreshOrders
+          });
+        };
+        closeSheet();
+        if (j.needs_confirm) {
+          confirmSheet({
+            title: "⚠ ডুপ্লিকেটের ঝুঁকি",
+            body: "প্রাইমারিতে অর্ডারটি এখনো '" + (j.primary_status || "—") + "' অবস্থায় আছে। " +
+              "প্রোভাইডার প্যানেলে দেখে আপনি কি নিশ্চিত যে ওটা আটকে আছে/আর চলবে না?",
+            warn: "ব্যাকআপে পাঠালে দুই জায়গাতেই ডেলিভারি হয়ে খরচ ডবল হতে পারে।",
+            danger: true, okLabel: "হ্যাঁ, নিশ্চিত — পাঠান"
+          }).then(function (yes2) { if (yes2) doFailover(true); });
+        } else doFailover(false);
+      });
+    });
+  }).catch(function () {
+    setBtnBusy(btn, false);
+    toast("নেটওয়ার্ক সমস্যা — Failover যাচাই হয়নি।", "bad");
+  });
+}
+function failoverAllHeld(btn) {
+  var held = heldOrders();
+  if (!held.length) { toast("আটকে থাকা অর্ডার নেই", "bad"); return; }
+  /* Failover is never bulk/one-tap: provider prices differ and can cause
+     loss, so each order needs its own price check + explicit confirm. */
+  openSheet("<h3>Failover — একটা একটা করে</h3>" +
+    '<div class="stale-note danger">🔴 প্রোভাইডারভেদে দাম আলাদা — Failover-এ লস হতে পারে। ' +
+    "তাই সব একসাথে পাঠানো হয় না; প্রতিটা অর্ডারে দামের তুলনা দেখে আলাদা করে নিশ্চিত করতে হবে।</div>" +
+    '<div class="rows" style="margin-top:10px">' + held.map(function (o) {
+      return '<div class="row-card"><div class="row-main"><div class="row-title">#' + esc(o.order_id) +
+        " · " + esc(trunc(o.service_name || o.service_code || "", 40)) + "</div>" +
+        '<div class="row-meta">' + esc(o.provider || "—") + " · " + taka(o.amount) + "</div></div>" +
+        '<button type="button" class="mini-btn" data-fo-one="' + esc(o.order_id) + '">দাম দেখে Failover</button></div>';
+    }).join("") + "</div>" +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বন্ধ</button></div>');
+  document.querySelectorAll("[data-fo-one]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      closeSheet();
+      failoverOrder(b.dataset.foOne, b);
+    });
+  });
+}
+function openTopupSheet(provider) {
+  var rate = lsGet("pb_fund_rate") || "125";
+  var bal = balancesOf(ORD.balances).filter(function (b) { return b.provider === provider; })[0];
+  openSheet("<h3>টপ-আপ করুন</h3><p class=\"page-sub\">" + esc(provider || "প্রোভাইডার") +
+    (bal && hasNum(bal.balance) ? " · এখন ব্যালেন্স $" + num(bal.balance).toFixed(2) : "") + "</p>" +
+    '<div class="form-grid cols2">' +
+    '<div><label class="field-label">পরিমাণ (৳)</label><input class="input" id="topBdt" type="number" min="0" value="100"></div>' +
+    '<div><label class="field-label">১ ডলার = কত টাকা</label><input class="input" id="topRate" type="number" min="1" value="' + esc(rate) + '"></div></div>' +
+    '<div class="detail-line"><span id="topEst"></span>' +
+    (CZ.orderWork.topupFee ? "<span>ফি: " + esc(CZ.orderWork.topupFee) + "%</span>" : "") + "</div>" +
+    '<p class="page-sub">টপ-আপ প্রোভাইডারের সাইটে নিজে পেমেন্ট করে করতে হয় — এখান থেকে টাকা যায় না। ' +
+    "পেমেন্ট হয়ে গেলে নিচে ব্যালেন্স যাচাই করে Hold Retry চাপুন, আটকে থাকা অর্ডারগুলো যাবে।</p>" +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" id="topCopy">পরিমাণ কপি</button>' +
+    (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(provider || "")
+      ? '<button type="button" class="btn btn-ghost" id="topOpen">প্রোভাইডার সাইট খুলুন</button>' : "") +
+    "</div>" +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বন্ধ</button>' +
+    '<button type="button" class="btn btn-primary" id="topRetry">ব্যালেন্স যাচাই + Hold Retry</button></div>');
+  var upd = function () {
+    var bdt = num($("#topBdt").value), r = num($("#topRate").value) || 125;
+    $("#topEst").textContent = "আনুমানিক $" + (bdt / r).toFixed(2) + " ব্যালেন্স যোগ হবে";
+    lsSet("pb_fund_rate", String(r));
+  };
+  $("#topBdt").addEventListener("input", upd);
+  $("#topRate").addEventListener("input", upd);
+  upd();
+  $("#topCopy").addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String($("#topBdt").value)).then(
+        function () { toast("কপি হয়েছে ✓"); }, function () { toast("কপি করা যায়নি", "bad"); });
+    }
+  });
+  var openBtn = $("#topOpen");
+  if (openBtn) openBtn.addEventListener("click", function () {
+    window.open("https://" + provider, "_blank", "noopener");
+  });
+  $("#topRetry").addEventListener("click", function () {
+    var b = this;
+    closeSheet();
+    heldRetryAll(b);
+  });
+}
+
 function heldOrders() {
   return (ORD.orders || []).filter(isHeldOrder);
 }
@@ -1397,6 +1921,15 @@ function renderOrders() {
       "</section>";
     h += searchBoxHtml("ordSearch", "অর্ডার আইডি, মোবাইল বা সার্ভিস খুঁজুন", ORD.q);
     h += chipsHtml(ORDER_CHIPS, ORD.status, "ord-status");
+    var selCount = Object.keys(ORD.sel).filter(function (k) { return ORD.sel[k]; }).length;
+    if (selCount) {
+      h += '<div class="bulk-float"><span>' + bnNum(selCount) + ' নির্বাচিত</span>' +
+        '<button type="button" class="mini-btn" data-bulk="complete">সম্পন্ন</button>' +
+        '<button type="button" class="mini-btn" data-bulk="retry">Retry</button>' +
+        '<button type="button" class="mini-btn" data-bulk="refill">রিফিল</button>' +
+        '<button type="button" class="mini-btn danger" data-bulk="cancel">বাতিল</button>' +
+        '<button type="button" class="mini-btn ghost" data-bulk-clear aria-label="বাছাই মুছুন">✕</button></div>';
+    }
     if (ORD.orders == null) h += skeletonHtml(4);
     else if (!all.length) h += emptyHtml(ORD.q ? "কিছু পাওয়া যায়নি" : "কোনো অর্ডার নেই");
     else h += '<div class="rows">' + all.slice(0, 100).map(orderCard).join("") + "</div>" +
@@ -1432,13 +1965,13 @@ function renderOrders() {
           "<span>মোট খরচ: <b>" + taka0(cost) + "</b></span>" +
           '<span>টপ-আপ লাগবে: <span class="y" style="font-size:16px">' + taka0(cost) + "</span></span></div>" +
           '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(prov) + '">টপ-আপ করুন</button>' +
-          '<button type="button" class="mini-btn" data-next>সব Retry</button>' +
-          '<button type="button" class="mini-btn" data-next>সব Failover</button></div></div>';
+          '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
+          '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div></div>';
       });
       h += "</div>";
       h += '<div class="bulk-bar"><span class="grow" style="flex:1">বাল্ক — ' + bnNum(held.length) + "টি অর্ডার</span>" +
-        '<button type="button" class="mini-btn" data-next>সব Retry</button>' +
-        '<button type="button" class="mini-btn" data-next>সব Failover</button></div>';
+        '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
+        '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div>';
       h += '<div class="rows">' + held.map(function (o) {
         var bal = bals[o.provider];
         return '<div class="row-card">' + icBox("pause", "red") +
@@ -1451,7 +1984,7 @@ function renderOrders() {
           '<span>ব্যালেন্স: <span class="r">' + (bal && hasNum(bal.balance) ? "$" + num(bal.balance).toFixed(2) : "—") + "</span></span>" +
           '<span>টপ-আপ লাগবে: <span class="y">' + taka0(o.amount) + "</span></span></div>" +
           '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(o.provider || "") + '">টপ-আপ করুন</button>' +
-          '<button type="button" class="mini-btn" data-next>Retry</button>' +
+          '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
           '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
           '<div class="row-side"><span class="amt">' + taka(o.amount) + "</span>" + orderPill(o.status) + "</div></div>";
       }).join("") + "</div>";
@@ -1459,6 +1992,72 @@ function renderOrders() {
   }
   $("#content").innerHTML = h;
   bindOrders();
+}
+function openOrderDetail(o) {
+  var prog = orderProgress(o);
+  openSheet("<h3>অর্ডার #" + esc(o.order_id) + "</h3>" +
+    '<p class="page-sub">' + esc(o.service_name || o.service_code || "") + "</p>" +
+    '<div class="detail-line"><span>স্ট্যাটাস: ' + esc(o.status || "—") + "</span>" +
+    "<span>পরিমাণ: " + intFmt(o.quantity) + "</span><span>টাকা: " + taka(o.amount) + "</span>" +
+    (o.paid_from ? "<span>পেমেন্ট: " + esc(o.paid_from) + "</span>" : "") + "</div>" +
+    '<div class="detail-line"><span>প্রোভাইডার: ' + esc(o.provider || "—") + "</span>" +
+    "<span>Provider অর্ডার: " + esc(o.provider_order_id || "—") + "</span>" +
+    (o.live_provider_status ? "<span>Live: " + esc(o.live_provider_status) + "</span>" : "") +
+    (o.live_start_count != null ? "<span>স্টার্ট: " + intFmt(o.live_start_count) + "</span>" : "") +
+    (o.live_remains != null ? "<span>বাকি: " + intFmt(o.live_remains) + "</span>" : "") + "</div>" +
+    (prog ? '<div class="progress"><i style="width:' + prog.pct + '%"></i></div>' +
+      '<div class="row-meta">' + intFmt(prog.done) + "/" + intFmt(prog.qty) + " সম্পন্ন</div>" : "") +
+    '<div class="detail-line">' +
+    (o.whatsapp ? "<span>কাস্টমার: " + esc(o.whatsapp) + "</span>" : "") +
+    (o.txn_id ? "<span>TrxID: " + esc(o.txn_id) + "</span>" : "") +
+    (o.created_at ? "<span>" + esc(String(o.created_at).slice(0, 16)) + "</span>" : "") + "</div>" +
+    (o.link ? '<div class="detail-line"><span style="word-break:break-all">লিংক: ' + esc(o.link) + "</span></div>" : "") +
+    (o.note ? '<div class="detail-line"><span>' + esc(o.note) + "</span></div>" : "") +
+    (o.comments ? '<div class="detail-line"><span style="white-space:pre-line">' + esc(trunc(o.comments, 500)) + "</span></div>" : "") +
+    (o.proof_url && /^https:\/\//.test(o.proof_url)
+      ? '<div class="row-actions"><a class="mini-btn" href="' + esc(o.proof_url) + '" target="_blank" rel="noopener">পেমেন্ট প্রুফ দেখুন</a></div>' : "") +
+    '<div class="row-actions">' + orderActionBtns(o) +
+    (o.whatsapp ? '<button type="button" class="mini-btn ghost" data-ord-wallet="' + esc(o.whatsapp) + '">💰 ওয়ালেট</button>' : "") +
+    "</div>" +
+    '<div class="form-grid cols2" style="margin-top:10px">' +
+    '<div><label class="field-label">স্ট্যাটাস বদলান</label><select class="input" id="ordStatusSel">' +
+    ["Pending", "Processing", "Partial", "Completed", "Rejected"].map(function (st) {
+      return '<option value="' + st + '"' + (o.status === st ? " selected" : "") + ">" +
+        (ORDER_STATUS[st] ? ORDER_STATUS[st].label : st) + " (" + st + ")</option>";
+    }).join("") + "</select></div>" +
+    '<div><label class="field-label">&nbsp;</label>' +
+    '<button type="button" class="btn btn-primary btn-block" id="ordStatusApply">স্ট্যাটাস প্রয়োগ</button></div></div>' +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বন্ধ</button></div>');
+  bindOrderActionBtns($("#sheet"));
+  var walBtn = $("[data-ord-wallet]", $("#sheet"));
+  if (walBtn) walBtn.addEventListener("click", function () {
+    closeSheet();
+    go("wallet");
+    openWallet(walBtn.dataset.ordWallet);
+  });
+  $("#ordStatusApply").addEventListener("click", function () {
+    var st = $("#ordStatusSel").value;
+    if (st === o.status) { toast("স্ট্যাটাস একই আছে"); return; }
+    var btn = this;
+    closeSheet();
+    if (st === "Rejected") orderAction("reject", o, btn);
+    else if (st === "Completed") orderAction("complete", o, btn);
+    else if (st === "Processing") orderAction("approve", o, btn);
+    else orderUpdate(btn, o, st, {
+      confirm: { title: "স্ট্যাটাস বদলাবেন?", body: orderSummary(o) + "\nনতুন স্ট্যাটাস: " + st, okLabel: "হ্যাঁ, বদলান" },
+      success: function () { return "✅ স্ট্যাটাস " + st + " হয়েছে"; }
+    });
+  });
+}
+function bindOrderActionBtns(root) {
+  (root || document).querySelectorAll("[data-ord-act]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var o = findOrder(b.dataset.oid);
+      if (!o) { toast("অর্ডার পাওয়া যায়নি — তালিকা রিফ্রেশ করুন", "bad"); return; }
+      if ($("#sheetBackdrop") && !$("#sheetBackdrop").hidden) closeSheet();
+      orderAction(b.dataset.ordAct, o, b);
+    });
+  });
 }
 function bindOrders() {
   document.querySelectorAll("[data-ord-view]").forEach(function (b) {
@@ -1477,39 +2076,36 @@ function bindOrders() {
   }
   document.querySelectorAll("[data-order-detail]").forEach(function (b) {
     b.addEventListener("click", function () {
-      var o = (ORD.orders || []).filter(function (x) { return String(x.order_id) === b.dataset.orderDetail; })[0];
-      if (!o) return;
-      openSheet("<h3>অর্ডার #" + esc(o.order_id) + "</h3>" +
-        '<p class="page-sub">' + esc(o.service_name || o.service_code || "") + "</p>" +
-        '<div class="detail-line"><span>স্ট্যাটাস: ' + esc(o.status || "—") + "</span>" +
-        "<span>পরিমাণ: " + intFmt(o.quantity) + "</span><span>টাকা: " + taka(o.amount) + "</span></div>" +
-        '<div class="detail-line"><span>প্রোভাইডার: ' + esc(o.provider || "—") + "</span>" +
-        "<span>Provider অর্ডার: " + esc(o.provider_order_id || "—") + "</span></div>" +
-        (o.link ? '<div class="detail-line"><span style="word-break:break-all">লিংক: ' + esc(o.link) + "</span></div>" : "") +
-        (o.note ? '<div class="detail-line"><span>' + esc(o.note) + "</span></div>" : "") +
-        '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বন্ধ</button>' +
-        '<button type="button" class="btn btn-primary" data-next>রিফিল</button></div>');
+      var o = findOrder(b.dataset.orderDetail);
+      if (o) openOrderDetail(o);
     });
+  });
+  bindOrderActionBtns(document);
+  document.querySelectorAll("[data-ord-sel]").forEach(function (c) {
+    c.addEventListener("change", function () {
+      if (c.checked) ORD.sel[c.dataset.ordSel] = 1;
+      else delete ORD.sel[c.dataset.ordSel];
+      ORD.batch = null;
+      renderOrders();
+    });
+  });
+  document.querySelectorAll("[data-bulk]").forEach(function (b) {
+    b.addEventListener("click", function () { bulkOrders(b.dataset.bulk, b); });
+  });
+  document.querySelectorAll("[data-bulk-clear]").forEach(function (b) {
+    b.addEventListener("click", function () { ORD.sel = {}; ORD.batch = null; renderOrders(); });
+  });
+  document.querySelectorAll("[data-held-retry]").forEach(function (b) {
+    b.addEventListener("click", function () { heldRetryAll(b); });
+  });
+  document.querySelectorAll("[data-held-failover]").forEach(function (b) {
+    b.addEventListener("click", function () { failoverAllHeld(b); });
   });
   document.querySelectorAll("[data-topup]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      openSheet("<h3>টপ-আপ করুন</h3><p class=\"page-sub\">" + esc(b.dataset.topup || "প্রোভাইডার") + "</p>" +
-        '<label class="field-label">পরিমাণ (৳)</label><input class="input" type="number" min="0" placeholder="কত টাকা টপ-আপ করবেন">' +
-        '<div class="detail-line"><span>ফি: ' + (CZ.orderWork.topupFee ? esc(CZ.orderWork.topupFee) + "%" : "—") + "</span></div>" +
-        '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বাতিল</button>' +
-        '<button type="button" class="btn btn-primary" data-next>টপ-আপ করুন</button></div>');
-    });
+    b.addEventListener("click", function () { openTopupSheet(b.dataset.topup); });
   });
   document.querySelectorAll("[data-failover]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      openSheet("<h3>অন্য প্রোভাইডারে পাঠান (Failover)</h3>" +
-        '<p class="page-sub">অর্ডার #' + esc(b.dataset.failover) + " — ব্যাকআপ প্রোভাইডার বাছুন</p>" +
-        '<label class="field-label">প্রোভাইডার</label><select class="input">' +
-        balancesOf(ORD.balances).map(function (x) { return "<option>" + esc(x.provider) + "</option>"; }).join("") +
-        "</select>" +
-        '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বাতিল</button>' +
-        '<button type="button" class="btn btn-primary" data-next>Failover</button></div>');
-    });
+    b.addEventListener("click", function () { failoverOrder(b.dataset.failover, b); });
   });
 }
 function loadOrders(force) {
@@ -1649,14 +2245,30 @@ function renderTasks() {
         (it.ts ? " · " + relTime(it.ts) + " থেকে অপেক্ষায়" : "") +
         (it.also ? " · " + esc(it.also) : "") + "</div>" +
         (it.info ? '<div class="row-meta">' + esc(it.info) + "</div>" : "") +
-        '<div class="row-actions"><button type="button" class="mini-btn solid" data-next>প্রোভাইডারে পাঠান</button>' +
-        '<button type="button" class="mini-btn ghost" data-next>সম্পন্ন করুন</button></div></div>' +
+        '<div class="row-actions"><button type="button" class="mini-btn solid" data-task-send="' + esc(it.kind + "|" + it.oid) + '">প্রোভাইডারে পাঠান</button>' +
+        '<button type="button" class="mini-btn ghost" data-task-done="' + esc(it.kind + "|" + it.oid) + '">সম্পন্ন করুন</button></div></div>' +
         '<div class="row-side">' + (o ? orderPill(o.status) : "") + "</div></div>";
     }).join("") + "</div>";
   }
   $("#content").innerHTML = h;
   document.querySelectorAll("[data-task-filter]").forEach(function (b) {
     b.addEventListener("click", function () { TASKS.filter = b.dataset.taskFilter; renderTasks(); });
+  });
+  document.querySelectorAll("[data-task-send]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var it = (TASKS.items || []).filter(function (x) {
+        return x.kind + "|" + x.oid === b.dataset.taskSend;
+      })[0];
+      if (it) taskSend(it, b);
+    });
+  });
+  document.querySelectorAll("[data-task-done]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var it = (TASKS.items || []).filter(function (x) {
+        return x.kind + "|" + x.oid === b.dataset.taskDone;
+      })[0];
+      if (it) taskDone(it, b);
+    });
   });
   var s = $("#taskSearch");
   if (s) s.addEventListener("input", function () {
@@ -1667,6 +2279,116 @@ function renderTasks() {
     if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
   });
 }
+
+function taskDismissed(it) {
+  try {
+    var done = JSON.parse(lsGet("pba_tq_done") || "{}");
+    var at = done[it.kind + "|" + it.oid];
+    return at && Date.now() - at < 14 * 86400000;
+  } catch (e) { return false; }
+}
+function taskMarkDone(it) {
+  var done = {};
+  try { done = JSON.parse(lsGet("pba_tq_done") || "{}"); } catch (e) {}
+  done[it.kind + "|" + it.oid] = Date.now();
+  lsSet("pba_tq_done", JSON.stringify(done));
+  TASKS.items = (TASKS.items || []).filter(function (x) { return x !== it; });
+  BADGES.tasks = TASKS.items.length || 0;
+  paintShell();
+  renderTasks();
+}
+function taskSend(it, btn) {
+  var o = it.order;
+  var sum = "অর্ডার #" + it.oid + (o ? " · " + (o.service_name || o.service_code || "") +
+    " · পরিমাণ " + intFmt(o.quantity) + " · " + taka(o.amount) : "") +
+    (it.mobile ? "\nকাস্টমার: " + it.mobile : "");
+  if (it.kind === "refill") {
+    actCall(btn, "admin_refill", { order_id: it.oid }, {
+      confirm: { title: "রিফিল পাঠাবেন?", body: sum, warn: "প্রোভাইডারে রিফিল অনুরোধ যাবে।", okLabel: "হ্যাঁ, রিফিল পাঠান" },
+      success: function (j) {
+        return "✅ #" + it.oid + " — রিফিল পাঠানো হয়েছে" +
+          (j.provider_order_id ? " · Provider Order " + j.provider_order_id : "");
+      },
+      failMsg: "রিফিল পাঠানো যায়নি",
+      onOk: function () { taskMarkDone(it); cacheDel("orders_all"); }
+    });
+  } else if (it.kind === "cancel") {
+    actCall(btn, "admin_update", { order_id: it.oid, status: "Rejected" }, {
+      confirm: { title: "অর্ডার বাতিল (Rejected) করবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, বাতিল করুন",
+        warn: "ওয়ালেটের টাকা কাস্টমারের ওয়ালেটে ফেরত যাবে। প্রোভাইডারের অর্ডার এতে বাতিল হবে না।" },
+      success: function (j) {
+        var m = rejectSuccess(j);
+        if (it.ticket) m += " (টিকিট " + it.ticket + " সমাধান করতে টিকিট পেজে যান)";
+        return m;
+      },
+      failMsg: "বাতিল করা যায়নি",
+      onOk: function () { taskMarkDone(it); cacheDel("orders_all"); refreshBadges(); }
+    });
+  } else if (it.kind === "speedup") {
+    confirmSheet({
+      title: "Speed-up প্রোভাইডারে পাঠাবেন?", body: sum,
+      warn: "প্রোভাইডারের টিকিটে Speed-up অনুরোধ চলে যাবে। সর্বোচ্চ ৪০ সেকেন্ড লাগতে পারে।",
+      okLabel: "হ্যাঁ, পাঠান"
+    }).then(function (yes) {
+      if (!yes) return;
+      setBtnBusy(btn, true);
+      apiCall("admin_provider_ticket", { sub: "flags", order_id: it.oid }).then(function (f) {
+        if (handleAuthError(f)) { setBtnBusy(btn, false); return; }
+        if (!isOk(f) || !f.can_speedup) {
+          setBtnBusy(btn, false);
+          toast(String(f && f.error) === "order_not_found"
+            ? "অর্ডার শিটে নেই"
+            : "Speed-up শুধু Processing অর্ডারে চলে (প্রোভাইডার অর্ডার আইডি থাকলে)", "bad");
+          return;
+        }
+        apiCall("admin_provider_ticket", { sub: "send", type: "Speed up", site_order_ids: it.oid })
+          .then(function (j) {
+            setBtnBusy(btn, false);
+            if (handleAuthError(j)) return;
+            if (isOk(j)) {
+              toast("✅ #" + it.oid + " — Speed-up পাঠানো হয়েছে" +
+                ((j.skipped || []).length ? " (আগেই পাঠানো ছিল)" : ""));
+              apiCall("admin_speedup", { sub: "done", order_id: it.oid }).catch(function () {});
+              taskMarkDone(it);
+            } else if (j.via === "telegram") {
+              toast("Telegram-এ মেসেজ গেছে — প্রোভাইডারে নিজে পাঠান", "bad");
+            } else {
+              toast(errBn(j, "Speed-up পাঠানো যায়নি"), "bad");
+            }
+          }).catch(function () {
+            setBtnBusy(btn, false);
+            toast("নেটওয়ার্ক সমস্যা — Speed-up গেছে কিনা জানা যায়নি। Provider টিকিট পেজে দেখুন।", "bad");
+          });
+      }).catch(function () {
+        setBtnBusy(btn, false);
+        toast("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।", "bad");
+      });
+    });
+  }
+}
+function taskDone(it, btn) {
+  if (it.kind === "speedup") {
+    actCall(btn, "admin_speedup", { sub: "done", order_id: it.oid }, {
+      confirm: { title: "তালিকা থেকে সরাবেন?", body: "অর্ডার #" + it.oid +
+        "\nSpeed-up অনুরোধ \"হয়ে গেছে\" হিসেবে সার্ভারে চিহ্নিত হবে।", okLabel: "হ্যাঁ, সরান" },
+      success: function () { return "✅ তালিকা থেকে সরানো হয়েছে"; },
+      failMsg: "সরানো যায়নি",
+      onOk: function () { taskMarkDone(it); }
+    });
+  } else {
+    confirmSheet({
+      title: "তালিকা থেকে সরাবেন?",
+      body: TASK_KIND[it.kind].label + " — অর্ডার #" + it.oid,
+      warn: "কোনো কাজ করা হবে না — শুধু এই ফোনের তালিকা থেকে সরবে (অর্ডার/টিকিটে কিছু বদলাবে না)।",
+      okLabel: "হ্যাঁ, সরান"
+    }).then(function (yes) {
+      if (!yes) return;
+      taskMarkDone(it);
+      toast("তালিকা থেকে সরানো হয়েছে");
+    });
+  }
+}
+
 function loadTasks() {
   renderTasks();
   spinRefresh(true);
@@ -1692,7 +2414,8 @@ function loadTasks() {
   ];
   Promise.allSettled(jobs).then(function () {
     spinRefresh(false);
-    TASKS.items = buildTasks(parts.speedup, parts.tickets, parts.actions, parts.orders);
+    TASKS.items = buildTasks(parts.speedup, parts.tickets, parts.actions, parts.orders)
+      .filter(function (it) { return !taskDismissed(it); });
     BADGES.tasks = TASKS.items.length || 0;
     TASKS.warn = failed.length ? "লোড হয়নি: " + failed.join(", ") + " (বাকিগুলো দেখানো হচ্ছে)" : "";
     paintShell();
@@ -1734,13 +2457,18 @@ function renderInbox() {
         '<div class="row-main"><div class="row-title">' + esc(i.title) + "</div>" +
         (i.preview ? '<div class="row-meta">“' + esc(trunc(i.preview, 110)) + "”</div>" : "") +
         '<div class="row-meta">' + esc(i.meta) + "</div>" +
-        '<div class="row-actions"><button type="button" class="mini-btn solid" data-go="' + i.route + '">উত্তর দিন</button></div></div>' +
+        '<div class="row-actions"><button type="button" class="mini-btn solid" ' +
+        (i.ticketId ? 'data-inbox-ticket="' + esc(i.ticketId) + '"' : 'data-go="' + i.route + '"') +
+        '>উত্তর দিন</button></div></div>' +
         '<div class="row-side"><span class="time-pill">' + esc(i.when) + "</span>" +
         (i.isNew ? '<span class="pill blue">নতুন</span>' : '<span class="pill green">উত্তর দেওয়া</span>') +
         "</div></div>";
     }).join("") + "</div>";
   }
   $("#content").innerHTML = h;
+  document.querySelectorAll("[data-inbox-ticket]").forEach(function (b) {
+    b.addEventListener("click", function () { openTicket(b.dataset.inboxTicket); });
+  });
   document.querySelectorAll("[data-inbox-filter]").forEach(function (b) {
     b.addEventListener("click", function () { INBOX.filter = b.dataset.inboxFilter; renderInbox(); });
   });
@@ -1769,7 +2497,7 @@ function loadInbox() {
           meta: [t.ticket_id, t.order_id ? "অর্ডার " + t.order_id : "", t.mobile].filter(Boolean).join(" · "),
           when: relTime(t.last_at || t.created_at),
           isNew: !!t.needs_reply || t.status === "Open",
-          route: "tickets"
+          route: "tickets", ticketId: t.ticket_id
         });
       });
     }).catch(function () { failed.push("টিকিট"); }),
@@ -1818,7 +2546,7 @@ function loadInbox() {
 PAGE_LOADERS.inbox = loadInbox;
 
 /* ================= SUPPORT: TICKETS ================= */
-var TK = { tickets: null, summary: null, filter: "all", q: "", openId: null, thread: null };
+var TK = { tickets: null, summary: null, filter: "all", q: "", openId: null, thread: null, draft: "" };
 function renderTickets() {
   if (currentRoute !== "tickets") return;
   var list = TK.tickets || [];
@@ -1868,7 +2596,9 @@ function renderTickets() {
             esc(trunc(t.last_text || t.message, 130)) + "</div>" : "") +
         '<div class="row-actions"><button type="button" class="mini-btn solid" data-tk-open="' + esc(t.ticket_id) + '">' +
         (isOpen ? "বন্ধ করুন" : "উত্তর দিন") + "</button>" +
-        '<button type="button" class="mini-btn ghost" data-next>টিকিট বন্ধ করুন</button></div>';
+        (t.status !== "Closed"
+          ? '<button type="button" class="mini-btn ghost" data-tk-close="' + esc(t.ticket_id) + '">টিকিট বন্ধ করুন</button>'
+          : "") + '</div>';
       if (isOpen) {
         card += '<div class="thread">';
         if (TK.thread == null) card += skeletonHtml(2);
@@ -1878,9 +2608,18 @@ function renderTickets() {
             "<small>" + (m.from === "support" ? "আপনি (boostplus সাপোর্ট)" : "কাস্টমার") +
             " · " + relTime(m.at) + "</small></div>";
         }).join("");
-        card += '<textarea class="input" rows="2" maxlength="1500" placeholder="কাস্টমারের জন্য রিপ্লাই লিখুন…" style="margin-top:8px"></textarea>' +
-          '<div class="row-actions"><button type="button" class="btn btn-primary btn-sm" data-next>পাঠান</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-next>পাঠান + সমাধান</button></div></div>';
+        card += '<div class="row-actions">' +
+          ["Open", "In Progress", "Resolved", "Closed"].map(function (st) {
+            return '<button type="button" class="mini-btn' + (t.status === st ? " solid" : " ghost") +
+              '" data-tk-status="' + esc(t.ticket_id) + "|" + st + '">' + TICKET_STATUS[st].label + "</button>";
+          }).join("") + "</div>" +
+          '<div class="chips" style="margin-top:8px">' + quickList().slice(0, 6).map(function (q, qi) {
+            return '<button type="button" class="chip" data-tk-quick="' + qi + '">' + esc(q.t) + "</button>";
+          }).join("") + "</div>" +
+          '<textarea class="input" id="tkReply" rows="2" maxlength="1500" placeholder="কাস্টমারের জন্য রিপ্লাই লিখুন…" style="margin-top:8px">' +
+          esc(TK.draft) + "</textarea>" +
+          '<div class="row-actions"><button type="button" class="btn btn-primary btn-sm" data-tk-send="' + esc(t.ticket_id) + '">পাঠান</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-tk-send-resolve="' + esc(t.ticket_id) + '">পাঠান + সমাধান</button></div></div>';
       }
       card += '</div><div class="row-side">' + ticketPill(t.status) + "</div></div>";
       return card;
@@ -1902,19 +2641,115 @@ function renderTickets() {
   document.querySelectorAll("[data-tk-open]").forEach(function (b) {
     b.addEventListener("click", function () {
       var id = b.dataset.tkOpen;
-      if (TK.openId === id) { TK.openId = null; TK.thread = null; renderTickets(); return; }
-      TK.openId = id; TK.thread = null;
-      renderTickets();
-      apiCall("admin_ticket_get", { ticket_id: id }).then(function (j) {
-        if (TK.openId !== id) return;
-        TK.thread = (isOk(j) && j.ticket && j.ticket.thread) || [];
-        renderTickets();
-      }).catch(function () {
-        if (TK.openId === id) { TK.thread = []; renderTickets(); }
-      });
+      if (TK.openId === id) { TK.openId = null; TK.thread = null; TK.draft = ""; renderTickets(); return; }
+      TK.draft = "";
+      fetchTicketThread(id);
     });
   });
+  document.querySelectorAll("[data-tk-close]").forEach(function (b) {
+    b.addEventListener("click", function () { ticketSetStatus(b.dataset.tkClose, "Closed", b, true); });
+  });
+  document.querySelectorAll("[data-tk-status]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var parts = b.dataset.tkStatus.split("|");
+      ticketSetStatus(parts[0], parts[1], b, false);
+    });
+  });
+  document.querySelectorAll("[data-tk-quick]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var q = quickList()[num(b.dataset.tkQuick)];
+      var ta = $("#tkReply");
+      if (!q || !ta) return;
+      ta.value = q.x;
+      TK.draft = q.x;
+      ta.focus();
+    });
+  });
+  var ta = $("#tkReply");
+  if (ta) ta.addEventListener("input", function () { TK.draft = ta.value; });
+  document.querySelectorAll("[data-tk-send]").forEach(function (b) {
+    b.addEventListener("click", function () { ticketSend(b.dataset.tkSend, false, b); });
+  });
+  document.querySelectorAll("[data-tk-send-resolve]").forEach(function (b) {
+    b.addEventListener("click", function () { ticketSend(b.dataset.tkSendResolve, true, b); });
+  });
 }
+
+function fetchTicketThread(id) {
+  TK.openId = id; TK.thread = null;
+  renderTickets();
+  apiCall("admin_ticket_get", { ticket_id: id }).then(function (j) {
+    if (TK.openId !== id) return;
+    if (handleAuthError(j)) return;
+    TK.thread = (isOk(j) && j.ticket && j.ticket.thread) || [];
+    renderTickets();
+  }).catch(function () {
+    if (TK.openId === id) { TK.thread = []; renderTickets(); }
+  });
+}
+function openTicket(id) {
+  go("tickets");
+  TK.draft = "";
+  fetchTicketThread(id);
+  loadTickets();
+}
+function ticketLocalUpdate(id, patch) {
+  (TK.tickets || []).forEach(function (t) {
+    if (t.ticket_id === id) Object.assign(t, patch);
+  });
+}
+function ticketSetStatus(id, status, btn, confirmFirst) {
+  var t = (TK.tickets || []).filter(function (x) { return x.ticket_id === id; })[0];
+  if (t && t.status === status) return;
+  actCall(btn, "admin_ticket_reply", { ticket_id: id, status: status }, {
+    confirm: confirmFirst ? {
+      title: "টিকিট বন্ধ করবেন?",
+      body: id + (t && t.order_id ? " · অর্ডার " + t.order_id : "") + (t && t.mobile ? " · " + t.mobile : ""),
+      warn: "কাস্টমার এই টিকিটে নতুন মেসেজ দিতে পারবে না।",
+      danger: true, okLabel: "হ্যাঁ, বন্ধ করুন"
+    } : null,
+    success: function () { return "স্ট্যাটাস: " + (TICKET_STATUS[status] ? TICKET_STATUS[status].label : status); },
+    failMsg: "স্ট্যাটাস বদলানো যায়নি",
+    onOk: function (j) {
+      if (j.ticket) ticketLocalUpdate(id, j.ticket);
+      else ticketLocalUpdate(id, { status: status });
+      cacheDel("tickets");
+      renderTickets();
+      refreshBadges();
+    }
+  });
+}
+function ticketSend(id, resolve, btn) {
+  var ta = $("#tkReply");
+  var text = ta ? ta.value.trim() : TK.draft.trim();
+  if (!text) {
+    toast("আগে রিপ্লাই লিখুন", "bad");
+    if (ta) ta.focus();
+    return;
+  }
+  var params = { ticket_id: id, reply: text };
+  if (resolve) params.status = "Resolved";
+  actCall(btn, "admin_ticket_reply", params, {
+    success: function () {
+      return resolve ? "✅ পাঠানো হয়েছে, টিকিট সমাধান" : "✅ রিপ্লাই পাঠানো হয়েছে";
+    },
+    failMsg: "পাঠানো যায়নি — লেখা রাখা আছে",
+    networkMsg: "নেটওয়ার্ক সমস্যা — রিপ্লাই গেছে কিনা জানা যায়নি, লেখা রাখা আছে। আবার পাঠানোর আগে থ্রেড দেখুন।",
+    onOk: function (j) {
+      TK.draft = "";
+      if (j.ticket) {
+        ticketLocalUpdate(id, j.ticket);
+        if (j.ticket.thread) TK.thread = j.ticket.thread;
+      }
+      cacheDel("tickets");
+      renderTickets();
+      if (!j.ticket || !j.ticket.thread) fetchTicketThread(id);
+      loadTickets();
+      refreshBadges();
+    }
+  });
+}
+
 function loadTickets() {
   if (TK.tickets == null) {
     var cached = cacheGet("tickets");
@@ -1958,6 +2793,8 @@ function ptItems(j) {
       via: r.via || "", state: state,
       requestText: r.note || r.request || "",
       replyText: r.ai_reply || r.reply || "",
+      siteTicket: r.site_ticket || "",
+      providerOrders: r.provider_orders || "",
       id: r.id || r.ticket || r.ticket_id || ""
     });
   });
@@ -1989,7 +2826,11 @@ function ptItems(j) {
     });
   });
   items.sort(function (a, b) { return parseTs(b.time) - parseTs(a.time); });
-  return items;
+  var done = {};
+  try { done = JSON.parse(lsGet("pba_pt_done") || "{}"); } catch (e) {}
+  return items.filter(function (i) {
+    return !done[i.type + "|" + i.order + "|" + i.time];
+  });
 }
 var PT_DELIVERY = {
   sent: { label: "পাঠানো হয়েছে ✓", cls: "green" },
@@ -2046,20 +2887,41 @@ function renderPt() {
         card += '<div class="bubble pending"><small>উত্তরের অপেক্ষায়</small></div>';
       }
       card += '<div class="row-actions">';
+      var ptKey = esc(i.type + "|" + i.order + "|" + i.time);
       if (i.delivery === "manual") {
-        card += '<button type="button" class="mini-btn solid" data-next>ম্যানুয়ালি পাঠানো হয়েছে</button>' +
-          '<button type="button" class="mini-btn ghost" data-next>Telegram-এ পাঠান</button>';
+        card += '<button type="button" class="mini-btn solid" data-pt-manual="' + ptKey + '">ম্যানুয়ালি পাঠানো হয়েছে</button>' +
+          '<button type="button" class="mini-btn ghost" data-pt-send="' + ptKey + '">Telegram-এ পাঠান</button>';
       } else if (i.delivery === "replied") {
-        card += '<button type="button" class="mini-btn solid" data-go="tickets">ইউজারকে জানান</button>';
+        card += '<button type="button" class="mini-btn solid" data-go="tickets">ইউজারকে জানান</button>' +
+          '<button type="button" class="mini-btn ghost" data-pt-sync>উত্তর সিঙ্ক করুন</button>';
       } else {
-        card += '<button type="button" class="mini-btn" data-next>উত্তর সিঙ্ক করুন</button>' +
-          '<button type="button" class="mini-btn ghost" data-next>আবার পাঠান</button>';
+        card += '<button type="button" class="mini-btn" data-pt-sync>উত্তর সিঙ্ক করুন</button>' +
+          '<button type="button" class="mini-btn ghost" data-pt-send="' + ptKey + '">আবার পাঠান</button>';
       }
       card += '</div></div><div class="row-side"><span class="pill ' + d.cls + '">' + d.label + "</span></div></div>";
       return card;
     }).join("") + "</div>";
   }
   $("#content").innerHTML = h;
+  document.querySelectorAll("[data-pt-sync]").forEach(function (b) {
+    b.addEventListener("click", function () { ptSync(b); });
+  });
+  document.querySelectorAll("[data-pt-send]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var it = ptItems(PT.data).filter(function (x) {
+        return x.type + "|" + x.order + "|" + x.time === b.dataset.ptSend;
+      })[0];
+      if (it) ptSend(it, b);
+    });
+  });
+  document.querySelectorAll("[data-pt-manual]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var it = ptItems(PT.data).filter(function (x) {
+        return x.type + "|" + x.order + "|" + x.time === b.dataset.ptManual;
+      })[0];
+      if (it) ptManualDone(it, b);
+    });
+  });
   document.querySelectorAll("[data-pt-filter]").forEach(function (b) {
     b.addEventListener("click", function () { PT.filter = b.dataset.ptFilter; renderPt(); });
   });
@@ -2072,6 +2934,69 @@ function renderPt() {
     if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
   });
 }
+
+function ptTypeName(t) {
+  var x = String(t || "");
+  if (/refill/i.test(x)) return "Refill";
+  if (/speed/i.test(x)) return "Speed up";
+  if (/fake/i.test(x)) return "Fake Complete";
+  if (/cancel/i.test(x)) return "Cancel";
+  return x;
+}
+function ptSync(btn) {
+  actCall(btn, "admin_provider_ticket", { sub: "sync" }, {
+    success: function (j) {
+      return num(j.added) > 0 ? "✅ " + bnNum(num(j.added)) + "টি নতুন উত্তর এসেছে" : "নতুন উত্তর নেই";
+    },
+    failMsg: "সিঙ্ক হয়নি",
+    refresh: function () { cacheDel("pt"); loadPt(); }
+  });
+}
+function ptSend(it, btn) {
+  var type = ptTypeName(it.type);
+  if (!it.order) { toast("অর্ডার আইডি নেই — পাঠানো যাবে না", "bad"); return; }
+  actCall(btn, "admin_provider_ticket",
+    { sub: "send", type: type, site_order_ids: String(it.order) }, {
+      confirm: {
+        title: type + " প্রোভাইডারে পাঠাবেন?",
+        body: "অর্ডার #" + it.order + (it.provider ? " · " + it.provider : ""),
+        warn: "সর্বোচ্চ ৪০ সেকেন্ড লাগতে পারে। অটো না গেলে Telegram-এ মেসেজ যাবে, তখন নিজে পাঠাতে হবে।",
+        okLabel: "হ্যাঁ, পাঠান"
+      },
+      success: function (j) {
+        if (j.via === "telegram") return "Telegram-এ মেসেজ গেছে — প্রোভাইডারে নিজে পাঠান";
+        return "✅ প্রোভাইডারে গেছে" + ((j.skipped || []).length ? " (আগেই পাঠানো ছিল)" : "") +
+          (j.state ? " · " + j.state : "");
+      },
+      onFail: function (j) {
+        if (j.via === "telegram") {
+          toast("Telegram-এ মেসেজ গেছে — প্রোভাইডারে নিজে পাঠান", "bad");
+          cacheDel("pt"); loadPt();
+          return true;
+        }
+        return false;
+      },
+      failMsg: "পাঠানো যায়নি",
+      refresh: function () { cacheDel("pt"); loadPt(); }
+    });
+}
+function ptManualDone(it, btn) {
+  confirmSheet({
+    title: "ম্যানুয়ালি পাঠানো হয়েছে?",
+    body: it.type + " — অর্ডার #" + it.order + (it.provider ? " · " + it.provider : ""),
+    warn: "সার্ভারে এই চিহ্ন রাখার ব্যবস্থা নেই — শুধু এই ফোনের তালিকা থেকে সরবে। প্রোভাইডারে সত্যিই পাঠিয়ে থাকলেই নিশ্চিত করুন।",
+    okLabel: "হ্যাঁ, পাঠিয়েছি"
+  }).then(function (yes) {
+    if (!yes) return;
+    var done = {};
+    try { done = JSON.parse(lsGet("pba_pt_done") || "{}"); } catch (e) {}
+    done[it.type + "|" + it.order + "|" + it.time] = Date.now();
+    lsSet("pba_pt_done", JSON.stringify(done));
+    toast("✅ তালিকা থেকে সরানো হয়েছে (এই ফোনে)");
+    renderPt();
+  });
+}
+
 function loadPt() {
   if (PT.data == null) {
     var cached = cacheGet("pt");
@@ -2221,9 +3146,11 @@ function renderWallet() {
       ' <span class="pill blue">ব্যালান্স ' + taka(w.balance) + "</span>" +
       (w.banned ? ' <span class="pill red">ব্যান করা আছে</span>' : "") + "</div>" +
       (w.exists === false ? '<p class="page-sub">এই আইডিতে কোনো অ্যাকাউন্ট নেই</p>' : "") +
-      '<div class="row-actions"><button type="button" class="mini-btn solid" data-next>+ যোগ</button>' +
-      '<button type="button" class="mini-btn danger" data-next>− কাটুন</button>' +
-      '<button type="button" class="mini-btn ghost" data-next>পিন রিসেট</button></div></div>';
+      '<div class="row-actions"><button type="button" class="mini-btn solid" data-wa-add="' + esc(w.mobile || WAL.mobile) + '">+ যোগ</button>' +
+      '<button type="button" class="mini-btn danger" data-wa-sub="' + esc(w.mobile || WAL.mobile) + '">− কাটুন</button>' +
+      '<button type="button" class="mini-btn ghost" data-wa-pin="' + esc(w.mobile || WAL.mobile) + '">পিন রিসেট</button>' +
+      '<button type="button" class="mini-btn ghost" data-wa-ban="' + esc(w.mobile || WAL.mobile) + "|" + (w.banned ? "1" : "0") + '">' +
+      (w.banned ? "ব্যান তুলুন" : "ব্যান করুন") + "</button></div></div>";
     var shown = ledger.filter(function (r) { return WAL.filter === "all" || ledgerKind(r) === WAL.filter; });
     if (!shown.length) h += emptyHtml("কোনো লেনদেন নেই");
     else {
@@ -2261,6 +3188,7 @@ function renderWallet() {
   document.querySelectorAll("[data-wal-filter]").forEach(function (b) {
     b.addEventListener("click", function () { WAL.filter = b.dataset.walFilter; renderWallet(); });
   });
+  bindWalletBtns(document);
   document.querySelectorAll("[data-wal-open]").forEach(function (b) {
     b.addEventListener("click", function () { openWallet(b.dataset.walOpen); });
   });
@@ -2292,6 +3220,145 @@ function openWallet(mobile) {
     toast("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।", "bad");
   });
 }
+
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(msg || "কপি হয়েছে"); })
+      .catch(function () { toast("কপি হয়নি — লিখে রাখুন: " + text, "bad"); });
+  } else toast("কপি হয়নি — লিখে রাখুন: " + text, "bad");
+}
+function userBalanceOf(mobile) {
+  var pools = [USR.users || [], WAL.users || []];
+  for (var i = 0; i < pools.length; i++) {
+    var u = pools[i].filter(function (x) { return String(x.mobile) === String(mobile); })[0];
+    if (u && hasNum(u.balance)) return num(u.balance);
+  }
+  if (WAL.wallet && String(WAL.wallet.mobile || WAL.mobile) === String(mobile) && hasNum(WAL.wallet.balance))
+    return num(WAL.wallet.balance);
+  return null;
+}
+function openWalletAdjust(mobile, sign) {
+  var bal = userBalanceOf(mobile);
+  openSheet("<h3>" + (sign > 0 ? "ব্যালান্স যোগ" : "ব্যালান্স কাটুন") + " — " + esc(mobile) + "</h3>" +
+    (bal != null ? '<p class="page-sub">বর্তমান ব্যালান্স: ' + taka(bal) + "</p>" : "") +
+    '<div class="form-grid">' +
+    '<div><label class="field-label" for="waAmount">পরিমাণ (৳)</label>' +
+    '<input class="input" id="waAmount" inputmode="decimal" placeholder="যেমন: 100"></div>' +
+    '<div><label class="field-label" for="waReason">কারণ (বাধ্যতামূলক)</label>' +
+    '<input class="input" id="waReason" maxlength="200" placeholder="যেমন: বোনাস / ভুল সংশোধন"></div>' +
+    "</div>" +
+    '<p class="page-sub" id="waAfter" style="margin-top:8px"></p>' +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বাতিল</button>' +
+    '<button type="button" class="btn ' + (sign > 0 ? "btn-primary" : "btn-danger") + '" id="waConfirm">' +
+    (sign > 0 ? "যোগ করুন" : "কেটে নিন") + "</button></div>");
+  var amt = $("#waAmount"), after = $("#waAfter");
+  amt.addEventListener("input", function () {
+    var v = parseFloat(amt.value);
+    after.textContent = (bal != null && isFinite(v) && v > 0)
+      ? "পরিবর্তনের পর ব্যালান্স হবে: " + taka(bal + sign * v) : "";
+  });
+  amt.focus();
+  $("#waConfirm").addEventListener("click", function () {
+    var v = parseFloat(amt.value);
+    var reason = $("#waReason").value.trim();
+    if (!isFinite(v) || v <= 0) { toast("সঠিক পরিমাণ দিন", "bad"); amt.focus(); return; }
+    if (!reason) { toast("কারণ লিখুন — কারণ ছাড়া ব্যালান্স বদলানো যাবে না", "bad"); $("#waReason").focus(); return; }
+    var btn = $("#waConfirm");
+    confirmSheet({
+      title: sign > 0 ? "ব্যালান্স যোগ নিশ্চিত করুন" : "ব্যালান্স কাটা নিশ্চিত করুন",
+      body: mobile + " — " + (sign > 0 ? "+" : "−") + taka(v) + "\nকারণ: " + reason +
+        (bal != null ? "\nব্যালান্স: " + taka(bal) + " → " + taka(bal + sign * v) : ""),
+      danger: sign < 0,
+      okLabel: sign > 0 ? "হ্যাঁ, যোগ করুন" : "হ্যাঁ, কেটে নিন"
+    }).then(function (yes) {
+      if (!yes) return;
+      actCall(btn, "admin_wallet",
+        { sub: "adjust", mobile: String(mobile), delta: sign * v, type: "adjust", reason: reason }, {
+          success: function (j) { return "✅ " + mobile + " — নতুন ব্যালান্স " + taka(j.balance); },
+          failMsg: "ব্যালান্স বদলানো যায়নি",
+          networkMsg: "নেটওয়ার্ক সমস্যা — ফল জানা যায়নি। আবার করার আগে ইউজারের ব্যালান্স দেখে নিন (ডবল হয়ে যেতে পারে)।",
+          onOk: function () {
+            closeSheet();
+            cacheDel("users");
+            if (currentRoute === "wallet") { loadWallet(); if (WAL.mobile) openWallet(WAL.mobile); }
+            else if (currentRoute === "users") loadUsers();
+            refreshBadges();
+          }
+        });
+    });
+  });
+}
+function resetUserPin(mobile, btn) {
+  confirmSheet({
+    title: "PIN রিসেট করবেন?",
+    body: mobile + " — নতুন PIN তৈরি হবে, পুরনো PIN আর চলবে না।",
+    warn: "নতুন PIN কাস্টমারকে জানিয়ে দিতে হবে।",
+    danger: true, okLabel: "হ্যাঁ, PIN রিসেট"
+  }).then(function (yes) {
+    if (!yes) return;
+    setBtnBusy(btn, true);
+    apiCall("admin_wallet", { sub: "reset_pin", mobile: String(mobile) }).then(function (j) {
+      setBtnBusy(btn, false);
+      if (handleAuthError(j)) return;
+      if (isOk(j) && j.new_pin) {
+        openSheet("<h3>নতুন PIN — " + esc(mobile) + "</h3>" +
+          '<div class="cost-box"><div class="cost-row"><span>নতুন PIN</span><b style="font-size:22px">' +
+          esc(j.new_pin) + "</b></div></div>" +
+          '<p class="page-sub">এই PIN কাস্টমারকে জানিয়ে দিন। পেজ বদলালে এখানে আর দেখা যাবে না।</p>' +
+          '<div class="sheet-actions"><button type="button" class="btn btn-ghost" id="pinCopy">PIN কপি করুন</button>' +
+          '<button type="button" class="btn btn-primary" data-close-sheet>ঠিক আছে</button></div>');
+        $("#pinCopy").addEventListener("click", function () { copyText(String(j.new_pin), "PIN কপি হয়েছে"); });
+        toast("✅ PIN রিসেট হয়েছে");
+      } else toast(errBn(j, "PIN রিসেট হয়নি"), "bad");
+    }).catch(function () {
+      setBtnBusy(btn, false);
+      toast("নেটওয়ার্ক সমস্যা — PIN রিসেট হয়েছে কিনা জানা যায়নি। আবার করার আগে কাস্টমারকে জিজ্ঞেস করুন।", "bad");
+    });
+  });
+}
+function toggleUserBan(mobile, banned, btn) {
+  actCall(btn, "admin_wallet", { sub: banned ? "unban" : "ban", mobile: String(mobile) }, {
+    confirm: {
+      title: banned ? "ব্যান তুলবেন?" : "ইউজার ব্যান করবেন?",
+      body: String(mobile),
+      warn: banned ? "ইউজার আবার লগইন/অর্ডার করতে পারবে।" : "ইউজার আর লগইন/অর্ডার করতে পারবে না।",
+      danger: !banned, okLabel: banned ? "হ্যাঁ, ব্যান তুলুন" : "হ্যাঁ, ব্যান করুন"
+    },
+    success: function (j) {
+      return j.banned ? "⛔ " + mobile + " ব্যান করা হয়েছে" : "✅ " + mobile + " ব্যান তোলা হয়েছে";
+    },
+    failMsg: "করা যায়নি",
+    onOk: function (j) {
+      [USR.users || [], WAL.users || []].forEach(function (pool) {
+        pool.forEach(function (u) {
+          if (String(u.mobile) === String(mobile)) u.banned = !!j.banned;
+        });
+      });
+      if (WAL.wallet && String(WAL.mobile) === String(mobile)) WAL.wallet.banned = !!j.banned;
+      cacheDel("users");
+      if (currentRoute === "users") renderUsers();
+      if (currentRoute === "wallet") renderWallet();
+    }
+  });
+}
+function bindWalletBtns(root) {
+  root.querySelectorAll("[data-wa-add]").forEach(function (b) {
+    b.addEventListener("click", function () { openWalletAdjust(b.dataset.waAdd, 1); });
+  });
+  root.querySelectorAll("[data-wa-sub]").forEach(function (b) {
+    b.addEventListener("click", function () { openWalletAdjust(b.dataset.waSub, -1); });
+  });
+  root.querySelectorAll("[data-wa-pin]").forEach(function (b) {
+    b.addEventListener("click", function () { resetUserPin(b.dataset.waPin, b); });
+  });
+  root.querySelectorAll("[data-wa-ban]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var parts = b.dataset.waBan.split("|");
+      toggleUserBan(parts[0], parts[1] === "1", b);
+    });
+  });
+}
+
 function loadWallet() {
   renderWallet();
   spinRefresh(true);
@@ -2314,7 +3381,12 @@ function renderRefund() {
   if (currentRoute !== "refund") return;
   var hist = REF.history;
   var refunds = (hist && hist.refunds) || [];
-  var pending = refunds.filter(function (r) { return r.pending || r.refund_pending; });
+  var pending = ((hist && hist.orders) || []).filter(function (o) { return o.refund_pending; })
+    .map(function (o) {
+      return { ref: o.order_id, amount: o.amount, service_name: o.service_name,
+        order_status: o.status, created_at: o.created_at, pending: true,
+        reason: "ওয়ালেটে ফেরত বাকি" };
+    });
   var monthTotal = refunds.filter(function (r) {
     return String(r.created_at || "").slice(0, 7) === dhakaToday().slice(0, 7);
   }).reduce(function (s, r) { return s + num(r.amount); }, 0);
@@ -2326,8 +3398,8 @@ function renderRefund() {
   h += '<form id="refForm"><div class="searchbox">' + icon("search") +
     '<input class="input" id="refMobile" placeholder="ইউজারনেম বা 01XXXXXXXXX দিয়ে রিফান্ড দেখুন" value="' + esc(REF.mobile) + '" autocomplete="off"></div></form>';
   h += chipsHtml([
-    { id: "all", label: "সব", count: refunds.length },
-    { id: "done", label: "সম্পন্ন", count: refunds.length - pending.length },
+    { id: "all", label: "সব", count: refunds.length + pending.length },
+    { id: "done", label: "সম্পন্ন", count: refunds.length },
     { id: "pending", label: "অপেক্ষমাণ", count: pending.length }
   ], REF.filter, "ref-filter");
   if (!hist) {
@@ -2339,20 +3411,21 @@ function renderRefund() {
       "<span>মোট অর্ডার: " + intFmt(hist.order_count) + "</span>" +
       (num(hist.refund_pending_count) ? '<span class="r">রিফান্ড বাকি: ' + bnNum(num(hist.refund_pending_count)) + "টি</span>" : "") +
       "</div></div>";
-    var shown = refunds.filter(function (r) {
-      var isP = !!(r.pending || r.refund_pending);
+    var shown = pending.concat(refunds).filter(function (r) {
+      var isP = !!r.pending;
       return REF.filter === "all" || (REF.filter === "pending" ? isP : !isP);
     });
     if (!shown.length) h += emptyHtml("কোনো রিফান্ড নেই");
     else {
       h += '<div class="rows">' + shown.map(function (r) {
-        var isP = !!(r.pending || r.refund_pending);
+        var isP = !!r.pending;
         return '<div class="row-card">' + icBox("refund", isP ? "yellow" : "green") +
           '<div class="row-main"><div class="row-title">অর্ডার #' + esc(r.ref || "—") +
           (r.service_name ? " · " + esc(trunc(r.service_name, 40)) : "") + "</div>" +
           '<div class="row-meta">' + esc([r.reason, r.order_status, r.created_at].filter(Boolean).join(" · ")) +
           (hasNum(r.balance_after) ? " · ব্যালান্স " + taka(r.balance_after) : "") + "</div>" +
-          (isP ? '<div class="row-actions"><button type="button" class="mini-btn solid" data-next>অনুমোদন করুন</button></div>' : "") +
+          (isP ? '<div class="row-actions"><button type="button" class="mini-btn solid" data-refund-approve="' +
+            esc(r.ref) + "|" + esc(r.amount) + '">অনুমোদন করুন</button></div>' : "") +
           '</div><div class="row-side"><span class="amt plus">+' + taka(r.amount) + "</span>" +
           (isP ? '<span class="pill yellow">অপেক্ষমাণ</span>' : '<span class="pill green">সম্পন্ন</span>') +
           "</div></div>";
@@ -2360,6 +3433,12 @@ function renderRefund() {
     }
   }
   $("#content").innerHTML = h;
+  document.querySelectorAll("[data-refund-approve]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var parts = b.dataset.refundApprove.split("|");
+      approveRefund(parts[0], parts[1], b);
+    });
+  });
   document.querySelectorAll("[data-ref-filter]").forEach(function (b) {
     b.addEventListener("click", function () { REF.filter = b.dataset.refFilter; renderRefund(); });
   });
@@ -2381,6 +3460,35 @@ function renderRefund() {
     });
   });
 }
+
+function approveRefund(oid, amount, btn) {
+  actCall(btn, "admin_update",
+    { order_id: oid, status: "Rejected", note: "wallet refund check" }, {
+      confirm: {
+        title: "রিফান্ড অনুমোদন করবেন?",
+        body: "অর্ডার #" + oid + " — " + taka(amount) + " কাস্টমারের ওয়ালেটে ফেরত যাবে।",
+        warn: "ফেরত দেওয়া টাকা ফিরিয়ে নেওয়া যাবে না।",
+        danger: true, okLabel: "হ্যাঁ, ফেরত দিন"
+      },
+      success: function (j) {
+        return j.refunded ? "✅ " + taka(amount) + " ওয়ালেটে ফেরত গেছে"
+          : "✅ সম্পন্ন — তবে নতুন ফেরত হয়নি (আগেই দেওয়া ছিল?)";
+      },
+      failMsg: "রিফান্ড হয়নি",
+      networkMsg: "নেটওয়ার্ক সমস্যা — ফেরত গেছে কিনা জানা যায়নি। আবার করার আগে হিসাব দেখুন।",
+      onOk: function () {
+        cacheDel("orders_all");
+        if (REF.mobile) {
+          apiCall("admin_wallet", { sub: "customer_history", mobile: REF.mobile, limit: 200 })
+            .then(function (j) {
+              if (isOk(j)) { REF.history = j; renderRefund(); }
+            }).catch(function () {});
+        }
+        refreshBadges();
+      }
+    });
+}
+
 PAGE_LOADERS.refund = renderRefund;
 
 /* ================= MONEY: PROFIT ================= */
@@ -2522,7 +3630,9 @@ function renderUsers() {
         '<div class="row-main"><div class="row-title">' + esc(u.mobile) +
         (u.banned ? ' <span class="pill red">ব্যান</span>' : "") + "</div>" +
         '<div class="row-meta">ওয়ালেট ব্যালান্স ' + taka(u.balance) + "</div>" +
-        '<div class="row-actions"><button type="button" class="mini-btn solid" data-next>ব্যালান্স যোগ</button>' +
+        '<div class="row-actions"><button type="button" class="mini-btn solid" data-wa-add="' + esc(u.mobile) + '">ব্যালান্স যোগ</button>' +
+        '<button type="button" class="mini-btn ghost" data-wa-ban="' + esc(u.mobile) + "|" + (u.banned ? "1" : "0") + '">' +
+        (u.banned ? "ব্যান তুলুন" : "ব্যান করুন") + "</button>" +
         '<button type="button" class="mini-btn ghost" data-usr-wallet="' + esc(u.mobile) + '">বিস্তারিত</button></div></div>' +
         '<div class="row-side"><span class="amt">' + taka(u.balance) + "</span>" +
         '<span class="pill grey">ইউজার</span></div></div>';
@@ -2532,6 +3642,7 @@ function renderUsers() {
   document.querySelectorAll("[data-usr-filter]").forEach(function (b) {
     b.addEventListener("click", function () { USR.filter = b.dataset.usrFilter; renderUsers(); });
   });
+  bindWalletBtns(document);
   document.querySelectorAll("[data-usr-wallet]").forEach(function (b) {
     b.addEventListener("click", function () {
       go("wallet");
@@ -2626,8 +3737,9 @@ function renderServices() {
         (s.provider ? " · " + esc(s.provider) : "") +
         (s.speed ? " · " + esc(s.speed) : "") +
         (s.discount ? " · ছাড় চলছে" : "") + "</div>" +
-        '<div class="row-actions"><button type="button" class="mini-btn" data-next>দাম বদলান</button>' +
-        '<button type="button" class="mini-btn ghost" data-next>' + (s.hidden ? "চালু করুন" : "বন্ধ করুন") + "</button></div></div>" +
+        '<div class="row-actions"><button type="button" class="mini-btn" data-svc-price="' + esc(s.code) + '">দাম বদলান</button>' +
+        '<button type="button" class="mini-btn ghost" data-svc-toggle="' + esc(s.code) + "|" + (s.hidden ? "1" : "0") + '">' +
+        (s.hidden ? "চালু করুন" : "বন্ধ করুন") + "</button></div></div>" +
         '<div class="row-side"><span class="amt">' + (s.price != null ? taka(s.price) : "—") + "</span>" +
         '<span class="row-meta">প্রতি 1,000</span>' +
         (s.hidden ? '<span class="pill red">বন্ধ</span>' : '<span class="pill green">চালু</span>') +
@@ -2636,6 +3748,15 @@ function renderServices() {
     (shown.length > 100 ? '<p class="page-sub" style="margin-top:8px">প্রথম ১০০টি দেখাচ্ছে — সার্চ করে নির্দিষ্ট করুন।</p>' : "");
   }
   $("#content").innerHTML = h;
+  document.querySelectorAll("[data-svc-price]").forEach(function (b) {
+    b.addEventListener("click", function () { openServicePrice(b.dataset.svcPrice); });
+  });
+  document.querySelectorAll("[data-svc-toggle]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var parts = b.dataset.svcToggle.split("|");
+      toggleService(parts[0], parts[1] === "1", b);
+    });
+  });
   document.querySelectorAll("[data-svc-filter]").forEach(function (b) {
     b.addEventListener("click", function () { SVC.filter = b.dataset.svcFilter; renderServices(); });
   });
@@ -2648,6 +3769,82 @@ function renderServices() {
     if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
   });
 }
+
+function svcByCode(code) {
+  return svcList().filter(function (x) { return String(x.code) === String(code); })[0];
+}
+function svcPriceOverride(code) {
+  var m = SVC.meta || {};
+  var meta = m.meta || m;
+  var prices = meta.prices || {};
+  return prices[String(code)] != null ? prices[String(code)] : null;
+}
+function openServicePrice(code) {
+  var s = svcByCode(code) || { code: code, name: "সার্ভিস " + code };
+  var override = svcPriceOverride(code);
+  openSheet("<h3>দাম বদলান — #" + esc(code) + "</h3>" +
+    '<p class="page-sub">' + esc(trunc(s.name, 80)) + "</p>" +
+    '<p class="page-sub">' + (override != null
+      ? "এখন আলাদা দাম বসানো আছে: " + taka(override) + " / 1,000"
+      : "এখন সাইটের স্বাভাবিক দাম চলছে" + (s.price != null ? " (" + taka(s.price) + " / 1,000 দেখাচ্ছে)" : "")) + "</p>" +
+    '<div><label class="field-label" for="svcPrice">নতুন দাম (৳ / 1,000)</label>' +
+    '<input class="input" id="svcPrice" inputmode="decimal" placeholder="যেমন: 120" value="' +
+    (override != null ? esc(override) : "") + '"></div>' +
+    '<div class="sheet-actions">' +
+    (override != null
+      ? '<button type="button" class="btn btn-ghost" id="svcPriceRemove">স্বাভাবিক দামে ফেরান</button>'
+      : '<button type="button" class="btn btn-ghost" data-close-sheet>বাতিল</button>') +
+    '<button type="button" class="btn btn-primary" id="svcPriceSave">দাম বসান</button></div>');
+  $("#svcPrice").focus();
+  $("#svcPriceSave").addEventListener("click", function () {
+    var v = parseFloat($("#svcPrice").value);
+    if (!isFinite(v) || v <= 0) { toast("সঠিক দাম দিন", "bad"); $("#svcPrice").focus(); return; }
+    var btn = $("#svcPriceSave");
+    confirmSheet({
+      title: "দাম বদলাবেন?",
+      body: "#" + code + " — " + trunc(s.name, 60) + "\nনতুন দাম: " + taka(v) + " / 1,000",
+      warn: "কাস্টমার এখন থেকে এই দামেই অর্ডার করবে।",
+      okLabel: "হ্যাঁ, দাম বসান"
+    }).then(function (yes) {
+      if (!yes) return;
+      actCall(btn, "admin_service_meta", { sub: "set_price", code: String(code), price: v }, {
+        success: function () { return "✅ #" + code + " দাম " + taka(v) + " / 1,000 বসানো হয়েছে"; },
+        failMsg: "দাম বসানো যায়নি",
+        onOk: function () { closeSheet(); loadServices(); }
+      });
+    });
+  });
+  var rm = $("#svcPriceRemove");
+  if (rm) rm.addEventListener("click", function () {
+    actCall(rm, "admin_service_meta", { sub: "remove_price", code: String(code) }, {
+      confirm: {
+        title: "স্বাভাবিক দামে ফেরাবেন?",
+        body: "#" + code + " — আলাদা দাম (" + taka(override) + " / 1,000) উঠে যাবে।",
+        okLabel: "হ্যাঁ, ফেরান"
+      },
+      success: function () { return "✅ #" + code + " স্বাভাবিক দামে ফিরেছে"; },
+      failMsg: "ফেরানো যায়নি",
+      onOk: function () { closeSheet(); loadServices(); }
+    });
+  });
+}
+function toggleService(code, hidden, btn) {
+  var s = svcByCode(code);
+  actCall(btn, "admin_service_meta", { sub: hidden ? "unhide" : "hide", code: String(code) }, {
+    confirm: {
+      title: hidden ? "সার্ভিস চালু করবেন?" : "সার্ভিস বন্ধ করবেন?",
+      body: "#" + code + (s ? " — " + trunc(s.name, 60) : ""),
+      warn: hidden ? "কাস্টমার আবার এই সার্ভিসে অর্ডার দিতে পারবে।"
+        : "কাস্টমার আর এই সার্ভিস দেখবে না, অর্ডারও দিতে পারবে না।",
+      danger: !hidden,
+      okLabel: hidden ? "হ্যাঁ, চালু করুন" : "হ্যাঁ, বন্ধ করুন"
+    },
+    success: function () { return hidden ? "✅ #" + code + " চালু হয়েছে" : "⛔ #" + code + " বন্ধ হয়েছে"; },
+    failMsg: "করা যায়নি",
+    onOk: function () { loadServices(); }
+  });
+}
+
 function loadServices() {
   renderServices();
   spinRefresh(true);
@@ -2687,8 +3884,9 @@ function renderProviders() {
         '<div class="row-meta">' + (b.ok === false
           ? esc(b.error || "ব্যালান্স আনা যায়নি")
           : isLow ? "⚠ ব্যালান্স কম — টপ-আপ দিন" : "✔ ঠিক আছে") + "</div>" +
-        '<div class="row-actions"><button type="button" class="mini-btn" data-next>সার্ভিস সিঙ্ক</button>' +
-        '<button type="button" class="mini-btn ghost" data-next>বিস্তারিত</button></div></div>' +
+        '<div class="row-actions"><button type="button" class="mini-btn" data-prov-sync="' + esc(b.provider || "") + '">সার্ভিস সিঙ্ক</button>' +
+        '<button type="button" class="mini-btn ghost" data-prov-detail="' + esc(b.provider || "") + '">বিস্তারিত</button>' +
+        '<button type="button" class="mini-btn ghost" data-prov-topup="' + esc(b.provider || "") + '">টপ-আপ</button></div></div>' +
         '<div class="row-side"><span class="amt">' +
         (hasNum(b.balance) ? "$" + num(b.balance).toFixed(4) + (b.currency && b.currency !== "USD" ? " " + esc(b.currency) : "") : "—") +
         "</span>" + (isLow ? '<span class="pill yellow">ব্যালান্স কম</span>' : '<span class="pill green">সচল</span>') +
@@ -2696,7 +3894,68 @@ function renderProviders() {
     }).join("") + "</div>";
   }
   $("#content").innerHTML = h;
+  document.querySelectorAll("[data-prov-sync]").forEach(function (b) {
+    b.addEventListener("click", function () { syncProvider(b.dataset.provSync, b); });
+  });
+  document.querySelectorAll("[data-prov-detail]").forEach(function (b) {
+    b.addEventListener("click", function () { openProviderDetail(b.dataset.provDetail); });
+  });
+  document.querySelectorAll("[data-prov-topup]").forEach(function (b) {
+    b.addEventListener("click", function () { openTopupSheet(b.dataset.provTopup); });
+  });
 }
+
+function syncProvider(provider, btn) {
+  if (!provider) { toast("প্রোভাইডারের নাম নেই", "bad"); return; }
+  actCall(btn, "svc_collect", { provider: provider }, {
+    confirm: {
+      title: "সার্ভিস সিঙ্ক করবেন?",
+      body: provider + " থেকে সার্ভিসের তালিকা নতুন করে আনা হবে।",
+      warn: "কিছুটা সময় লাগতে পারে। সাইটে চালু সার্ভিসের দাম এতে বদলাবে না।",
+      okLabel: "হ্যাঁ, সিঙ্ক করুন"
+    },
+    success: function (j) {
+      return "✅ " + provider + " — " + intFmt(j.count) + "টি সার্ভিস আনা হয়েছে";
+    },
+    failMsg: "সিঙ্ক হয়নি",
+    onOk: function () { loadProviders(); }
+  });
+}
+function openProviderDetail(provider) {
+  var b = balancesOf(PROV.data).filter(function (x) { return x.provider === provider; })[0] || {};
+  var held = heldOrders().filter(function (o) { return o.provider === provider; });
+  openSheet("<h3>" + esc(provider) + "</h3>" +
+    '<div class="detail-grid">' +
+    '<div><span>ব্যালান্স</span><b>' +
+    (hasNum(b.balance) ? "$" + num(b.balance).toFixed(4) : "—") + "</b></div>" +
+    '<div><span>অবস্থা</span><b>' + (b.ok === false ? esc(b.error || "সমস্যা") : "সচল") + "</b></div>" +
+    '<div><span>আটকে থাকা অর্ডার</span><b>' + bnNum(held.length) + "টি</b></div>" +
+    "</div>" +
+    (held.length ? '<div class="rows" style="margin-top:10px">' + held.slice(0, 10).map(function (o) {
+      return '<div class="row-card"><div class="row-main"><div class="row-title">#' + esc(o.order_id) +
+        "</div><div class=\"row-meta\">" + esc(trunc(o.service_name || o.service_code || "", 44)) +
+        " · " + taka(o.amount) + "</div></div>" +
+        '<button type="button" class="mini-btn" data-prov-held-retry="' + esc(o.order_id) + '">Retry</button></div>';
+    }).join("") + "</div>" : "") +
+    '<div class="sheet-actions"><button type="button" class="btn btn-ghost" data-close-sheet>বন্ধ</button>' +
+    '<button type="button" class="btn btn-primary" id="provDetailSync">সার্ভিস সিঙ্ক</button>' +
+    '<button type="button" class="btn btn-ghost" id="provDetailTopup">টপ-আপ</button></div>');
+  $("#provDetailSync").addEventListener("click", function () { syncProvider(provider, this); });
+  $("#provDetailTopup").addEventListener("click", function () { openTopupSheet(provider); });
+  document.querySelectorAll("[data-prov-held-retry]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      actCall(btn, "admin_retry_forward", { order_id: btn.dataset.provHeldRetry }, {
+        success: function (j) {
+          return "✅ #" + btn.dataset.provHeldRetry + " প্রোভাইডারে গেছে" +
+            (j.provider_order_id ? " (" + j.provider_order_id + ")" : "");
+        },
+        failMsg: "Retry হয়নি",
+        refresh: function () { cacheDel("orders_all"); }
+      });
+    });
+  });
+}
+
 function loadProviders() {
   if (PROV.data == null) {
     var cached = cacheGet("balances");
@@ -2779,7 +4038,7 @@ function loadSpeed() {
 PAGE_LOADERS.speed = renderSpeed;
 
 /* ================= MORE: SITE SETTINGS ================= */
-var SITE = { theme: null, notice: null };
+var SITE = { theme: null, notice: null, psync: null };
 function switchRow(id, title, desc, on) {
   return '<div class="set-row"><div class="grow"><b>' + esc(title) + "</b><small>" + esc(desc) + "</small></div>" +
     '<label class="switch"><input type="checkbox" data-site-switch="' + id + '"' + (on ? " checked" : "") + "><i></i></label></div>";
@@ -2790,7 +4049,8 @@ function renderSite() {
   var maint = !!(notice && notice.on && notice.level === "bad" && /রক্ষণাবেক্ষণ/.test(notice.text || ""));
   var h = pageHead("সাইট সেটিংস", "", "more");
   h += '<section class="panel"><div class="panel-head"><h3>সাইট নিয়ন্ত্রণ</h3></div>' +
-    switchRow("psync", "দৈনিক অটো প্রাইস সিঙ্ক", "প্রতিদিন ভোর ৪টায় দাম হালনাগাদ", false) +
+    switchRow("psync", "দৈনিক অটো প্রাইস সিঙ্ক", "প্রতিদিন ভোর ৪টায় দাম হালনাগাদ" +
+      (SITE.psync && SITE.psync.last ? " · শেষ: " + SITE.psync.last : ""), !!(SITE.psync && SITE.psync.on)) +
     switchRow("orders", "নতুন অর্ডার নেওয়া", "কাস্টমার অর্ডার দিতে পারবে", true) +
     switchRow("register", "নতুন নিবন্ধন", "নতুন অ্যাকাউন্ট খোলা যাবে", true) +
     switchRow("maintenance", "রক্ষণাবেক্ষণ মোড", "সাইটে রক্ষণাবেক্ষণের বার্তা দেখাবে", maint) +
@@ -2808,19 +4068,103 @@ function renderSite() {
     [["premium", "ডার্ক প্রিমিয়াম"], ["light", "লাইট ক্লিন"], ["toggle", "ডার্ক + লাইট (টগল)"]].map(function (o) {
       return '<option value="' + o[0] + '"' + (SITE.theme === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
     }).join("") + "</select></div>" +
-    '<button type="button" class="btn btn-primary" data-next>সংরক্ষণ করুন</button></div></section>';
+    '<button type="button" class="btn btn-primary" id="siteSave">সংরক্ষণ করুন</button>' +
+    '<p class="page-sub">সাইটের নাম বদলানোর ব্যবস্থা সার্ভারে নেই — নোটিশ আর থিমই সংরক্ষণ হবে।</p></div></section>';
   $("#content").innerHTML = h;
   document.querySelectorAll("[data-site-switch]").forEach(function (sw) {
-    sw.addEventListener("change", function () {
-      sw.checked = !sw.checked;
-      nextStep();
-    });
+    sw.addEventListener("change", function () { siteSwitch(sw); });
   });
+  $("#siteSave").addEventListener("click", function () { saveSite(this); });
   var ta = $("#siteNotice");
   ta.addEventListener("input", function () {
     $("#siteNoticePrev").textContent = ta.value.trim() || "নোটিশ বন্ধ আছে";
   });
 }
+
+var MAINT_TEXT = "সাইটে রক্ষণাবেক্ষণের কাজ চলছে — কিছুক্ষণ পর আবার চেষ্টা করুন।";
+function siteSwitch(sw) {
+  var id = sw.dataset.siteSwitch, on = sw.checked;
+  if (id === "psync") {
+    sw.disabled = true;
+    apiCall("svc_psync_set", { on: on }).then(function (j) {
+      sw.disabled = false;
+      if (handleAuthError(j)) { sw.checked = !on; return; }
+      if (isOk(j)) {
+        SITE.psync = j.cfg || SITE.psync;
+        toast(on ? "✅ অটো প্রাইস সিঙ্ক চালু — প্রতিদিন ভোর ৪টায় চলবে" : "অটো প্রাইস সিঙ্ক বন্ধ");
+      } else {
+        sw.checked = !on;
+        toast(errBn(j, "সিঙ্ক সুইচ বদলানো যায়নি"), "bad");
+      }
+    }).catch(function () {
+      sw.disabled = false;
+      sw.checked = !on;
+      toast("নেটওয়ার্ক সমস্যা — সুইচ বদলায়নি।", "bad");
+    });
+    return;
+  }
+  if (id === "maintenance") {
+    confirmSheet({
+      title: on ? "রক্ষণাবেক্ষণ মোড চালু করবেন?" : "রক্ষণাবেক্ষণ মোড বন্ধ করবেন?",
+      body: on ? "সাইটে এই বার্তা দেখাবে: “" + MAINT_TEXT + "”"
+        : "রক্ষণাবেক্ষণের বার্তা উঠে যাবে।",
+      warn: on ? "আগের নোটিশ থাকলে সেটা বদলে যাবে।" : "",
+      danger: on, okLabel: on ? "হ্যাঁ, চালু করুন" : "হ্যাঁ, বন্ধ করুন"
+    }).then(function (yes) {
+      if (!yes) { sw.checked = !on; return; }
+      sw.disabled = true;
+      apiCall("admin_notice_save", on
+        ? { on: true, level: "bad", text: MAINT_TEXT }
+        : { on: false, level: "info", text: "" }).then(function (j) {
+        sw.disabled = false;
+        if (handleAuthError(j)) { sw.checked = !on; return; }
+        if (isOk(j)) {
+          toast(on ? "✅ রক্ষণাবেক্ষণ মোড চালু" : "✅ রক্ষণাবেক্ষণ মোড বন্ধ");
+          loadSite();
+        } else {
+          sw.checked = !on;
+          toast(errBn(j, "বদলানো যায়নি"), "bad");
+        }
+      }).catch(function () {
+        sw.disabled = false;
+        sw.checked = !on;
+        toast("নেটওয়ার্ক সমস্যা — বদলায়নি।", "bad");
+      });
+    });
+    return;
+  }
+  sw.checked = !on;
+  var names = { orders: "নতুন অর্ডার নেওয়া", register: "নতুন নিবন্ধন",
+    autorefund: "ব্যর্থ অর্ডারে অটো রিফান্ড" };
+  toast("“" + (names[id] || id) + "” সুইচের সার্ভার ব্যবস্থা এখনো নেই — কিছু বদলায়নি।", "bad");
+}
+function saveSite(btn) {
+  var text = $("#siteNotice").value.trim();
+  var theme = $("#siteTheme").value;
+  var notice = SITE.notice && SITE.notice.notice;
+  var curText = notice && notice.on ? String(notice.text || "") : "";
+  var jobs = [];
+  if (text !== curText) {
+    jobs.push(apiCall("admin_notice_save", text
+      ? { on: true, level: "info", text: text.slice(0, 200) }
+      : { on: false, level: "info", text: "" }));
+  }
+  if (theme !== SITE.theme) jobs.push(apiCall("admin_theme_save", { mode: theme }));
+  if (!jobs.length) { toast("কিছু বদলায়নি — সংরক্ষণের দরকার নেই"); return; }
+  setBtnBusy(btn, true);
+  Promise.allSettled(jobs).then(function (res) {
+    setBtnBusy(btn, false);
+    var bad = res.filter(function (r) {
+      return r.status !== "fulfilled" || !isOk(r.value);
+    });
+    if (bad.length) {
+      var first = bad[0].status === "fulfilled" ? bad[0].value : null;
+      toast(first ? errBn(first, "কিছু সংরক্ষণ হয়নি") : "নেটওয়ার্ক সমস্যা — কিছু সংরক্ষণ হয়নি", "bad");
+    } else toast("✅ সাইটের তথ্য সংরক্ষণ হয়েছে");
+    loadSite();
+  });
+}
+
 function loadSite() {
   renderSite();
   spinRefresh(true);
@@ -2831,6 +4175,9 @@ function loadSite() {
     apiCall("admin_notice_get", {}).then(function (j) {
       if (handleAuthError(j)) return;
       if (isOk(j)) SITE.notice = j;
+    }),
+    apiCall("svc_psync_info", {}).then(function (j) {
+      if (isOk(j)) SITE.psync = j.cfg || null;
     })
   ];
   Promise.allSettled(jobs).then(function () {
@@ -3028,13 +4375,122 @@ function bindCustomize() {
       renderCustomize();
     });
   });
-  $("#czSave").addEventListener("click", function () {
+  $("#czSave").addEventListener("click", function () { saveCustomize(this); });
+}
+
+function saveCustomize(btn) {
+  saveCz();
+  applyLook();
+  var jobs = [], labels = [];
+  var snap = CZ_SRV || {};
+  var kinds = ["new", "done", "fund", "refund", "ticket", "alert", "other"]
+    .filter(function (k) { return k === "other" ? (snap.kinds || []).indexOf("other") >= 0 : CZ.waKinds[k]; });
+  if (snap.kinds && kinds.slice().sort().join(",") !== snap.kinds.slice().sort().join(",")) {
+    jobs.push(apiCall("admin_notif_cfg", { kinds: kinds }));
+    labels.push("WhatsApp ধরন");
+  }
+  if (snap.theme && CZ.site.theme !== snap.theme) {
+    jobs.push(apiCall("admin_theme_save", { mode: CZ.site.theme }));
+    labels.push("সাইট থিম");
+  }
+  var maint = !!CZ.site.maintenance;
+  var noticeOn = maint || !!CZ.site.noticeOn;
+  var noticeText = maint ? MAINT_TEXT : String(CZ.site.noticeText || "").trim();
+  var snapText = snap.maintenance ? MAINT_TEXT : String(snap.noticeText || "");
+  var snapOn = !!(snap.maintenance || snap.noticeOn);
+  if (snap.noticeOn != null && (noticeOn !== snapOn || (noticeOn && noticeText !== snapText))) {
+    jobs.push(apiCall("admin_notice_save", noticeOn
+      ? { on: true, level: maint ? "bad" : "info", text: noticeText.slice(0, 200) }
+      : { on: false, level: "info", text: "" }));
+    labels.push(maint ? "রক্ষণাবেক্ষণ মোড" : "নোটিশ");
+  }
+  var stuck = parseFloat(CZ.orderWork.stuckHours);
+  var lastStuck = lsGet("pba_stuck_sent");
+  if (isFinite(stuck) && stuck > 0 && String(stuck) !== lastStuck) {
+    jobs.push(apiCall("admin_stuck", { set_threshold: stuck }).then(function (j) {
+      if (isOk(j)) lsSet("pba_stuck_sent", String(stuck));
+      return j;
+    }));
+    labels.push("আটকে ধরার সময়");
+  }
+  var priceCode = String(CZ.price.code || "").replace(/^#/, "").trim();
+  var priceAmt = parseFloat(CZ.price.amount);
+  var finish = function () {
+    if (!jobs.length) {
+      toast("সেটিংস এই ফোনে সংরক্ষণ হয়েছে ✓ (সার্ভারে বদলানোর কিছু ছিল না)");
+      return;
+    }
+    setBtnBusy(btn, true);
+    Promise.allSettled(jobs).then(function (res) {
+      setBtnBusy(btn, false);
+      var bad = res.filter(function (r) { return r.status !== "fulfilled" || !isOk(r.value); });
+      if (bad.length) {
+        var first = bad[0].status === "fulfilled" ? bad[0].value : null;
+        toast(first ? errBn(first, "কিছু সার্ভারে সংরক্ষণ হয়নি") : "নেটওয়ার্ক সমস্যা — কিছু সংরক্ষণ হয়নি", "bad");
+      } else {
+        toast("✅ সংরক্ষণ হয়েছে: " + labels.join(", ") + " (বাকিগুলো এই ফোনে)");
+        CZ_SRV = null;
+      }
+    });
+  };
+  if (priceCode && isFinite(priceAmt) && priceAmt > 0 &&
+      lsGet("pba_cz_price_sent") !== priceCode + "|" + priceAmt) {
+    confirmSheet({
+      title: "সার্ভিসের দাম বদলাবেন?",
+      body: "#" + priceCode + " — নতুন দাম " + taka(priceAmt) + " / 1,000",
+      warn: "কাস্টমার এখন থেকে এই দামেই অর্ডার করবে।",
+      okLabel: "হ্যাঁ, দাম বসান"
+    }).then(function (yes) {
+      if (yes) {
+        jobs.push(apiCall("admin_service_meta",
+          { sub: "set_price", code: priceCode, price: priceAmt }).then(function (j) {
+            if (isOk(j)) lsSet("pba_cz_price_sent", priceCode + "|" + priceAmt);
+            return j;
+          }));
+        labels.push("সার্ভিসের দাম");
+      }
+      finish();
+    });
+  } else finish();
+}
+
+var CZ_SRV = null;
+function loadCustomize() {
+  renderCustomize();
+  if (CZ_SRV) return;
+  var snap = { kinds: null, theme: null, noticeText: null, noticeOn: null, maintenance: null };
+  var jobs = [
+    apiCall("admin_notif_list", { limit: 1 }).then(function (j) {
+      if (isOk(j) && j.kinds) {
+        snap.kinds = j.kinds.slice();
+        ["new", "done", "fund", "refund", "ticket", "alert"].forEach(function (k) {
+          CZ.waKinds[k] = snap.kinds.indexOf(k) >= 0 ? 1 : 0;
+        });
+      }
+    }),
+    apiCall("admin_theme_get", {}).then(function (j) {
+      if (isOk(j)) { snap.theme = j.mode || "premium"; CZ.site.theme = snap.theme; }
+    }),
+    apiCall("admin_notice_get", {}).then(function (j) {
+      if (handleAuthError(j)) return;
+      if (isOk(j) && j.notice) {
+        var n = j.notice;
+        snap.maintenance = !!(n.on && n.level === "bad" && /রক্ষণাবেক্ষণ/.test(n.text || ""));
+        snap.noticeOn = snap.maintenance ? false : !!n.on;
+        snap.noticeText = snap.maintenance ? "" : String(n.text || "");
+        CZ.site.maintenance = snap.maintenance ? 1 : 0;
+        CZ.site.noticeOn = snap.noticeOn ? 1 : 0;
+        CZ.site.noticeText = snap.noticeText;
+      }
+    })
+  ];
+  Promise.allSettled(jobs).then(function () {
+    CZ_SRV = snap;
     saveCz();
-    applyLook();
-    toast("সব সেটিংস সংরক্ষণ হয়েছে ✓");
+    renderCustomize();
   });
 }
-PAGE_LOADERS.customize = renderCustomize;
+PAGE_LOADERS.customize = loadCustomize;
 
 /* ================= MORE: NOTIFICATIONS ================= */
 var NOTIF = { data: null, filter: "all", q: "" };
@@ -3068,7 +4524,7 @@ function renderNotif() {
     (unsent.length
       ? "WhatsApp-এ " + bnNum(unsent.length) + "টি নোটিফিকেশন যায়নি — একবারে সব পাঠান"
       : '<span class="ok">সব নোটিফিকেশন WhatsApp-এ গেছে ✓</span>') +
-    '</div><button type="button" class="btn btn-primary btn-sm" data-next' +
+    '</div><button type="button" class="btn btn-primary btn-sm" id="waSendAll"' +
     (unsent.length && waOn ? "" : " disabled") + ">WhatsApp-এ সব পাঠান</button></section>";
   if (NOTIF.data && !waOn) {
     h += '<div class="stale-note">WhatsApp চালু নেই — সার্ভার সেটিংসে WA_MODE ও WA_GROUP_ID দিন।</div>';
@@ -3108,6 +4564,7 @@ function renderNotif() {
         (n.wa ? '<span class="pill green">WhatsApp-এ গেছে ✓</span>'
           : waOn ? '<span class="pill red">WhatsApp-এ যায়নি</span>'
           : '<span class="pill grey">WhatsApp বন্ধ</span>') +
+        (!n.wa && waOn ? '<button type="button" class="mini-btn solid" data-wa-one="' + esc(n.id) + '">WhatsApp-এ পাঠান</button>' : "") +
         (!isRead ? '<button type="button" class="mini-btn ghost" data-notif-read="' + esc(n.id) + '">পঠিত করুন</button>' : "") +
         '</div></div><div class="row-side"><span class="pill ' + (kind.color || "blue") + '">' + kind.label + "</span></div></div>";
     }).join("") + "</div>";
@@ -3131,6 +4588,11 @@ function renderNotif() {
       }).catch(function () { toast("সেভ হয়নি — নেটওয়ার্ক সমস্যা"); renderNotif(); });
     });
   });
+  var sendAll = $("#waSendAll");
+  if (sendAll) sendAll.addEventListener("click", function () { waSendAll(this); });
+  document.querySelectorAll("[data-wa-one]").forEach(function (b) {
+    b.addEventListener("click", function () { waSendIds([num(b.dataset.waOne)], b, false); });
+  });
   document.querySelectorAll("[data-notif-read]").forEach(function (b) {
     b.addEventListener("click", function () {
       var set = notifReadSet();
@@ -3149,6 +4611,49 @@ function renderNotif() {
     if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (e) {} }
   });
 }
+
+function waSendIds(ids, btn, isAll) {
+  var batches = [];
+  for (var i = 0; i < ids.length; i += 40) batches.push(ids.slice(i, i + 40));
+  setBtnBusy(btn, true);
+  var sent = 0, failed = 0;
+  var chain = Promise.resolve();
+  batches.forEach(function (batch) {
+    chain = chain.then(function () {
+      return apiCall("admin_notif_wa", { ids: batch }).then(function (j) {
+        if (handleAuthError(j)) throw new Error("auth");
+        if (isOk(j)) sent += num(j.marked);
+        else failed += batch.length;
+      }).catch(function (e) {
+        if (e && e.message === "auth") throw e;
+        failed += batch.length;
+      });
+    });
+  });
+  chain.then(function () {
+    setBtnBusy(btn, false);
+    if (failed && !sent) toast("WhatsApp-এ পাঠানো যায়নি — আবার চেষ্টা করুন", "bad");
+    else if (failed) toast("⚠ " + bnNum(sent) + "টি গেছে, " + bnNum(failed) + "টি যায়নি", "bad");
+    else toast("✅ WhatsApp-এ " + bnNum(sent) + "টি বার্তা গেছে");
+    cacheDel("notif");
+    loadNotif();
+    refreshBadges();
+  }).catch(function () { setBtnBusy(btn, false); });
+}
+function waSendAll(btn) {
+  var unsent = ((NOTIF.data && NOTIF.data.items) || []).filter(function (n) { return !n.wa; });
+  if (!unsent.length) { toast("পাঠানোর মতো বার্তা নেই"); return; }
+  var ids = unsent.map(function (n) { return n.id; }).sort(function (a, b) { return a - b; });
+  confirmSheet({
+    title: "WhatsApp-এ সব পাঠাবেন?",
+    body: bnNum(ids.length) + "টি বার্তা WhatsApp গ্রুপে যাবে (পুরনো থেকে নতুন)।",
+    warn: "একবার গেলে ফিরিয়ে নেওয়া যাবে না।",
+    okLabel: "হ্যাঁ, সব পাঠান"
+  }).then(function (yes) {
+    if (yes) waSendIds(ids, btn, true);
+  });
+}
+
 function loadNotif() {
   if (NOTIF.data == null) {
     var cached = cacheGet("notif");
@@ -3377,8 +4882,9 @@ document.addEventListener("click", function (ev) {
     go("orders");
     return;
   }
-  if (ev.target.closest("[data-next]")) { closeSheet(); nextStep(); return; }
-  if (ev.target.closest("[data-close-sheet]")) { closeSheet(); return; }
+  if (ev.target.closest("[data-confirm-ok]")) { settleConfirm(true); return; }
+  if (ev.target.closest("[data-confirm-no]")) { settleConfirm(false); return; }
+  if (ev.target.closest("[data-close-sheet]")) { settleConfirm(false); closeSheet(); return; }
   if (ev.target.closest("[data-retry]")) {
     var loader = PAGE_LOADERS[currentRoute];
     if (loader) loader(true);
@@ -3392,10 +4898,10 @@ document.addEventListener("click", function (ev) {
   }
 });
 $("#sheetBackdrop").addEventListener("click", function (ev) {
-  if (ev.target === this) closeSheet();
+  if (ev.target === this) { settleConfirm(false); closeSheet(); }
 });
 document.addEventListener("keydown", function (ev) {
-  if (ev.key === "Escape") closeSheet();
+  if (ev.key === "Escape") { settleConfirm(false); closeSheet(); }
 });
 window.addEventListener("hashchange", function () {
   if (!getToken()) return;
