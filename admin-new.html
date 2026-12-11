@@ -4934,5 +4934,15 @@ function init() {
 init();
 
 </script>
+<script>
+/* Android অ্যাপে (Capacitor) নেটিভ ব্রিজ: পুশ, বায়োমেট্রিক লক, সিকিউর টোকেন */
+window.PBAuth = { get: function () { try { return localStorage.getItem("pb_admin_token") || ""; } catch (e) { return ""; } } };
+window.PBApi = { call: function (action, params) { return apiCall(action, params || {}); } };
+if (location.hostname === "localhost" || window.Capacitor) {
+  var nb = document.createElement("script");
+  nb.src = "js/native.bundle.js";
+  document.body.appendChild(nb);
+}
+</script>
 </body>
 </html>
