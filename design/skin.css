@@ -298,7 +298,7 @@
 .rf-railcard .rf-row__sub { overflow-wrap: break-word; }
 
 /* ---------- Sidebar: demo alignment (2026-12-10) ---------- */
-/* Sidebar: bdsmmpanel style per md file (2026-12-10) — logo "B" square +
+/* Sidebar: reference style per md file (2026-12-10) — logo "B" square +
    Boostplus/SMM Panel; light-blue icon tiles; active item light-blue
    #E0F2FE / #0284C7; 12 flat items, no headings/dividers; profile card at
    the top (avatar, name, balance, NEW / 2% / JUNIOR); no standalone New
@@ -423,7 +423,7 @@
 #abOrderFields .ab-submit-btn { min-height: 58px; }
 
 /* --- New Order: remove the right rail only. The Order Summary stays: the md
-   file (bdsmmpanel) HAS a separate "Order Summary" card below the form, so it
+   file (reference) HAS a separate "Order Summary" card below the form, so it
    is NOT hidden. (Earlier it was hidden by mistake, following the demo.) --- */
 #rfRail { display: none !important; }
 
