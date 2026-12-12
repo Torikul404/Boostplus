@@ -868,6 +868,7 @@
       amount: total
     };
     if (selectedPackage.provider) orderBody.provider = String(selectedPackage.provider);
+    if (selectedPackage.pv != null) orderBody.pv = Number(selectedPackage.pv);
     try {
       const d = await walletPost(orderBody);
       if (!d || !d.ok) {
@@ -1067,6 +1068,7 @@
       amount: total
     };
     if (pkg.provider) orderBody2.provider = String(pkg.provider);
+    if (pkg.pv != null) orderBody2.pv = Number(pkg.pv);
     try {
       const d = await walletPost(orderBody2);
       if (!d || !d.ok) {
