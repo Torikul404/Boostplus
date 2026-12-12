@@ -844,6 +844,7 @@ var GROUPS = [
     { id: "services", label: "সার্ভিস", icon: "grid", desc: "হাইড, স্পিড, ডিসকাউন্ট, দাম, লিমিট", color: "purple" },
     { id: "providers", label: "প্রোভাইডার", icon: "server", desc: "ব্যালান্স, টপ-আপ, ব্যাকআপ প্রোভাইডার", color: "grey" },
     { id: "speed", label: "স্পিড টেস্ট", icon: "bolt", desc: "প্রোভাইডারের গতি যাচাই", color: "yellow" },
+    { id: "drop", label: "ড্রপ রিপোর্ট", icon: "chart", desc: "প্রতি সার্ভিসে কতটা ড্রপ, অটো রিফিল", color: "red" },
     { id: "site", label: "সাইট সেটিংস", icon: "globe", desc: "থিম, নোটিশ ব্যানার, মেইনটেন্যান্স", color: "green" },
     { id: "customize", label: "কাস্টমাইজ", icon: "palette", desc: "সব কাস্টমাইজ সেটিংস এক জায়গায়", color: "purple" },
     { id: "notif", label: "নোটিফিকেশন", icon: "bell", desc: "সব বার্তা, WhatsApp গ্রুপে পাঠান", color: "red" },
@@ -4036,6 +4037,53 @@ function loadSpeed() {
   });
 }
 PAGE_LOADERS.speed = renderSpeed;
+
+/* ================= MORE: DROP REPORT ================= */
+var DROP = { data: null };
+function renderDrop() {
+  if (currentRoute !== "drop") return;
+  var h = pageHead("ড্রপ রিপোর্ট", "", "more");
+  h += '<section class="panel"><div class="panel-head"><h3>প্রতি সার্ভিসের ড্রপ হিসাব</h3></div>' +
+    '<p class="panel-sub">প্রতিদিন অটো চেক হয়। রিফিল সার্ভিসে ৩০% এর বেশি ড্রপ হলে সঠিক অর্ডার আইডি দিয়ে অটো রিফিল টিকেট যায়।</p></section>';
+  var d = DROP.data;
+  if (d == null) {
+    h += '<div style="margin-top:10px">' + emptyHtml("লোড হচ্ছে…") + "</div>";
+  } else if (!d.services || !d.services.length) {
+    h += '<div style="margin-top:10px">' + emptyHtml("এখনো ড্রপের ডেটা জমেনি — প্রতিদিন সকাল ৯টায় অটো চেক চলবে") + "</div>";
+  } else {
+    h += '<div class="rows" style="margin-top:10px">' + d.services.map(function (sv) {
+      var bad = sv.avg > 30, mid = sv.avg > 10;
+      return '<div class="row-card">' + icBox("chart", bad ? "red" : mid ? "yellow" : "green") +
+        '<div class="row-main"><div class="row-title">সার্ভিস ' + esc(sv.code) + (sv.refillable ? ' <span class="pill green">রিফিল</span>' : "") + "</div>" +
+        '<div class="row-meta">' + esc(sv.provider || "") + " · " + bnNum(sv.orders) + "টা অর্ডার · সর্বোচ্চ ড্রপ " + bnNum(sv.max) + "%" +
+        (sv.refills ? " · অটো রিফিল টিকেট " + bnNum(sv.refills) + "টা" : "") + "</div>" +
+        '<div class="progress"><i style="width:' + Math.max(2, Math.min(100, sv.avg)) + '%"></i></div></div>' +
+        '<div class="row-side"><span class="amt num">' + sv.avg + '%</span>' +
+        '<span class="pill ' + (bad ? "red" : mid ? "yellow" : "green") + '">' + (bad ? "বেশি ড্রপ" : mid ? "মাঝারি" : "ভালো") + "</span></div></div>";
+    }).join("") + "</div>";
+    if (d.recent && d.recent.length) {
+      h += '<section class="panel" style="margin-top:10px"><div class="panel-head"><h3>সাম্প্রতিক চেক</h3></div></section>' +
+        '<div class="rows" style="margin-top:10px">' + d.recent.slice(0, 20).map(function (r) {
+          return '<div class="row-card"><div class="row-main"><div class="row-title">অর্ডার ' + esc(r.order) + " · সার্ভিস " + esc(r.code) + "</div>" +
+            '<div class="row-meta">শুরু ' + bnNum(r.start) + " + " + bnNum(r.qty) + " → এখন " + bnNum(r.cur) + " · " + bnNum(Math.round(r.days)) + " দিন পর" +
+            (r.refill_ticket ? " · রিফিল টিকেট " + esc(r.refill_ticket) : "") + "</div></div>" +
+            '<div class="row-side"><span class="amt num">' + r.pct + '%</span></div></div>';
+        }).join("") + "</div>";
+    }
+  }
+  $("#content").innerHTML = h;
+}
+function loadDrop() {
+  renderDrop();
+  spinRefresh(true);
+  apiCall("admin_drop_stats", {}).then(function (j) {
+    spinRefresh(false);
+    if (handleAuthError(j)) return;
+    DROP.data = isOk(j) ? j : {};
+    renderDrop();
+  }).catch(function () { spinRefresh(false); DROP.data = {}; renderDrop(); });
+}
+PAGE_LOADERS.drop = loadDrop;
 
 /* ================= MORE: SITE SETTINGS ================= */
 var SITE = { theme: null, notice: null, psync: null };
