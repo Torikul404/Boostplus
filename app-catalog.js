@@ -146,6 +146,7 @@ function applyCategoryConfig(list, data) {
   const order = (data && data.catorder) || {};
   const added = Array.isArray(data && data.catadd) ? data.catadd : [];
   window.PB_TOP = (data && data.top && typeof data.top === 'object') ? data.top : {};
+  window.PB_AVG = (data && data.avgtimes && typeof data.avgtimes === 'object') ? data.avgtimes : {}; /* code -> গড় মিনিট, প্রভাইডারের নাম নেই */
   const icons = {};
   window.PB_CAT_ICON = icons;
   window.PB_CAT_RANK = {};
@@ -932,7 +933,9 @@ function populateServiceDropdown() {
     ? (a, b) => pbTopRank().get(String(a.code)) - pbTopRank().get(String(b.code))   // admin-এর সাজানো ক্রম
     : (a, b) => priceSort === "high-low"
       ? packageSellPrice(b) - packageSellPrice(a)
-      : packageSellPrice(a) - packageSellPrice(b));
+      : priceSort === "low-high"
+        ? packageSellPrice(a) - packageSellPrice(b)
+        : ((window.PB_AVG[String(a.code)] || 1e9) - (window.PB_AVG[String(b.code)] || 1e9)) || packageSellPrice(a) - packageSellPrice(b)); /* ডিফল্ট: কম সময় আগে */
   if (!pool.some(p => String(p.code) === String(selectedServiceCode))) {
     selectedServiceCode = pool[0] ? String(pool[0].code) : "";
   }
