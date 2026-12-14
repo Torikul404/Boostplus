@@ -1481,7 +1481,8 @@ window.pbReloadCatalog = function () {
   if (window.PB_A11Y) PB_A11Y.syncCatalog();
   renderPackages();
   pbLoadCatalog();
-/* ইনস্ট্যান্ট অন/অফ: প্রতি ১৫ সেকেন্ডে service_meta যাচাই; বদল হলেই তালিকা নতুন করে সাজে (রিলোড ছাড়া) */
+};
+/* ইনস্ট্যান্ট অন/অফ: প্রতি ৫ সেকেন্ডে service_meta যাচাই; বদল হলেই তালিকা নতুন করে সাজে (রিলোড ছাড়া) */
 (function () {
   var sig = null, busy = false;
   function metaSig(d) {
@@ -1524,7 +1525,6 @@ window.pbReloadCatalog = function () {
   setTimeout(window.pbMetaCheckNow, 1000);
 })();
 
-};
 pbLoadCatalog();
 
 
