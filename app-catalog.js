@@ -1519,9 +1519,9 @@ window.pbReloadCatalog = function () {
       })
       .catch(function () { busy = false; });
   };
-  setInterval(window.pbMetaCheckNow, 15000);
+  setInterval(window.pbMetaCheckNow, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) window.pbMetaCheckNow(); });
-  setTimeout(window.pbMetaCheckNow, 4000);
+  setTimeout(window.pbMetaCheckNow, 1000);
 })();
 
 };
