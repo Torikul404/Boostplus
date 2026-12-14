@@ -731,6 +731,8 @@ function pbServiceFacts(p) {
   if (m) start = "⏰ " + m[1].replace(/\s+/g, "").replace("-", "–") + " " + unitH(m[2]);
   else if (/instant|immediate/.test(nm) || tags.includes("instant")) start = "⚡ Instant";
   if (start) rows.push({ k: "start", label: "Start", val: start });
+  const avgM = window.PB_AVG && window.PB_AVG[String(p.code)];
+  if (avgM > 0) rows.push({ k: "avg", label: "Average time", val: avgM < 60 ? Math.round(avgM) + " Minutes" : avgM < 1440 ? (Math.round(avgM / 6) / 10) + " Hours" : (Math.round(avgM / 144) / 10) + " Days" });
 
   // --- Speed
   // রেঞ্জ ("20k-30k", "1k–3k", "100-300") পুরোটাই ধরা হয়; শুধু উপরের সংখ্যা নয়।
