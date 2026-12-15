@@ -23,10 +23,11 @@ function toBdtPrice(rawPrice) {
 function getSellingPrice(basePrice) {
   const p = toBdtPrice(basePrice);
   let markup = 7;
-  if (p > 100) markup = 35;
-  else if (p > 70) markup = 30;
-  else if (p > 50) markup = 25;
-  else if (p > 20) markup = 15;
+  if (p > 200) markup = 30;
+  else if (p > 100) markup = 25;
+  else if (p > 70) markup = 21;
+  else if (p > 40) markup = 16;
+  else if (p > 20) markup = 12;
   return p + markup;
 }
 
