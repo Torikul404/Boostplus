@@ -4,9 +4,7 @@ async function applyServiceMeta(list) {
   try {
     const api = (typeof sheetApi === 'function' ? sheetApi() : (window.BOOSTPLUS_SHEET_API || '')).trim();
     if (!api || !list) return list;   // list খালি হলেও custom সার্ভিস মার্জ হবে (legacy সব লুকানো থাকলে)
-    let res;
-    try { res = await fetch('https://boostplus-api.mdtorikulislam438856.workers.dev/service_meta', { method: 'GET' }); if (!res.ok) throw 0; }
-    catch (e) { res = await fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=service_meta&_=' + Date.now(), { method: 'GET', cache: 'no-store' }); }
+    const res = await fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + 'action=service_meta&_=' + Date.now(), { method: 'GET', cache: 'no-store' });
     const data = await res.json();
     if (!data || !data.ok) return list;
     const hidden = new Set((data.hidden || []).map(String));
@@ -1517,7 +1515,7 @@ window.pbReloadCatalog = function () {
             catalogLoadState = 'full';
             if (typeof pbUpdateServiceCount === 'function') pbUpdateServiceCount();
             renderPackages();
-            if (typeof window.pbPickerRefresh === 'function') window.pbPickerRefresh();
+            try { populateCategoryDropdown(); populateServiceDropdown(); } catch (e) {}
           });
       })
       .catch(function () { busy = false; });
