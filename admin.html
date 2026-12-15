@@ -4964,7 +4964,7 @@ function pulseSchedule(ms) {
   PULSE.timer = setTimeout(pulsePoll, ms);
 }
 function pulsePoll() {
-  if (!getToken() || document.hidden || PULSE.busy) { pulseSchedule(15000); return; }
+  if (!getToken() || document.hidden || PULSE.busy) { pulseSchedule(5000); return; }
   PULSE.busy = true;
   apiCall("admin_pulse", { since: PULSE.since || 0 }).then(function (j) {
     PULSE.busy = false;
@@ -4993,7 +4993,7 @@ function pulsePoll() {
         if (loader) loader(true);
       }
     }
-    pulseSchedule(15000);
+    pulseSchedule(5000);
   }).catch(function () {
     PULSE.busy = false;
     PULSE.fails++;
@@ -5026,7 +5026,7 @@ function init() {
   setInterval(function () {
     if (!getToken() || document.hidden) return;
     if (currentRoute === "home") loadHome(false);
-  }, 60000);
+  }, 15000);
   /* রিয়েল-টাইম pulse শুরু */
   pulseSchedule(3000);
 }
