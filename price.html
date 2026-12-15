@@ -1,0 +1,19 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boostplus Price Control</title><style>body{font-family:sans-serif;background:#EAF4FC;margin:0;padding:12px}h2{color:#0F2A44}.card{background:#fff;border-radius:12px;padding:12px;margin:8px 0}input,button{padding:10px;border-radius:8px;border:1px solid #ccc}button{background:#0EA5E9;color:#fff;border:0}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}</style></head>
+<body><h2>💰 দাম নিয়ন্ত্রণ</h2>
+<div class="card"><input id="tok" type="password" placeholder="Admin token" style="width:65%"> <button onclick="saveTok()">সেভ</button></div>
+<div class="card"><input id="q" placeholder="সার্ভিস খুঁজুন (নাম/কোড)" style="width:95%" oninput="render()"></div>
+<div id="list">লোড হচ্ছে…</div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
+var DATA=null;
+document.getElementById('tok').value=localStorage.getItem('bp_tok')||'';
+function saveTok(){localStorage.setItem('bp_tok',document.getElementById('tok').value);alert('সেভ হয়েছে');}
+function load(){fetch(API+'?action=service_meta&_='+Date.now()).then(r=>r.json()).then(d=>{DATA=d;render();});}
+function render(){if(!DATA)return;var q=document.getElementById('q').value.toLowerCase();
+ var rows=DATA.custom.filter(c=>!q||(c.code+' '+c.name).toLowerCase().includes(q)).slice(0,100);
+ document.getElementById('list').innerHTML=rows.map(c=>'<div class="card"><div class="row"><b>'+c.code+'</b><span>'+c.pricePerK+'</span></div><div>'+c.name+'</div><div class="row"><input id="p'+c.code+'" type="number" step="0.01" placeholder="নতুন দাম $/1K" value="'+(DATA.prices[c.code]||'')+'"><button onclick="setPrice(\''+c.code+'\')">বসাও</button></div></div>').join('')||'কিছু নেই';}
+function setPrice(code){var v=document.getElementById('p'+code).value;
+ fetch(API,{method:'POST',body:JSON.stringify({action:'admin_service_meta',sub:'set_price',token:localStorage.getItem('bp_tok'),code:code,price:Number(v)})}).then(r=>r.json()).then(d=>{alert(d.ok?'দাম বসেছে ✅':'হয়নি: '+(d.error||''));load();});}
+load();setInterval(load,30000);
+</script></body></html>
