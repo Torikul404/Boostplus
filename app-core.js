@@ -22,7 +22,7 @@ window.pbTookEn = function (s) {
 
 // ========== CONFIG ==========
 // Google Apps Script Web App URL (orders, tracking, stats, proof gallery)
-window.BOOSTPLUS_SHEET_API = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
+window.BOOSTPLUS_SHEET_API = "https://boostplus-api.mdtorikulislam438856.workers.dev/api";
 
 // Support / contact links used by the sidebar, Contact Us and Tickets pages.
 // Leave `telegram` empty ("") to hide the Telegram Support card on the Tickets page.
