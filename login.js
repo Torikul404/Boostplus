@@ -4,7 +4,7 @@
    ?svc=<code> থাকলে হোমে ফিরে ওই সার্ভিসটাই সিলেক্ট থাকে। */
 (function () {
   "use strict";
-  var API = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec"; // app-core.js এর BOOSTPLUS_SHEET_API এর সাথে এক
+  var API = "https://boostplus-api.mdtorikulislam438856.workers.dev/login"; // app-core.js এর BOOSTPLUS_SHEET_API এর সাথে এক
   var LS_TOKEN = "pb_wallet_token", LS_MOBILE = "pb_wallet_mobile";
   function $(id) { return document.getElementById(id); }
 
