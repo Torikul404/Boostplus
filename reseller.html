@@ -9,20 +9,28 @@ header{background:#070D1F;color:#fff;padding:16px;position:sticky;top:0;z-index:
 header b{font-size:19px}header span{display:block;color:#A5B4FC;font-size:12px;margin-top:2px}
 main{max-width:900px;margin:auto;padding:14px 14px 90px}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0001}
-input,select{width:100%;padding:11px;border:1px solid #CBD5E1;border-radius:10px;font-size:14px;margin-bottom:8px;background:#fff}
+input,select,textarea{width:100%;padding:11px;border:1px solid #CBD5E1;border-radius:10px;font-size:14px;margin-bottom:8px;background:#fff;font-family:inherit}
 .chips{display:flex;gap:6px;overflow:auto;padding:4px 0 10px}.chip{border:0;background:#fff;padding:8px 13px;border-radius:99px;white-space:nowrap;cursor:pointer}
 .chip.on{background:#5B4FE9;color:#fff}
-.svc b{display:block;font-size:14px;line-height:1.45}.meta{color:#64748B;font-size:12px;margin-top:5px}
+.svc b{display:block;font-size:14px;line-height:1.45}.meta{color:#64748B;font-size:12px;margin-top:5px;line-height:1.6}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}.price{color:#0F766E;font-weight:700;white-space:nowrap}
 button.main{background:#5B4FE9;color:#fff;border:0;padding:11px 16px;border-radius:10px;width:100%;font-size:14px;cursor:pointer}
+button.small{background:#EEF2FF;color:#4338CA;border:0;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
 nav{position:fixed;left:10px;right:10px;bottom:10px;background:#070D1F;border-radius:16px;display:flex;justify-content:space-around;padding:9px;z-index:5}
 nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer}nav button.on{color:#fff;font-weight:700}
 .page{display:none}.page.on{display:block}.big{font-size:24px;font-weight:800}
+.msg{margin-top:10px;line-height:1.6}.err{color:#B91C1C}.ok{color:#0F766E}
 </style></head><body>
-<header><b>Boostplus Reseller</b><span>সকল সার্ভিস • লগইন ছাড়াই</span></header>
+<header><b>Boostplus Reseller</b><span>সকল সার্ভিস • এখান থেকে অর্ডার করা যাবে</span></header>
 <main>
 <section id="home" class="page on">
 <div class="card"><div class="big" id="total">…</div><div class="meta">মোট সার্ভিস</div></div>
+<div class="card" id="acctCard"><b>আমার অ্যাকাউন্ট</b><div class="meta" id="acctInfo">সার্ভিস দেখতে লগইন লাগবে না। অর্ডারের সময় ব্যালেন্স থেকে টাকা কাটবে বলে মোবাইল/ইউজারনেম ও PIN লাগবে।</div>
+<div id="loginBox" style="margin-top:10px">
+<input id="username" placeholder="মোবাইল / ইউজারনেম" autocomplete="username">
+<input id="pin" type="password" placeholder="PIN / পাসওয়ার্ড" autocomplete="current-password">
+<button class="main" onclick="login()">লগইন</button><div class="msg" id="loginMsg"></div></div>
+<div id="logoutBox" style="display:none;margin-top:10px"><button class="small" onclick="logout()">লগআউট</button></div></div>
 <div class="card"><b>দাম নিয়ম (প্রতি ১০০০)</b><div class="meta">খরচ ৳০–২০ হলে +৳৬ • ৳২০–৫০ হলে +৳১০<br>৳৫০–১০০ হলে +৳১৫ • ৳১০০-এর উপরে +৳২৫</div></div>
 <div class="card"><button class="main" onclick="go('services')">সকল সার্ভিস দেখুন</button></div>
 </section>
@@ -35,62 +43,95 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer}
 <div id="list"></div>
 <button class="main" id="more" onclick="showMore()">আরো দেখুন</button>
 </section>
-<section id="calc" class="page">
-<div class="card"><b>অর্ডার হিসাব</b><div class="meta" style="margin:6px 0 10px">সার্ভিস বেছে পরিমাণ দিন, মোট দাম দেখাবে।</div>
-<input id="cq" placeholder="সার্ভিসের কোড লিখুন">
-<input id="qty" type="number" placeholder="পরিমাণ">
-<button class="main" onclick="calc()">হিসাব করুন</button>
-<div id="cres" style="margin-top:12px"></div></div>
+<section id="order" class="page">
+<div class="card"><b>অর্ডার করুন</b>
+<div id="selInfo" class="meta" style="margin:8px 0">আগে সার্ভিস পেজ থেকে একটি সার্ভিস বেছে "অর্ডার" চাপুন।</div>
+<input id="link" placeholder="লিংক">
+<input id="qty" type="number" placeholder="পরিমাণ" oninput="updTotal()">
+<textarea id="comments" rows="3" placeholder="কাস্টম কমেন্ট (শুধু কমেন্ট সার্ভিসে, প্রতি লাইনে ১টা)"></textarea>
+<div class="big" id="ototal"></div>
+<button class="main" id="orderBtn" onclick="placeOrder()">অর্ডার পাঠান</button>
+<div class="msg" id="orderMsg"></div></div>
 </section>
-<section id="help" class="page"><div class="card"><b>সাহায্য</b><div class="meta">অর্ডার করতে সার্ভিসের কোড, লিংক ও পরিমাণ পাঠান। দাম প্রতি ১০০০ হিসেবে দেখানো।</div></div></section>
+<section id="orders" class="page"><div class="card"><b>আমার অর্ডার</b><div id="myOrders" class="meta">লগইন করলে অর্ডার দেখা যাবে।</div></div></section>
+<section id="help" class="page"><div class="card"><b>সাহায্য</b><div class="meta">দাম প্রতি ১০০০ হিসেবে। অর্ডারের টাকা আপনার Boostplus ব্যালেন্স থেকে কাটবে। ব্যালেন্স যোগ করতে মূল সাইট থেকে Add Balance করুন। সমস্যা হলে অর্ডার নম্বরসহ সাপোর্টে জানান।</div></div></section>
 </main>
 <nav>
 <button class="on" data-p="home" onclick="go('home')">হোম</button>
 <button data-p="services" onclick="go('services')">সার্ভিস</button>
-<button data-p="calc" onclick="go('calc')">হিসাব</button>
+<button data-p="order" onclick="go('order')">অর্ডার</button>
+<button data-p="orders" onclick="go('orders');loadOrders()">আমার অর্ডার</button>
 <button data-p="help" onclick="go('help')">সাহায্য</button>
 </nav>
 <script>
-let D=[],plat='',shown=100,filtered=[];
+const API='https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec';
+let D=[],plat='',shown=100,filtered=[],sel=null;
 const $=id=>document.getElementById(id);
 const platName={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',telegram:'Telegram',twitter:'X',whatsapp:'WhatsApp',other:'অন্যান্য'};
+// r = [displayCode,bareCode,pv,name,platform,category,price,min,max]
 function go(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
 document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dataset.p===p));window.scrollTo(0,0)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+function token(){return localStorage.getItem('bp_reseller_token')||''}
+async function login(){
+ $('loginMsg').textContent='লগইন হচ্ছে…';
+ try{const j=await api({action:'wallet_auth',sub:'login',username:$('username').value.trim(),pin:$('pin').value});
+  if(j.ok){localStorage.setItem('bp_reseller_token',j.token);showAcct(j);$('loginMsg').innerHTML='<span class="ok">লগইন হয়েছে ✅</span>'}
+  else $('loginMsg').innerHTML='<span class="err">'+esc(j.message||'লগইন হয়নি')+'</span>';
+ }catch(e){$('loginMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন</span>'}
+}
+function showAcct(j){$('acctInfo').innerHTML='অ্যাকাউন্ট: '+esc(j.mobile||'')+'<br>ব্যালেন্স: <b>৳'+Number(j.balance||0).toFixed(2)+'</b>';
+ $('loginBox').style.display='none';$('logoutBox').style.display='block'}
+function logout(){localStorage.removeItem('bp_reseller_token');location.reload()}
+async function refreshMe(){if(!token())return;try{const j=await api({action:'wallet_auth',sub:'me',token:token()});
+ if(j.ok)showAcct(j);else localStorage.removeItem('bp_reseller_token')}catch(e){}}
 async function load(){
- const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch(`reseller-data-${i}.json?v=20261217`).then(r=>r.json())));
- D=parts.flat();
- $('total').textContent=D.length.toLocaleString('bn-BD');
- const plats=['',...new Set(D.map(r=>r[2]))];
+ const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v=20261217b').then(r=>r.json())));
+ D=parts.flat();$('total').textContent=D.length.toLocaleString('bn-BD');
+ const plats=['',...new Set(D.map(r=>r[4]))];
  $('plats').innerHTML=plats.map(p=>`<button class="chip${p===''?' on':''}" data-p="${p}">${p?platName[p]||p:'সব'}</button>`).join('');
  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{plat=b.dataset.p;
   document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));fillCats();apply()});
- fillCats();apply();
+ fillCats();apply();refreshMe();
 }
-function fillCats(){
- const cats=[...new Set(D.filter(r=>!plat||r[2]===plat).map(r=>r[3]))].sort();
- $('cat').innerHTML='<option value="">সব ক্যাটেগরি</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');
-}
-function apply(){
- const q=$('q').value.trim().toLowerCase(),cat=$('cat').value;
- filtered=D.filter(r=>(!plat||r[2]===plat)&&(!cat||r[3]===cat)&&(!q||r[0].toLowerCase().includes(q)||r[1].toLowerCase().includes(q)));
- if($('sort').value==='price')filtered.sort((a,b)=>a[4]-b[4]);else filtered.sort((a,b)=>a[1].localeCompare(b[1]));
- shown=100;render();
-}
-function render(){
- $('count').textContent=filtered.length.toLocaleString('bn-BD')+' সার্ভিস';
- $('list').innerHTML=filtered.slice(0,shown).map(r=>`<div class="card svc"><div class="row"><b>${esc(r[1])}</b><span class="price">৳${r[4].toFixed(2)}/১K</span></div>
- <div class="meta">কোড: ${esc(r[0])} • ${esc(platName[r[2]]||r[2])} • ${esc(r[3])}<br>সর্বনিম্ন ${r[5].toLocaleString('bn-BD')} • সর্বোচ্চ ${r[6].toLocaleString('bn-BD')}</div></div>`).join('');
- $('more').style.display=shown<filtered.length?'block':'none';
-}
+function fillCats(){const cats=[...new Set(D.filter(r=>!plat||r[4]===plat).map(r=>r[5]))].sort();
+ $('cat').innerHTML='<option value="">সব ক্যাটেগরি</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('')}
+function apply(){const q=$('q').value.trim().toLowerCase(),cat=$('cat').value;
+ filtered=D.filter(r=>(!plat||r[4]===plat)&&(!cat||r[5]===cat)&&(!q||r[0].toLowerCase().includes(q)||r[3].toLowerCase().includes(q)));
+ if($('sort').value==='price')filtered.sort((a,b)=>a[6]-b[6]);else filtered.sort((a,b)=>a[3].localeCompare(b[3]));
+ shown=100;render()}
+function render(){$('count').textContent=filtered.length.toLocaleString('bn-BD')+' সার্ভিস';
+ $('list').innerHTML=filtered.slice(0,shown).map(r=>{const i=D.indexOf(r);return `<div class="card svc"><div class="row"><b>${esc(r[3])}</b><span class="price">৳${r[6].toFixed(2)}/১K</span></div>
+ <div class="meta">কোড: ${esc(r[0])} • ${esc(platName[r[4]]||r[4])} • ${esc(r[5])}<br>সর্বনিম্ন ${r[7].toLocaleString('bn-BD')} • সর্বোচ্চ ${r[8].toLocaleString('bn-BD')}</div>
+ <div style="margin-top:8px"><button class="small" onclick="pick(${i})">অর্ডার করুন</button></div></div>`}).join('');
+ $('more').style.display=shown<filtered.length?'block':'none'}
 function showMore(){shown+=100;render()}
-function calc(){
- const code=$('cq').value.trim(),qty=+($('qty').value||0);
- const r=D.find(x=>x[0]===code);
- if(!r){$('cres').textContent='এই কোডের সার্ভিস পাওয়া যায়নি।';return}
- if(!qty||qty<r[5]||(r[6]&&qty>r[6])){$('cres').textContent=`পরিমাণ ${r[5]}–${r[6]}-এর মধ্যে দিন।`;return}
- $('cres').innerHTML=`<b>${esc(r[1])}</b><div class="meta">কোড ${esc(r[0])} • প্রতি ১K ৳${r[4].toFixed(2)}</div><div class="big">মোট ৳${(r[4]*qty/1000).toFixed(2)}</div>`;
+function pick(i){sel=D[i];$('selInfo').innerHTML='<b>'+esc(sel[3])+'</b><br>কোড '+esc(sel[0])+' • প্রতি ১K ৳'+sel[6].toFixed(2)+' • পরিমাণ '+sel[7]+'–'+sel[8];
+ $('qty').value=sel[7];updTotal();go('order')}
+function updTotal(){if(!sel)return;const q=+($('qty').value||0);
+ $('ototal').textContent=q>0?'মোট ৳'+(sel[6]*q/1000).toFixed(2):''}
+async function placeOrder(){
+ if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
+ if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে হোম পেজ থেকে লগইন করুন</span>';go('home');return}
+ const qty=+($('qty').value||0),link=$('link').value.trim();
+ if(!link||!qty){$('orderMsg').innerHTML='<span class="err">লিংক ও পরিমাণ দিন</span>';return}
+ if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ '+sel[7]+'–'+sel[8]+'-এর মধ্যে দিন</span>';return}
+ $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
+ try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],pv:sel[2],
+   service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:$('comments').value.trim()});
+  if(j.ok){$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
+  else $('orderMsg').innerHTML='<span class="err">'+esc(j.message||'অর্ডার হয়নি')+'</span>';
+ }catch(e){$('orderMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন</span>'}
+ $('orderBtn').disabled=false;
 }
+async function loadOrders(){if(!token()){$('myOrders').textContent='লগইন করলে অর্ডার দেখা যাবে।';return}
+ $('myOrders').textContent='লোড হচ্ছে…';
+ try{const j=await api({action:'wallet_auth',sub:'orders',token:token(),limit:50});
+  if(!j.ok){$('myOrders').textContent='অর্ডার আনা যায়নি।';return}
+  const os=j.orders||[];
+  $('myOrders').innerHTML=os.length?os.map(o=>'<div style="padding:8px 0;border-bottom:1px solid #EEF2F7"><b>#'+esc(o.order_id||o.id||'')+'</b> '+esc(o.service_name||o.service_code||'')+'<br>'+esc(o.status||'')+' • ৳'+Number(o.amount||0).toFixed(2)+'</div>').join(''):'কোনো অর্ডার নেই।';
+ }catch(e){$('myOrders').textContent='সংযোগ হয়নি।'}}
 $('q').oninput=apply;$('cat').onchange=apply;$('sort').onchange=apply;
 load().catch(()=>{$('total').textContent='ডেটা লোড হয়নি, আবার চেষ্টা করুন।'});
 </script></body></html>
