@@ -131,7 +131,7 @@ const API='https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhN
 let D=[],plat='',qual='',shown=100,filtered=[],sel=null,TIMES={};
 const $=id=>document.getElementById(id);
 const platName={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',telegram:'Telegram',twitter:'X',whatsapp:'WhatsApp',other:'অন্যান্য'};
-// r = [displayCode,bareCode,pv,name,platform,category,price,min,max]
+// r = [displayCode,bareCode,opaqueToken,name,platform,category,price,min,max,avgMin]
 function go(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
 document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dataset.p===p));window.scrollTo(0,0)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -143,7 +143,7 @@ window.addEventListener('online',()=>{updOnline();load().catch(()=>{})});
 window.addEventListener('offline',updOnline);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/reseller-sw.js',{scope:'/reseller',updateViaCache:'none'}).catch(()=>{})}
 function togglePin(btn){const p=$('pin');const show=p.type==='password';p.type=show?'text':'password';btn.textContent=show?'লুকান':'দেখুন'}
-function timeOf(r){const m=r[9]>0?r[9]:TIMES[r[2]+':'+r[1]];return m>0?m:0}
+function timeOf(r){const m=r[9]>0?r[9]:0;return m>0?m:0}
 function fmtTime(m){if(m<60)return m.toLocaleString('bn-BD')+' মিনিট';
  if(m<1440){const h=Math.floor(m/60),mm=m%60;return h.toLocaleString('bn-BD')+' ঘণ্টা'+(mm?' '+mm.toLocaleString('bn-BD')+' মিনিট':'')}
  const d=Math.floor(m/1440),h=Math.floor((m%1440)/60);return d.toLocaleString('bn-BD')+' দিন'+(h?' '+h.toLocaleString('bn-BD')+' ঘণ্টা':'')}
@@ -171,14 +171,10 @@ async function refreshMe(){if(!token())return;try{const j=await api({action:'wal
  if(j.ok)showAcct(j);else localStorage.removeItem('bp_reseller_token')}catch(e){}}
 async function load(){
  const v=new Date().toISOString().slice(0,10).replace(/-/g,'');
- try{TIMES=JSON.parse(localStorage.getItem('bp_reseller_times')||'{}')}catch(e){TIMES={}}
- const [parts,timesList]=await Promise.all([
-  Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+v).then(r=>r.json()))),
-  isOnline()?Promise.all([0,1,2,3,4,5,6,7,8,9,10,11].map(pv=>api({action:'reseller_times',pv:pv}).catch(()=>null))):Promise.resolve([])
- ]);
+ try{localStorage.removeItem('bp_reseller_times')}catch(e){}
+ const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+v).then(r=>r.json())));
  D=parts.flat();
- timesList.forEach(t=>{if(t&&t.ok&&t.times)Object.assign(TIMES,t.times)});
- if(isOnline()){try{localStorage.setItem('bp_reseller_times',JSON.stringify(TIMES));
+ if(isOnline()){try{
   localStorage.setItem('bp_reseller_cached_at',new Date().toISOString())}catch(e){}}
  const plats=['',...new Set(D.map(r=>r[4]))];
  $('plats').innerHTML=plats.map(p=>`<button class="chip${p===''?' on':''}" data-p="${p}">${p?platName[p]||p:'সব'}</button>`).join('');
@@ -221,7 +217,7 @@ async function placeOrder(){
  if(!link||!qty){$('orderMsg').innerHTML='<span class="err">লিংক ও পরিমাণ দিন</span>';return}
  if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ '+sel[7]+'–'+sel[8]+'-এর মধ্যে দিন</span>';return}
  $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
- try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],pv:sel[2],
+ try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],rtoken:sel[2],
    service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:$('comments').value.trim()});
   if(j.ok){$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
   else $('orderMsg').innerHTML='<span class="err">'+esc(j.message||'অর্ডার হয়নি')+'</span>';
