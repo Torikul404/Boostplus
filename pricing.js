@@ -19,15 +19,16 @@ function toBdtPrice(rawPrice) {
 }
 
 // Selling price markup (per 1K)
-// 0-20 → +7 | 20-50 → +15 | 50-70 → +25 | 70-100 → +30 | 100+ → +35  (খরচ ৳/1K, 1$ = 131৳)
+// 0-5 → +3 | 5-20 → +7 | 20-40 → +12 | 40-70 → +16 | 70-100 → +21 | 100-200 → +25 | 200+ → +30  (খরচ ৳/1K, 1$ = 131৳)
 function getSellingPrice(basePrice) {
   const p = toBdtPrice(basePrice);
-  let markup = 7;
+  let markup = 3;
   if (p > 200) markup = 30;
   else if (p > 100) markup = 25;
   else if (p > 70) markup = 21;
   else if (p > 40) markup = 16;
   else if (p > 20) markup = 12;
+  else if (p > 5) markup = 7;
   return p + markup;
 }
 
