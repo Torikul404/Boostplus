@@ -44,9 +44,22 @@
   /** Friendly message for a failed request (timeout vs. network). */
   function netErrMsg(e) {
     return (e && e.isTimeout)
-      ? "The server is not responding (30 seconds passed). Please try again in a moment."
-      : "Network problem. Check your internet and try again.";
+      ? "সার্ভার উত্তর দিচ্ছে না (৩০ সেকেন্ড পার হয়েছে)। একটু পরে আবার চেষ্টা করুন।"
+      : "নেটওয়ার্ক সমস্যা। ইন্টারনেট দেখে আবার চেষ্টা করুন।";
   }
+
+  // একই অর্ডার রিট্রাই হলে একই client_ref যাবে — সার্ভার ডুপ্লিকেট ডেবিট আটকায়।
+  function pbClientRef(key) {
+    var storeKey = "pb_order_ref";
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(storeKey) || "null");
+      if (saved && saved.key === key && saved.ref) return saved.ref;
+    } catch (e) {}
+    var ref = "wo_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 12);
+    try { sessionStorage.setItem(storeKey, JSON.stringify({ key: key, ref: ref })); } catch (e) {}
+    return ref;
+  }
+  function pbClearClientRef() { try { sessionStorage.removeItem("pb_order_ref"); } catch (e) {} }
 
   // ---------- Toast / banner (success = green, error = red, info = yellow) ----------
   function toast(type, text, ms) {
@@ -865,7 +878,8 @@
       link: link,
       quantity: qty,
       comments: (typeof orderComments !== "undefined" ? orderComments : "") || "",
-      amount: total
+      amount: total,
+      client_ref: pbClientRef(selectedPackage.code + "|" + link + "|" + qty)
     };
     if (selectedPackage.provider) orderBody.provider = String(selectedPackage.provider);
     if (selectedPackage.pv != null) orderBody.pv = Number(selectedPackage.pv);
@@ -1025,7 +1039,7 @@
     const price = (typeof packageSellPrice === "function") ? packageSellPrice(pkg) : 0;
     const total = Number(((price * Number(qty)) / 1000).toFixed(2));
     if (!total || total <= 0) {
-      abShowResult(false, "<b>Order not placed</b><br>The price could not be verified. Refresh the page and try again.");
+      abShowResult(false, "<b>অর্ডার হয়নি</b><br>দাম যাচাই করা যায়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।");
       return true;
     }
     let bal = Number(window._walletBalance);
@@ -1033,17 +1047,17 @@
       try {
         const me = await walletPost({ action: "wallet_auth", sub: "me", token: token });
         if (me && !me.ok && me.error === "busy") {
-          abShowResult(false, "<b>Order not placed</b><br>Server busy, try again in a moment.");
+          abShowResult(false, "<b>অর্ডার হয়নি</b><br>সার্ভার ব্যস্ত, একটু পরে আবার চেষ্টা করুন।");
           return true;
         }
         if (!me || !me.ok) {
-          abShowResult(false, "<b>Session expired</b><br>Please <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">log in</a> again.");
+          abShowResult(false, "<b>লগইনের মেয়াদ শেষ</b><br>আবার <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">লগইন</a> করুন।");
           return true;
         }
         bal = Number(me.balance) || 0;
         window._walletBalance = bal;
       } catch (e) {
-        abShowResult(false, "<b>Order not placed</b><br>" + abEsc(netErrMsg(e)));
+        abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc(netErrMsg(e)));
         return true;
       }
     }
@@ -1065,7 +1079,8 @@
       link: link,
       quantity: Number(qty),
       comments: comments || "",
-      amount: total
+      amount: total,
+      client_ref: pbClientRef(pkg.code + "|" + link + "|" + qty + "|" + (comments || ""))
     };
     if (pkg.provider) orderBody2.provider = String(pkg.provider);
     if (pkg.pv != null) orderBody2.pv = Number(pkg.pv);
@@ -1073,7 +1088,7 @@
       const d = await walletPost(orderBody2);
       if (!d || !d.ok) {
         if (d && d.error === "auth") {
-          abShowResult(false, "<b>Session expired</b><br>Please <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">log in</a> again.");
+          abShowResult(false, "<b>লগইনের মেয়াদ শেষ</b><br>আবার <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">লগইন</a> করুন।");
           return true;
         }
         if (d && d.balance != null) window._walletBalance = Number(d.balance);
@@ -1081,9 +1096,10 @@
           lowBalSet(total, Number(d.balance) || 0);
           return true;
         }
-        abShowResult(false, "<b>Order not placed</b><br>" + abEsc((d && (d.message || d.error)) || "Order failed. Please try again."));
+        abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc((d && (d.message || d.error)) || "অর্ডার ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"));
         return true;
       }
+      pbClearClientRef();
       if (d.balance != null) window._walletBalance = Number(d.balance);
       try { localStorage.setItem("lastOrderId", d.order_id); } catch (e) {}
       // সাথে সাথে হিস্ট্রিতে দেখাই (Pending) — সার্ভারের তালিকা এলে মিলে যাবে
@@ -1120,8 +1136,26 @@
       }
       return true;
     } catch (e) {
-      abShowResult(false, "<b>Order not placed</b><br>" + abEsc(netErrMsg(e)) + "<br><small>To confirm whether money was deducted, check your Wallet balance or Track Order.</small>");
-      return true;
+      // নেটওয়ার্ক/টাইমআউটে একবার নিজে রিট্রাই — একই client_ref, তাই ডাবল ডেবিট হবে না।
+      try {
+        await new Promise(function (r) { setTimeout(r, 2000); });
+        const d2 = await walletPost(orderBody2);
+        if (d2 && d2.ok) {
+          pbClearClientRef();
+          if (d2.balance != null) window._walletBalance = Number(d2.balance);
+          try { localStorage.setItem("lastOrderId", d2.order_id); } catch (e2) {}
+          abShowResult(true, '<div style="font-size:22px;font-weight:700;margin-bottom:6px;">অর্ডার পেয়েছি</div>' +
+            "ID: " + abEsc(d2.order_id) + "<br>সার্ভিস: " + abEsc(pkg.name) + "<br>পরিমাণ: " + abEsc(qty) +
+            "<br>চার্জ: ৳" + Number(d2.amount != null ? d2.amount : total).toFixed(2) +
+            "<br>ব্যালেন্স: ৳" + (Number(d2.balance) || 0).toFixed(2));
+          return true;
+        }
+        abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc((d2 && (d2.message || d2.error)) || netErrMsg(e)));
+        return true;
+      } catch (e3) {
+        abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc(netErrMsg(e3)) + "<br><small>টাকা কেটেছে কিনা নিশ্চিত হতে ওয়ালেট ব্যালেন্স বা My Order দেখুন। আবার অর্ডার করলে একই অর্ডার দুবার হবে না।</small>");
+        return true;
+      }
     } finally {
       ordering = false;
     }
