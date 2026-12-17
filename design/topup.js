@@ -31,6 +31,7 @@
     if (!token()) return Promise.resolve();
     return post({ action: "wallet_auth", sub: "me", token: token() }).then(function (d) {
       if (d && d.ok && d.balance != null) { S.bal = Number(d.balance) || 0; save(); var b = document.querySelector(".bal b"); if (b) b.textContent = fmt(S.bal); var s2 = document.getElementById("s2"); if (s2) s2.textContent = fmt(S.bal + S.amt); }
+      else if (d && d.error === "auth") { sessionExpired(); }
     }).catch(function () {});
   }
   /* ===== R14: reference-style templates (logic below is unchanged) ===== */
@@ -62,7 +63,13 @@
   }
   function page(href, i, body) { return bar(href) + '<div class="rt-main">' + steps(i) + body + "</div>"; }
   function loginCard() {
-    return bar("index.html") + '<div class="rt-main"><section class="rf-card rf-card--form rt-login"><span class="rf-iconsq rf-iconsq--lg">' + ic("lock", 20) + '</span><h1>Log in first</h1><p class="mu">You need to be logged in to add funds.</p><a class="rf-button rf-button--primary rf-button--lg rf-button--block" href="login.html">Log in / Register</a></section></div>';
+    var keep = (S.amt > 0) ? '<p class="mu">আপনার তথ্য রাখা আছে: ' + fmt(tot()) + (S.id ? " · TrxID " + esc(S.id) : "") + " — লগইনের পর এই পেজেই ফিরে আসবেন, আবার টাকা পাঠাতে হবে না।</p>" : "";
+    return bar("index.html") + '<div class="rt-main"><section class="rf-card rf-card--form rt-login"><span class="rf-iconsq rf-iconsq--lg">' + ic("lock", 20) + '</span><h1>আগে লগইন করুন</h1><p class="mu">ফান্ড অ্যাড করতে লগইন লাগবে। লগইনের মেয়াদ শেষ হয়ে থাকলে আবার লগইন করুন — পাঠানো টাকা হারাবে না।</p>' + keep + '<a class="rf-button rf-button--primary rf-button--lg rf-button--block" href="login.html?next=' + (S.amt >= CFG.min && S.m ? "topup-pay.html" : "topup-amount.html") + '">লগইন করুন</a></section></div>';
+  }
+  function sessionExpired() {
+    try { localStorage.removeItem(TOK); } catch (e) {}
+    save(); stop();
+    if (app) app.innerHTML = loginCard();
   }
   function logoSm(k) { return '<img class="rt-ml" src="' + IMG + k + '-s.png" alt="" width="40" height="40">'; }
   function mlogo(k) { return k === "npsb" ? '<img class="rt-ml rt-ml--wide" src="' + IMG + 'npsb.svg" alt="" width="56" height="40">' : logoSm(k); }
@@ -162,16 +169,16 @@
     },
     pay: function () {
       var m = S.m, k = m === "npsb" ? S.w : m;
-      var rows = function (l, v, id) { return '<div class="rt-copy"><div><div class="rt-lb">' + l + '</div><b>' + v + '</b></div><button type="button" class="cp" data-c="' + id + '">Copy</button></div>'; };
+      var rows = function (l, v, id) { return '<div class="rt-copy"><div><div class="rt-lb">' + l + '</div><b>' + v + '</b></div><button type="button" class="cp" data-c="' + id + '">কপি করুন</button></div>'; };
       var qk = k === "rocket" ? "qr_r.png" : "qr_b.png";
-      var sc = m === "npsb" ? "Send via NPSB from your bank app to the " + M[k].n + " number below" : "Scan the QR code, or Send Money to the number below";
-      var qb = (m === "nagad" || m === "npsb") ? '<div class="rf-panel rt-how">' + (m === "npsb" ? sc : "Open the Nagad app and <u>Send Money</u> to the number below, exactly this amount") + "</div>" : '<div class="qr"><img src="' + IMG + qk + '" alt="' + (k === "rocket" ? "Rocket QR" : "bKash QR") + '" width="' + (k === "rocket" ? "220" : "280") + '"><span>' + sc + "</span></div>";
+      var sc = m === "npsb" ? "ব্যাংক অ্যাপ থেকে NPSB করে নিচের " + M[k].n + " নম্বরে পাঠান" : "QR স্ক্যান করুন, অথবা নিচের নম্বরে Send Money করুন";
+      var qb = (m === "nagad" || m === "npsb") ? '<div class="rf-panel rt-how">' + (m === "npsb" ? sc : "Nagad অ্যাপ খুলে নিচের নম্বরে ঠিক এই পরিমাণ <u>Send Money</u> করুন") + "</div>" : '<div class="qr"><img src="' + IMG + qk + '" alt="' + (k === "rocket" ? "Rocket QR" : "bKash QR") + '" width="' + (k === "rocket" ? "220" : "280") + '"><span>' + sc + "</span></div>";
       var extra = (k === "nagad" && CFG.nagadVirtual) ? rows("Nagad virtual number", CFG.nagadVirtual, "v") : "";
       if (!S.end) { S.end = Date.now() + CFG.minutes * 60000; save(); }
-      return page("topup-amount.html", 1, '<section class="rf-card rf-card--form"><div class="rt-paytop"><div><div class="rf-step__sub">Boost Plus · Add funds</div><h1>Send Money via ' + M[m].n + '</h1></div><b class="rt-big">' + fmt(tot()) + "</b></div>" + qb +
-        rows(M[k].n + " personal number (Send Money)", CFG.pay, "n") + extra + rows("Send exactly this amount", "৳" + bn(tot()), "a") +
-        '<div class="rt-cd" id="cd" aria-live="off">' + bn(CFG.minutes) + ':00 — pay within this time</div><label class="rf-label" for="tx">Transaction ID</label><input class="rf-field rf-field--lg" id="tx" placeholder="e.g. 8N7002M4RB" value="' + esc(S.id) + '" autocomplete="off" autocapitalize="characters"><div class="e2" id="er" role="alert"></div>' +
-        '<div class="rt-btns"><button type="button" class="rf-button rf-button--primary rf-button--lg rf-button--block" id="vf">Verify payment</button><a class="rf-button rf-button--outline rf-button--lg rf-button--block" href="topup-amount.html">Choose another method</a></div></section>');
+      return page("topup-amount.html", 1, '<section class="rf-card rf-card--form"><div class="rt-paytop"><div><div class="rf-step__sub">Boost Plus · ফান্ড অ্যাড</div><h1>' + M[m].n + ' দিয়ে Send Money করুন</h1></div><b class="rt-big">' + fmt(tot()) + "</b></div>" + qb +
+        rows("১) " + M[k].n + " পার্সোনাল নম্বর (Send Money)", CFG.pay, "n") + extra + rows("২) ঠিক এই পরিমাণ পাঠান", "৳" + bn(tot()), "a") +
+        '<div class="rt-cd" id="cd" aria-live="off">' + bn(CFG.minutes) + ':00 — এই সময়ের মধ্যে পাঠান</div><label class="rf-label" for="tx">৩) Transaction ID (TrxID) বসান</label><input class="rf-field rf-field--lg" id="tx" placeholder="যেমন: 8N7002M4RB" value="' + esc(S.id) + '" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="rf-hint">টাকা পাঠানোর পর SMS/অ্যাপে পাওয়া TrxID হুবহু বসান।</div><div class="e2" id="er" role="alert"></div>' +
+        '<div class="rt-btns"><button type="button" class="rf-button rf-button--primary rf-button--lg rf-button--block" id="vf">পেমেন্ট যাচাই করুন</button><a class="rf-button rf-button--outline rf-button--lg rf-button--block" href="topup-amount.html">অন্য মাধ্যম বেছে নিন</a></div></section>');
     },
     result: function () {
       stop();
@@ -226,7 +233,7 @@
       var cd = document.getElementById("cd");
       var tick = function () {
         var l = Math.max(0, S.end - Date.now()), s = Math.floor(l / 1000);
-        cd.textContent = bn(("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2)) + " left to pay";
+        cd.textContent = "⏳ " + bn(("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2)) + " বাকি — এর মধ্যে পাঠিয়ে যাচাই করুন";
         if (!l) { stop(); S.res = "expired"; S.end = 0; go("topup-result"); }
       };
       tick(); T = setInterval(tick, 1000);
@@ -268,26 +275,44 @@
     else if (t.dataset.c) {
       var v = { n: CFG.pay, a: String(tot()), v: CFG.nagadVirtual }[t.dataset.c];
       try { navigator.clipboard.writeText(v); } catch (x) {}
-      t.textContent = "Copied"; setTimeout(function () { t.textContent = "Copy"; }, 1500);
+      t.textContent = "কপি হয়েছে ✓"; setTimeout(function () { t.textContent = "কপি করুন"; }, 1800);
     }
     else if (t.id === "vf") verify(t);
   }
   function verify(btn) {
-    var id = document.getElementById("tx").value.trim(), e2 = document.getElementById("er");
+    var txEl = document.getElementById("tx"), e2 = document.getElementById("er");
+    var id = txEl.value.trim().toUpperCase(); txEl.value = id;
+    S.id = id; save();
     e2.textContent = "";
-    if (id.length < 6) { e2.textContent = "Enter a valid Transaction ID (at least 6 characters)"; return; }
-    btn.disabled = true; btn.textContent = "Submitting…";
-    post({ action: "wallet_topup", token: token(), amount: S.amt, paid_from: M[S.m].n, txn_id: id, sender: S.sender || "", comments: (S.m === "npsb" ? "NPSB→" + M[S.w].n : "") })
-      .then(function (d) {
-        if (!d || !d.ok) { e2.textContent = (d && (d.message || d.error)) || "Top-up failed"; btn.disabled = false; btn.textContent = "Verify payment"; return; }
-        stop(); S.id = id; S.order = d.order_id || ""; S.end = 0;
-        if (d.status === "Completed") { S.res = "success"; if (d.balance != null) S.bal = Number(d.balance) || 0; } else S.res = "pending";
-        go("topup-result");
-      })
-      .catch(function (x) { e2.textContent = x && x.name === "AbortError" ? "The server is not responding. Please try again in a moment." : "Network problem. Check your internet and try again."; btn.disabled = false; btn.textContent = "Verify payment"; });
+    if (!/^[A-Z0-9]{6,20}$/.test(id)) { e2.textContent = "সঠিক TrxID লিখুন — শুধু ইংরেজি অক্ষর ও সংখ্যা, কমপক্ষে ৬টি। SMS থেকে হুবহু কপি করে বসান।"; txEl.focus(); return; }
+    var attempt = 0;
+    btn.disabled = true;
+    (function tryOnce() {
+      attempt++;
+      btn.textContent = attempt > 1 ? "আবার চেষ্টা হচ্ছে… (" + bn(attempt) + "/৩)" : "যাচাই হচ্ছে…";
+      post({ action: "wallet_topup", token: token(), amount: S.amt, paid_from: M[S.m].n, txn_id: id, sender: S.sender || "", comments: (S.m === "npsb" ? "NPSB→" + M[S.w].n : "") })
+        .then(function (d) {
+          if (d && d.ok) {
+            stop(); S.id = id; S.order = d.order_id || ""; S.end = 0;
+            if (String(d.status || "").toLowerCase() === "completed") { S.res = "success"; if (d.balance != null) S.bal = Number(d.balance) || 0; } else S.res = "pending";
+            save(); go("topup-result"); return;
+          }
+          if (d && d.error === "auth") { sessionExpired(); return; }
+          if (d && d.error === "busy" && attempt < 3) { e2.textContent = "সার্ভার ব্যস্ত — নিজে থেকে আবার চেষ্টা হচ্ছে, অপেক্ষা করুন…"; setTimeout(tryOnce, 4000 * attempt); return; }
+          var msgs = { busy: "সার্ভার ব্যস্ত — একটু পরে আবার «পেমেন্ট যাচাই করুন» চাপুন। টাকা আবার পাঠাবেন না।", duplicate_txn: "এই TrxID আগেই ব্যবহার হয়েছে। ভুল মনে হলে সাপোর্টে জানান।", min_amount: "সর্বনিম্ন ৳" + bn(CFG.min) + " ফান্ড অ্যাড করা যায়।", txn_required: "সঠিক TrxID লিখুন।", method_required: "পেমেন্টের মাধ্যম বেছে নিন।" };
+          e2.textContent = (d && msgs[d.error]) || "যাচাই হয়নি — আবার চেষ্টা করুন। সমস্যা থাকলে সাপোর্টে জানান।";
+          btn.disabled = false; btn.textContent = "আবার যাচাই করুন";
+        })
+        .catch(function (x) {
+          if (attempt < 3) { e2.textContent = "সংযোগে সমস্যা — নিজে থেকে আবার চেষ্টা হচ্ছে, অপেক্ষা করুন…"; setTimeout(tryOnce, 4000 * attempt); return; }
+          e2.textContent = "ইন্টারনেট/সার্ভারে সমস্যা — একটু পরে আবার «আবার যাচাই করুন» চাপুন। টাকা আবার পাঠাবেন না, একই TrxID-ই চলবে।";
+          btn.disabled = false; btn.textContent = "আবার যাচাই করুন";
+        });
+    })();
   }
   function onInput(e) {
     var t = e.target;
+    if (t.id === "tx") { S.id = t.value.trim().toUpperCase(); save(); var e3 = document.getElementById("er"); if (e3) e3.textContent = ""; }
     if (t.id === "sn") { t.value = t.value.replace(/\D/g, ""); var o = document.getElementById("ok"); if (o) o.disabled = !/^01\d{9}$/.test(t.value); var e1 = document.getElementById("er"); if (e1) e1.hidden = true; }
     if (t.dataset && t.dataset.i !== undefined) { t.value = t.value.replace(/\D/g, ""); var i = +t.dataset.i; var l = t.parentNode.querySelectorAll("input"); if (t.value && i < 10) l[i + 1].focus(); }
   }

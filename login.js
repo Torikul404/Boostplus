@@ -10,7 +10,8 @@
 
   var qs = new URLSearchParams(location.search);
   var svc = qs.get("svc") || ""; if (!/^[\w.\-]{1,40}$/.test(svc)) svc = "";
-  function dest() { return "index.html" + (svc ? "?svc=" + encodeURIComponent(svc) : ""); }
+  var next = qs.get("next") || ""; if (!/^topup-(amount|pay|result)\.html$/.test(next)) next = "";
+  function dest() { return next || ("index.html" + (svc ? "?svc=" + encodeURIComponent(svc) : "")); }
 
   try { if (localStorage.getItem(LS_TOKEN) && localStorage.getItem(LS_MOBILE)) { location.replace(dest()); return; } } catch (e) {}
 
