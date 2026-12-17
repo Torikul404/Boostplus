@@ -307,6 +307,18 @@ export async function handleImportPrices(req, env) {
   const rows = Array.isArray(b) ? b : (Array.isArray(b.prices) ? b.prices : null);
   if (!rows) return json({ ok: false, error: "prices_array_required" }, 400);
   if (rows.length > 1000) return json({ ok: false, error: "too_many_rows_max_1000_chunk_it" }, 400);
+  // Self-heal: migration STEP 2 may not have run on live D1 yet. Without
+  // this, every upsert fails on a missing table. CREATE IF NOT EXISTS is
+  // a no-op (no row writes) once the table exists.
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS service_prices (
+       code TEXT PRIMARY KEY,
+       price_bdt_per_k REAL NOT NULL,
+       min_qty INTEGER,
+       max_qty INTEGER,
+       updated_at TEXT
+     )`
+  ).run();
   const now = new Date().toISOString();
   const stmts = [];
   let skipped = 0;
