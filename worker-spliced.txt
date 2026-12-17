@@ -42,6 +42,12 @@
 //   POST /login         -> forward body unchanged to Apps Script
 //   POST /api           -> forward unchanged; wallet_order success dual-write
 //                          INSERT OR REPLACE into D1 orders as Pending
+//   GET  /api?action=.. -> forward to Apps Script ONLY for allowlisted
+//                          read actions done_list / notice_get / theme_get
+//                          (query preserved); any other GET action keeps
+//                          the existing "method not allowed" response
+//   GET  /done_list, /notice_get, /theme_get
+//                       -> same allowlisted GET forward (action added)
 // ============================================================================
 
 const APPS = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
@@ -403,6 +409,25 @@ function forwardedResponse({ status, text }) {
     status, headers: { "content-type": "application/json", "access-control-allow-origin": "*" },
   });
 }
+// GET forward allowlist: read-only site actions the customer page polls.
+// Nothing else is ever forwarded via GET (no order/wallet/ticket actions).
+export const GET_FORWARD_ACTIONS = new Set(["done_list", "notice_get", "theme_get"]);
+export async function forwardGetToApps(search) {
+  let r, t;
+  try {
+    r = await fetch(APPS + search, { method: "GET" });
+    t = await r.text();
+  } catch {
+    return json({ ok: false, error: "invalid upstream response" }, 502);
+  }
+  return new Response(t, {
+    status: r.status,
+    headers: {
+      "content-type": r.headers.get("content-type") || "application/json",
+      "access-control-allow-origin": "*",
+    },
+  });
+}
 
 export default {
   async fetch(req, env, ctx) {
@@ -459,6 +484,20 @@ export default {
       if (req.method === "POST" && path === "/refund") return handleRefund(req, env);
       if (req.method === "POST" && path === "/topup") return handleTopup(req, env);
       if (req.method === "POST" && path === "/me") return handleMe(req, env);
+
+      if (req.method === "GET") {
+        // Allowlisted read actions only: /api?action=done_list (query kept
+        // as-is) or /done_list (action added, other params kept).
+        const pathAction = path.slice(1);
+        if (path === "/api" && GET_FORWARD_ACTIONS.has(url.searchParams.get("action") || "")) {
+          return forwardGetToApps(url.search);
+        }
+        if (GET_FORWARD_ACTIONS.has(pathAction)) {
+          const params = new URLSearchParams(url.search);
+          params.set("action", pathAction);
+          return forwardGetToApps("?" + params.toString());
+        }
+      }
 
       if (path === "/login" || path === "/api") {
         if (req.method !== "POST") return json({ ok: false, error: "method not allowed" });
