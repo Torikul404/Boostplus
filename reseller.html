@@ -41,6 +41,8 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 .loginhero p{margin:0;color:#64748B;line-height:1.65}
 .pwrow{position:relative}.pwrow button{position:absolute;right:6px;top:5px;background:#F1F5F9;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit;font-size:12px}
 .bal{font-size:26px;font-weight:800;color:#0F766E}
+#offlineBar{display:none;background:#FEF3C7;color:#92400E;border-bottom:1px solid #FDE68A;padding:10px 16px;text-align:center;font-weight:600;line-height:1.6}
+#offlineBar.on{display:block}
 </style></head><body>
 <header>
 <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#5B4FE9"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="#0B1533"/><rect x="14" y="14" width="72" height="72" rx="18" fill="url(#lg)"/><path d="M34 72V30h18a13 13 0 0 1 6 24l12 18H56L46 56h-4v16z" fill="#fff"/><path d="M74 18l2.2 5.8L82 26l-5.8 2.2L74 34l-2.2-5.8L66 26l5.8-2.2z" fill="#FACC15"/></svg>
@@ -48,6 +50,7 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 <div class="sp"></div>
 <button class="ghost" id="headLoginBtn" onclick="go('login')">লগইন</button>
 </header>
+<div id="offlineBar">📴 অফলাইন — ক্যাশ করা সার্ভিস তালিকা দেখাচ্ছে। লগইন ও অর্ডার করতে ইন্টারনেট লাগবে।</div>
 <main>
 <section id="home" class="page on">
 <div class="hero">
@@ -134,6 +137,11 @@ document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dat
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 function token(){return localStorage.getItem('bp_reseller_token')||''}
+function isOnline(){return navigator.onLine}
+function updOnline(){$('offlineBar').classList.toggle('on',!isOnline())}
+window.addEventListener('online',()=>{updOnline();load().catch(()=>{})});
+window.addEventListener('offline',updOnline);
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/reseller-sw.js',{scope:'/reseller',updateViaCache:'none'}).catch(()=>{})}
 function togglePin(btn){const p=$('pin');const show=p.type==='password';p.type=show?'text':'password';btn.textContent=show?'লুকান':'দেখুন'}
 function timeOf(r){const m=r[9]>0?r[9]:TIMES[r[2]+':'+r[1]];return m>0?m:0}
 function fmtTime(m){if(m<60)return m.toLocaleString('bn-BD')+' মিনিট';
@@ -143,6 +151,7 @@ function badge(r){const m=timeOf(r);
  return m?'<span class="badge good">⭐ ভালো সার্ভিস • ⏱ গড় টাইম '+fmtTime(m)+'</span>'
          :'<span class="badge bad">টাইম পাওয়া যায়নি</span>'}
 async function login(){
+ if(!isOnline()){$('loginMsg').innerHTML='<span class="err">📴 অফলাইন — লগইন করতে ইন্টারনেট লাগবে</span>';return}
  $('loginBtn').disabled=true;$('loginMsg').textContent='লগইন হচ্ছে…';
  try{const j=await api({action:'wallet_auth',sub:'login',username:$('username').value.trim(),pin:$('pin').value});
   if(j.ok){localStorage.setItem('bp_reseller_token',j.token);showAcct(j);$('loginMsg').innerHTML='<span class="ok">লগইন হয়েছে ✅</span>'}
@@ -162,12 +171,15 @@ async function refreshMe(){if(!token())return;try{const j=await api({action:'wal
  if(j.ok)showAcct(j);else localStorage.removeItem('bp_reseller_token')}catch(e){}}
 async function load(){
  const v=new Date().toISOString().slice(0,10).replace(/-/g,'');
+ try{TIMES=JSON.parse(localStorage.getItem('bp_reseller_times')||'{}')}catch(e){TIMES={}}
  const [parts,timesList]=await Promise.all([
   Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+v).then(r=>r.json()))),
-  Promise.all([0,1,2,3,4,5,6,7,8,9,10,11].map(pv=>api({action:'reseller_times',pv:pv}).catch(()=>null)))
+  isOnline()?Promise.all([0,1,2,3,4,5,6,7,8,9,10,11].map(pv=>api({action:'reseller_times',pv:pv}).catch(()=>null))):Promise.resolve([])
  ]);
  D=parts.flat();
  timesList.forEach(t=>{if(t&&t.ok&&t.times)Object.assign(TIMES,t.times)});
+ if(isOnline()){try{localStorage.setItem('bp_reseller_times',JSON.stringify(TIMES));
+  localStorage.setItem('bp_reseller_cached_at',new Date().toISOString())}catch(e){}}
  const plats=['',...new Set(D.map(r=>r[4]))];
  $('plats').innerHTML=plats.map(p=>`<button class="chip${p===''?' on':''}" data-p="${p}">${p?platName[p]||p:'সব'}</button>`).join('');
  document.querySelectorAll('#plats .chip').forEach(b=>b.onclick=()=>{plat=b.dataset.p;
@@ -202,6 +214,7 @@ function pick(i){sel=D[i];const m=timeOf(sel);
 function updTotal(){if(!sel)return;const q=+($('qty').value||0);
  $('ototal').textContent=q>0?'মোট ৳'+(sel[6]*q/1000).toFixed(2):''}
 async function placeOrder(){
+ if(!isOnline()){$('orderMsg').innerHTML='<span class="err">📴 অফলাইন — অর্ডার পাঠাতে ইন্টারনেট লাগবে। অর্ডার জমা রাখা হয়নি, অনলাইন হয়ে আবার পাঠান।</span>';return}
  if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
  if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে লগইন করুন</span>';go('login');return}
  const qty=+($('qty').value||0),link=$('link').value.trim();
@@ -215,7 +228,7 @@ async function placeOrder(){
  }catch(e){$('orderMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন</span>'}
  $('orderBtn').disabled=false;
 }
-async function loadOrders(){if(!token()){$('myOrders').innerHTML='অর্ডার দেখতে <a href="#" onclick="go(\'login\');return false">লগইন করুন</a>।';return}
+async function loadOrders(){if(!isOnline()){$('myOrders').innerHTML='📴 অফলাইন — অর্ডার দেখতে ইন্টারনেট লাগবে।';return}if(!token()){$('myOrders').innerHTML='অর্ডার দেখতে <a href="#" onclick="go(\'login\');return false">লগইন করুন</a>।';return}
  $('myOrders').textContent='লোড হচ্ছে…';
  try{const j=await api({action:'wallet_auth',sub:'orders',token:token(),limit:50});
   if(!j.ok){$('myOrders').textContent='অর্ডার আনা যায়নি।';return}
@@ -223,5 +236,6 @@ async function loadOrders(){if(!token()){$('myOrders').innerHTML='অর্ড�
   $('myOrders').innerHTML=os.length?os.map(o=>'<div style="padding:8px 0;border-bottom:1px solid #EEF2F7"><b>#'+esc(o.order_id||o.id||'')+'</b> '+esc(o.service_name||o.service_code||'')+'<br>'+esc(o.status||'')+' • ৳'+Number(o.amount||0).toFixed(2)+'</div>').join(''):'কোনো অর্ডার নেই।';
  }catch(e){$('myOrders').textContent='সংযোগ হয়নি।'}}
 $('q').oninput=apply;$('cat').onchange=apply;$('sort').onchange=apply;
-load().catch(()=>{$('list').innerHTML='<div class="card err">ডেটা লোড হয়নি, আবার চেষ্টা করুন।</div>'});
+updOnline();
+load().catch(()=>{$('list').innerHTML='<div class="card err">'+(isOnline()?'ডেটা লোড হয়নি, আবার চেষ্টা করুন।':'📴 অফলাইন — ক্যাশ করা তালিকা পাওয়া যায়নি। একবার অনলাইনে খুলুন, তারপর অফলাইনেও চলবে।')+'</div>'});
 </script></body></html>
