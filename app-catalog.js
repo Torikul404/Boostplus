@@ -4,8 +4,12 @@ async function applyServiceMeta(list) {
   try {
     const api = (typeof sheetApi === 'function' ? sheetApi() : (window.BOOSTPLUS_SHEET_API || '')).trim();
     if (!api || !list) return list;   // list খালি হলেও custom সার্ভিস মার্জ হবে (legacy সব লুকানো থাকলে)
-    const res = await fetch('https://boostplus-api.mdtorikulislam438856.workers.dev/service_meta?_=' + Date.now(), { method: 'GET', cache: 'no-store' });
-    const data = await res.json();
+    let data = null;
+    for (let attempt = 0; attempt < 2 && !(data && data.ok); attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, 1200));
+      const res = await fetch('https://boostplus-api.mdtorikulislam438856.workers.dev/service_meta?_=' + Date.now(), { method: 'GET', cache: 'no-store' });
+      data = await res.json().catch(() => null);
+    }
     if (!data || !data.ok) return list;
     const hidden = new Set((data.hidden || []).map(String));
     const speed = data.speed || {};
@@ -937,7 +941,7 @@ function populateServiceDropdown() {
       ? packageSellPrice(b) - packageSellPrice(a)
       : priceSort === "low-high"
         ? packageSellPrice(a) - packageSellPrice(b)
-        : ((window.PB_AVG[String(a.code)] || 1e9) - (window.PB_AVG[String(b.code)] || 1e9)) || packageSellPrice(a) - packageSellPrice(b)); /* ডিফল্ট: কম সময় আগে */
+        : (((window.PB_AVG || {})[String(a.code)] || 1e9) - ((window.PB_AVG || {})[String(b.code)] || 1e9)) || packageSellPrice(a) - packageSellPrice(b)); /* ডিফল্ট: কম সময় আগে */
   if (!pool.some(p => String(p.code) === String(selectedServiceCode))) {
     selectedServiceCode = pool[0] ? String(pool[0].code) : "";
   }
@@ -1424,11 +1428,20 @@ const PB_CATALOG = (function () {
   function loadAll() {
     if (!allP) {
       allP = index()
-        .then(ix => Promise.all((ix.categories || []).map(c => shard(c.file))))
+        .then(ix => {
+          // খালি index (categories: []) হলে পুরনো packages-full.json নয় —
+          // সেটা ৩৪ হাজার অ-বাছাই সার্ভিস (প্রভাইডারের নামসহ ক্যাটাগরি) দেখাত।
+          // খালি তালিকা ফেরত দিলে applyServiceMeta সার্ভারের বাছাই করা
+          // custom সার্ভিসগুলোই ক্যাটালগ হিসেবে বসায়।
+          if (!ix || !Array.isArray(ix.categories) || !ix.categories.length) {
+            throw new Error('catalog index empty');
+          }
+          return Promise.all(ix.categories.map(c => shard(c.file)));
+        })
         .then(parts => [].concat.apply([], parts))
         .catch(err => {
-          console.warn('Category split data not found, falling back to packages-full.json:', err);
-          return getJSON('packages-full.json').then(f => f.filter(p => !p.legacy));
+          console.warn('Category split data empty/unavailable, using server custom catalog:', err);
+          return [];
         })
         .then(list => list, err => { allP = null; throw err; });
     }
