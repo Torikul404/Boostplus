@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -559,6 +560,7 @@ function cacheSet(key, data) {
   try { lsSet("pba_cache_" + key, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
 }
 function cacheDel(key) { lsDel("pba_cache_" + key); }
+function cacheFresh(key, ms) { var c = cacheGet(key); return !!(c && Date.now() - (c.at || 0) < ms); }
 
 /* ================= helpers ================= */
 function $(sel, root) { return (root || document).querySelector(sel); }
@@ -687,12 +689,16 @@ function icon(name) {
 function icBox(name, color) { return '<span class="ic-box ' + (color || "") + '">' + icon(name) + "</span>"; }
 
 /* ================= API ================= */
+var API_INFLIGHT = {};
+var API_READ = { admin_dashboard:1, admin_notif_list:1, admin_pulse:1, admin_list:1, admin_balances:1, admin_stats:1, admin_profit:1, admin_notice_get:1, admin_ticket_list:1, admin_ticket_summary:1 };
 function apiCall(action, params, tokenOverride) {
+  var dedupeKey = (API_READ[action] && tokenOverride == null) ? action + "|" + JSON.stringify(params || {}) : "";
+  if (dedupeKey && API_INFLIGHT[dedupeKey]) return API_INFLIGHT[dedupeKey];
   var body = { token: tokenOverride != null ? tokenOverride : getToken(), action: action };
   if (params) for (var k in params) if (k !== "token" && k !== "action") body[k] = params[k];
   var actor = lsGet(ACTOR_KEY);
   if (actor && action.indexOf("admin_") === 0 && body.actor == null) body.actor = actor;
-  return fetch(API_URL, {
+  var req = fetch(API_URL, {
     method: "POST",
     mode: "cors",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -702,6 +708,12 @@ function apiCall(action, params, tokenOverride) {
     try { j = JSON.parse(text); } catch (e) { throw new Error("bad_response"); }
     return j;
   });
+  if (dedupeKey) {
+    API_INFLIGHT[dedupeKey] = req;
+    var clear = function () { if (API_INFLIGHT[dedupeKey] === req) delete API_INFLIGHT[dedupeKey]; };
+    req.then(clear, clear);
+  }
+  return req;
 }
 function isOk(j) { return !!(j && j.ok); }
 var ERR_BN = {
@@ -1431,40 +1443,50 @@ function loadHome(force) {
   if (!HOME.dash && !cacheGet("dashboard")) $("#content").innerHTML = skeletonHtml(4);
   var cd = cacheGet("dashboard"); if (cd && !HOME.dash) HOME.dash = cd.data;
   var cn = cacheGet("notif"); if (cn && !HOME.notif) HOME.notif = cn.data;
-  renderHome();
+  var cp = cacheGet("profit_today"); if (cp && !HOME.profit) HOME.profit = cp.data;
+  var co = cacheGet("orders_all"); if (co && !HOME.orders) HOME.orders = ordersOf(co.data);
+  var cs = cacheGet("stats"); if (cs && !HOME.stats) HOME.stats = cs.data;
+  var cb = cacheGet("balances"); if (cb && !HOME.balances) HOME.balances = cb.data;
+  renderHome(); /* ক্যাশ থেকে ইনস্ট্যান্ট পেইন্ট */
   spinRefresh(true);
+  /* দ্রুত স্তর: প্রতি ১৫ সেকেন্ডে শুধু এই ২টা হালকা কল */
   var jobs = [
     apiCall("admin_dashboard", force ? { force: true } : {}).then(function (j) {
       if (handleAuthError(j)) return;
       if (isOk(j)) { HOME.dash = j; HOME.stale = false; cacheSet("dashboard", j); }
     }),
-    apiCall("admin_profit", { from: dhakaToday(), to: dhakaToday() }).then(function (j) {
-      if (isOk(j)) { HOME.profit = j; cacheSet("profit_today", j); }
-    }),
     apiCall("admin_notif_list", { limit: 100 }).then(function (j) {
       if (isOk(j)) { HOME.notif = j; cacheSet("notif", j); }
-    }),
-    apiCall("admin_notice_get", {}).then(function (j) {
-      if (isOk(j)) HOME.notice = j;
-    }),
-    apiCall("admin_list", { status: "All" }).then(function (j) {
-      if (isOk(j)) { HOME.orders = ordersOf(j); cacheSet("orders_all", j); }
-    }),
-    apiCall("admin_stats", {}).then(function (j) {
-      if (isOk(j)) { HOME.stats = j; cacheSet("stats", j); }
-    }),
-    apiCall("admin_balances", {}).then(function (j) {
-      if (isOk(j)) { HOME.balances = j; cacheSet("balances", j); }
-    }),
-    apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
-      if (isOk(j)) HOME.users = j.users || [];
     })
   ];
+  /* ভারী স্তর: force হলে, অথবা ক্যাশ ৬০ সেকেন্ডের বেশি পুরনো হলেই */
+  var heavy = force || !cacheFresh("orders_all", 60000);
+  if (heavy) {
+    jobs.push(
+      apiCall("admin_profit", { from: dhakaToday(), to: dhakaToday() }).then(function (j) {
+        if (isOk(j)) { HOME.profit = j; cacheSet("profit_today", j); }
+      }),
+      apiCall("admin_notice_get", {}).then(function (j) { if (isOk(j)) HOME.notice = j; }),
+      apiCall("admin_list", { status: "All" }).then(function (j) {
+        if (isOk(j)) { HOME.orders = ordersOf(j); cacheSet("orders_all", j); }
+      }),
+      apiCall("admin_stats", {}).then(function (j) {
+        if (isOk(j)) { HOME.stats = j; cacheSet("stats", j); }
+      }),
+      apiCall("admin_balances", {}).then(function (j) {
+        if (isOk(j)) { HOME.balances = j; cacheSet("balances", j); }
+      }),
+      apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
+        if (isOk(j)) HOME.users = j.users || [];
+      })
+    );
+  }
   Promise.allSettled(jobs).then(function (res) {
     spinRefresh(false);
+    if (currentRoute !== "home") return;
     var dashFailed = res[0].status === "rejected";
     if (dashFailed && HOME.dash) HOME.stale = true;
-    if (dashFailed && !HOME.dash && currentRoute === "home") {
+    if (dashFailed && !HOME.dash) {
       $("#content").innerHTML = errorHtml("লোড করা যায়নি — আবার চেষ্টা করুন।");
       return;
     }
@@ -4968,7 +4990,7 @@ function pulsePoll() {
   PULSE.busy = true;
   apiCall("admin_pulse", { since: PULSE.since || 0 }).then(function (j) {
     PULSE.busy = false;
-    if (!isOk(j)) { PULSE.fails++; pulseSchedule(Math.min(60000, 15000 * (PULSE.fails + 1))); return; }
+    if (!isOk(j)) { PULSE.fails++; pulseSchedule(Math.min(60000, 5000 * (PULSE.fails + 1))); return; }
     PULSE.fails = 0;
     var first = PULSE.since == null;
     if (j.last != null) PULSE.since = j.last;
@@ -4997,13 +5019,13 @@ function pulsePoll() {
   }).catch(function () {
     PULSE.busy = false;
     PULSE.fails++;
-    pulseSchedule(Math.min(60000, 15000 * (PULSE.fails + 1)));
+    pulseSchedule(Math.min(60000, 5000 * (PULSE.fails + 1)));
   });
 }
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && getToken()) pulseSchedule(600);
+  if (!document.hidden && getToken()) pulseSchedule(300);
 });
-window.addEventListener("online", function () { if (getToken()) pulseSchedule(600); });
+window.addEventListener("online", function () { if (getToken()) pulseSchedule(300); });
 
 function init() {
   applyLook();
@@ -5022,13 +5044,13 @@ function init() {
   initLogin();
   if (getToken()) showApp();
   else showLogin();
-  /* home auto-refresh 60s */
+  /* home auto-refresh 15s (শুধু দ্রুত স্তর) */
   setInterval(function () {
     if (!getToken() || document.hidden) return;
     if (currentRoute === "home") loadHome(false);
   }, 15000);
   /* রিয়েল-টাইম pulse শুরু */
-  pulseSchedule(3000);
+  pulseSchedule(800);
 }
 init();
 
