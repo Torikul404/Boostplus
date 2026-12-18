@@ -1,3 +1,6 @@
+/packages-full.json
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
 # Cloudflare Pages — কাস্টমারের ব্রাউজার যেন সবসময় লেটেস্ট ফাইল নেয়
 /
   Cache-Control: no-cache, must-revalidate
