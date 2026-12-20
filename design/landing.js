@@ -34,7 +34,7 @@
     box.innerHTML = items.map(function (x) {
       return '<article class="lp-done-card"><div class="lp-done-top"><span class="lp-done-code">#' + esc(x.code) + '</span><span class="lp-done-badge">✔ Completed</span></div>' +
         '<h4 class="lp-done-name">' + esc(nameOf(x)) + '</h4>' +
-        '<div class="lp-done-meta"><span>Quantity <b>' + esc(Number(x.qty).toLocaleString('en-US')) + '</b></span><span>Took <b>' + esc(tookEn(x.took)) + '</b></span></div></article>';
+        '<div class="lp-done-meta"><span>পরিমাণ <b>' + esc(Number(x.qty).toLocaleString('en-US')) + '</b></span><span>সময় লেগেছে <b>' + esc(tookEn(x.took)) + '</b></span></div></article>';
     }).join('');
     wrap.hidden = false;
   }
@@ -56,4 +56,30 @@
     if (document.body.classList.contains('pb-guest')) { clearInterval(t); load(); }
     else if (tries > 15) clearInterval(t);
   }, 300);
+})();
+
+/* প্রথম পেজের সার্চ: জনপ্রিয় দামের কার্ড ছাঁকা */
+(function () {
+  var form = document.getElementById('lpSearchForm'), input = document.getElementById('lpSearch');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#lpPriceGrid .lp-price'));
+  var none = document.getElementById('lpNoPrice');
+  if (!form || !input || !cards.length) return;
+  function filter(q) {
+    q = String(q || '').trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (c) {
+      var hit = !q || (c.getAttribute('data-search') || '').toLowerCase().indexOf(q) >= 0 || c.textContent.toLowerCase().indexOf(q) >= 0;
+      c.style.display = hit ? '' : 'none';
+      if (hit) shown++;
+    });
+    if (none) none.hidden = shown > 0;
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); filter(input.value);
+    var t = document.getElementById('lpPrices'); if (t) t.scrollIntoView({ behavior: 'smooth' });
+  });
+  input.addEventListener('input', function () { filter(input.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lp-q]'), function (b) {
+    b.addEventListener('click', function () { input.value = b.getAttribute('data-lp-q'); filter(input.value); });
+  });
 })();

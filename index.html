@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="design/dashboard.css?v=20261117a" />
   <link rel="stylesheet" href="design/currency.css?v=20261029e" />
   <link rel="stylesheet" href="design/a11y.css?v=20261110a" />
-  <link rel="stylesheet" href="design/landing.css?v=20261117a" />
+  <link rel="stylesheet" href="design/landing.css?v=20261220a" />
   <link rel="stylesheet" href="design/ref-tokens.css?v=20261119r24" />
   <link rel="stylesheet" href="design/ref-base.css?v=20261117r9" />
   <link rel="stylesheet" href="design/ref-shell.css?v=20261117r10" />
@@ -258,120 +258,89 @@
 
   </header>
 
-  <!-- PB:ZONE landing [R3 গেস্ট ল্যান্ডিং, লগইন করলে লুকানো] -->
-  <section class="lp-wrap" id="pbLanding" aria-label="About Boost Plus">
+  <!-- PB:ZONE landing [গেস্ট ল্যান্ডিং, লগইন করলে লুকানো] -->
+  <section class="lp-wrap" id="pbLanding" aria-label="Boost Plus পরিচিতি">
     <div class="lp">
       <div class="lp-hero">
-        <h2>Grow your social media, simply and safely</h2>
-        <p>Services for Facebook, Instagram, TikTok, YouTube, Telegram and X in one place. Add balance with bKash, Nagad or Rocket and place your orders yourself.</p>
-        <div class="lp-cta">
-          <a class="lp-btn lp-btn-main" id="lpReg" href="login.html?tab=register">Create account</a>
-          <a class="lp-btn lp-btn-alt" id="lpLogin" href="login.html">Log in</a>
-          <a class="lp-btn lp-btn-alt" id="lpServices" href="#services-view">View services &amp; prices</a>
+        <div class="lp-float" aria-hidden="true">
+          <span class="lp-fi lp-fi-fb">f</span><span class="lp-fi lp-fi-ig">◎</span><span class="lp-fi lp-fi-yt">▶</span><span class="lp-fi lp-fi-wa">✆</span><span class="lp-fi lp-fi-tg">➤</span><span class="lp-fi lp-fi-tt">♪</span><span class="lp-fi lp-fi-x">X</span>
         </div>
+        <p class="lp-eyebrow">মাত্র ৳২০ থেকে টপ-আপ শুরু করুন</p>
+        <h2>আপনার সোশ্যাল মিডিয়া গ্রো করুন</h2>
+        <p class="lp-sub">কম দামে ফলোয়ার, ভিউ ও লাইক বাড়ান। আপনার Facebook বা Instagram অ্যাকাউন্টের পাসওয়ার্ড লাগবে না, শুধু প্রোফাইল বা পোস্টের লিংক দিন।</p>
+        <form class="lp-search" id="lpSearchForm" role="search">
+          <label class="lp-sr" for="lpSearch">সার্ভিস খুঁজুন</label>
+          <input id="lpSearch" type="search" placeholder="সার্ভিস খুঁজুন, যেমন: facebook view" autocomplete="off" />
+          <button type="submit">খুঁজুন</button>
+        </form>
+        <p class="lp-pop">জনপ্রিয় খোঁজ:
+          <button type="button" data-lp-q="ভিউ">ভিউ</button> ·
+          <button type="button" data-lp-q="ফলোয়ার">ফলোয়ার</button> ·
+          <button type="button" data-lp-q="সাবস্ক্রাইবার">সাবস্ক্রাইবার</button> ·
+          <button type="button" data-lp-q="লাইভ ভিউ">লাইভ ভিউ</button>
+        </p>
+        <div class="lp-cta">
+          <a class="lp-btn lp-btn-main" id="lpReg" href="login.html?tab=register">Create account, অ্যাকাউন্ট খুলুন</a>
+          <a class="lp-btn lp-btn-ghost" id="lpServices" href="#lpPrices">দাম দেখুন ↓</a>
+          <a class="lp-btn lp-btn-ghost" id="lpLogin" href="login.html">Log in, লগইন করুন</a>
+        </div>
+        <ul class="lp-chips">
+          <li>✓ সোশ্যাল অ্যাকাউন্টের পাসওয়ার্ড লাগবে না</li>
+          <li>✓ ডেলিভারি না হলে টাকা ফেরত পাবেন</li>
+          <li>✓ ২৪/৭ বাংলায় সাপোর্ট পাবেন</li>
+        </ul>
       </div>
-      <ul class="lp-trust">
-        <li><b>Browse without logging in</b>Check services and prices first; you need an account when you order.</li>
-        <li><b>bKash · Nagad · Rocket</b>Ways to add balance.</li>
-        <li><b>Direct support</b>If an order has a problem, tell us on WhatsApp.</li>
-      </ul>
-      <section class="lp-done" id="lpDoneWrap" hidden aria-label="Recently completed orders">
-        <h3>Recently completed orders</h3>
-        <div class="lp-done-list" id="lpDone"></div>
-        <a class="lp-done-all" id="lpDoneAll" href="#done">View all completed orders</a>
-      </section>
-      <h3>Choose a platform</h3>
+
+      <h3>আপনার প্ল্যাটফর্ম বেছে নিন</h3>
       <div class="lp-plat" id="lpPlat">
-        <button type="button" data-lp="facebook">Facebook</button>
-        <button type="button" data-lp="instagram">Instagram</button>
-        <button type="button" data-lp="tiktok">TikTok</button>
-        <button type="button" data-lp="youtube">YouTube</button>
-        <button type="button" data-lp="telegram">Telegram</button>
-        <button type="button" data-lp="twitter">X</button>
+        <button type="button" data-lp="facebook"><span class="lp-pi lp-fi-fb">f</span>Facebook</button>
+        <button type="button" data-lp="instagram"><span class="lp-pi lp-fi-ig">◎</span>Instagram</button>
+        <button type="button" data-lp="tiktok"><span class="lp-pi lp-fi-tt">♪</span>TikTok</button>
+        <button type="button" data-lp="youtube"><span class="lp-pi lp-fi-yt">▶</span>YouTube</button>
+        <button type="button" data-lp="telegram"><span class="lp-pi lp-fi-tg">➤</span>Telegram</button>
+        <button type="button" data-lp="whatsapp"><span class="lp-pi lp-fi-wa">✆</span>WhatsApp</button>
+        <button type="button" data-lp="twitter"><span class="lp-pi lp-fi-x">X</span>X</button>
       </div>
-      <h3>How it works</h3>
+
+      <h3 id="lpPrices">জনপ্রিয় সার্ভিস ও দাম</h3>
+      <p class="lp-note">লগইন না করেই দাম দেখতে পারবেন। প্রতিটি দাম প্রতি ১০০০ পরিমাণের জন্য।</p>
+      <div class="lp-prices" id="lpPriceGrid">
+        <article class="lp-price" data-search="facebook view ভিউ reels"><b>Facebook ভিডিও ও রিলস ভিউ</b><span>৩০ দিনের রিফিল সুবিধা আছে</span><strong>৳৩.৫০</strong><small>গড় সময় ৩ ঘণ্টা ৬ মিনিট · কোড 16627</small></article>
+        <article class="lp-price" data-search="youtube subscriber সাবস্ক্রাইবার"><b>YouTube সাবস্ক্রাইবার</b><span>রিফিল সুবিধা নেই</span><strong>৳৬.১৪</strong><small>গড় সময় ৪ মিনিট · কোড 29250</small></article>
+        <article class="lp-price" data-search="facebook reels view ভিউ"><b>Facebook রিলস ভিউ</b><span>লাইফটাইম নন-ড্রপ</span><strong>৳১৩.২২</strong><small>গড় সময় ১ ঘণ্টা ১৫ মিনিট · কোড 6250</small></article>
+        <article class="lp-price" data-search="facebook video view ভিউ monetizable"><b>Facebook ভিডিও ভিউ</b><span>মনিটাইজেবল ও লাইফটাইম</span><strong>৳১৬.১৭</strong><small>গড় সময় ২৩ মিনিট · কোড 290</small></article>
+        <article class="lp-price" data-search="facebook follower ফলোয়ার"><b>Facebook গ্লোবাল ফলোয়ার</b><span>রিয়েল ফলোয়ার</span><strong>৳২৫</strong><small>কোড 15605</small></article>
+        <article class="lp-price" data-search="facebook follower ফলোয়ার bangladeshi বাংলাদেশি"><b>Facebook বাংলাদেশি ফলোয়ার</b><span>৩০ দিনের রিফিল সুবিধা আছে</span><strong>৳৬৪</strong><small>কোড 7355</small></article>
+      </div>
+      <p class="lp-note" id="lpNoPrice" hidden>এই নামে জনপ্রিয় সার্ভিস পাওয়া যায়নি। সব সার্ভিসের তালিকায় খুঁজে দেখুন।</p>
+      <a class="lp-btn lp-btn-main lp-all" href="#services-view">সব সার্ভিস ও দাম দেখুন</a>
+
+      <section class="lp-done" id="lpDoneWrap" hidden aria-label="সম্প্রতি সম্পন্ন অর্ডার">
+        <h3>সম্প্রতি সম্পন্ন অর্ডার</h3>
+        <div class="lp-done-list" id="lpDone"></div>
+        <a class="lp-done-all" id="lpDoneAll" href="#done">সম্পন্ন সব অর্ডার দেখুন</a>
+      </section>
+
+      <h3>কীভাবে কাজ করে, মাত্র তিনটি ধাপে</h3>
       <ol class="lp-steps">
-        <li><b>Create an account</b>With a user name and password.</li>
-        <li><b>Add balance</b>Top-ups start from ৳20.</li>
-        <li><b>Choose a service</b>Place an order with a link and quantity.</li>
-        <li><b>Track status</b>Check the status in Order History.</li>
+        <li><b>অ্যাকাউন্ট খুলুন</b>ইউজারনেম ও পাসওয়ার্ড দিয়ে সহজে অ্যাকাউন্ট খুলুন।</li>
+        <li><b>টাকা যোগ করুন</b>bKash, Nagad বা Rocket দিয়ে মাত্র ৳২০ থেকে টপ-আপ শুরু করুন।</li>
+        <li><b>লিংক দিয়ে অর্ডার করুন</b>সার্ভিস বেছে প্রোফাইল বা পোস্টের লিংক দিন, তারপর অর্ডারের অবস্থা দেখুন।</li>
       </ol>
-        <!-- FAQ (R21: guest landing only, like the reference; not on New order) -->
+
+      <div class="lp-cards">
+        <article><h4>bKash, Nagad, Rocket-এ পেমেন্ট</h4><p>মাত্র ৳২০ থেকে টপ-আপ শুরু করুন। ডলার কার্ড লাগবে না, Transaction ID দিলেই যাচাই করা হবে।</p></article>
+        <article><h4>কেনার আগেই রিফিলের মেয়াদ জানা যাবে</h4><p>কোন সার্ভিসে কত দিনের রিফিল আছে, তা সার্ভিসের নামেই লেখা থাকবে।</p></article>
+        <article><h4>গড় সময় দেখে অর্ডার করুন</h4><p>অর্ডার গড়ে কতক্ষণে এগোয়, তা আগেই দেখতে পারবেন। যেমন YouTube সাবস্ক্রাইবারের গড় সময় ৪ মিনিট।</p></article>
+      </div>
+
       <section class="faq-section" id="faqSection">
-        <h2 class="section-title">FAQ</h2>
+        <h2 class="section-title">প্রায়ই করা প্রশ্ন</h2>
         <div class="faq-list">
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              What do Min / Max mean?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>Min and Max are the smallest and largest order quantities set for each service. Orders outside this range are not accepted.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              Can I order directly with bKash / Nagad / Rocket?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>No. These methods are only for <b>wallet top-ups</b> (minimum ৳20). Orders are always paid from your wallet balance. If your balance is low when ordering, a "Low balance, top up" button appears in the form and takes you to the top-up page.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              What should I do after paying?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>After sending the top-up payment, submit the Transaction ID on the Add Funds page. Balance is added to your wallet once it is verified. If there is any problem, tell us on WhatsApp.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              When does an order start processing?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>If your wallet has enough balance, the amount is deducted and the order is accepted as soon as you submit it. If the balance is low, top up first; verifying a top-up usually takes a few minutes. If there is a delay, check the status in Track Order.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              Are Refill and Refund available?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>Refill applies only to services tagged Refill, if the count drops. No refund is given for a wrong link or wrong quantity.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              Can I request a refill or cancel an order myself?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>After logging in, <b>Order History</b> shows a <b>Refill</b> button on Completed orders (for refill-eligible services, within 30 days) and a <b>Cancel</b> button on Pending/Processing orders. Orders paid from the wallet that have not started are cancelled immediately and refunded; in other cases an admin reviews the request. Details: <a href="refund.html">Refund &amp; Refill Policy</a>.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              What if I forget my wallet PIN?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>Use the "Forgot PIN?" option on the wallet login or tell us on WhatsApp. For security, 5 wrong PIN attempts lock login for 15 minutes. We never ask for your PIN.</p>
-            </div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-question" type="button">
-              Is my information safe?
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-answer">
-              <p>We keep only the necessary information (mobile number, order and payment references), PINs are stored hashed, and we do not sell your data. Details: <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms</a>.</p>
-            </div>
-          </div>
+          <div class="faq-item"><button class="faq-question" type="button">আমার সোশ্যাল অ্যাকাউন্টের পাসওয়ার্ড কি লাগবে?<span class="faq-icon">+</span></button><div class="faq-answer"><p>না, পাসওয়ার্ড লাগবে না। শুধু প্রোফাইল বা পোস্টের পাবলিক লিংক দিলেই অর্ডার করা যাবে।</p></div></div>
+          <div class="faq-item"><button class="faq-question" type="button">কীভাবে টাকা যোগ করব?<span class="faq-icon">+</span></button><div class="faq-answer"><p>bKash, Nagad বা Rocket দিয়ে টাকা পাঠিয়ে Add Funds পেজে Transaction ID জমা দিন। যাচাই শেষ হলে টাকা আপনার ওয়ালেটে যোগ হবে।</p></div></div>
+          <div class="faq-item"><button class="faq-question" type="button">ডেলিভারি না হলে কী হবে?<span class="faq-icon">+</span></button><div class="faq-answer"><p>ডেলিভারি না হলে টাকা ফেরত পাবেন। বিস্তারিত জানতে <a href="refund.html">Refund ও Refill নীতিমালা</a> দেখুন।</p></div></div>
+          <div class="faq-item"><button class="faq-question" type="button">পাসওয়ার্ড ভুলে গেলে কী করব?<span class="faq-icon">+</span></button><div class="faq-answer"><p>লগইন পেজে পাসওয়ার্ড ভুলে যাওয়ার অপশন ব্যবহার করুন, অথবা সাপোর্টে জানান। আমরা কখনো আপনার পাসওয়ার্ড চাইব না।</p></div></div>
         </div>
       </section>
     </div>
@@ -1947,7 +1916,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-  <script src="design/landing.js?v=20261117a" defer></script>
+  <script src="design/landing.js?v=20261220a" defer></script>
   <script src="design/site-notice.js?v=20261110a" defer></script>
   <script src="design/ref-shell.js?v=20261118r17" defer></script>
   <script src="design/ref-home.js?v=20261117r11a" defer></script>

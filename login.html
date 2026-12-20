@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="premium">
+<html lang="bn" data-theme="premium">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Log in — Boost Plus</title>
+<title>লগইন করুন, Boost Plus</title>
 <meta name="robots" content="noindex" />
-<meta name="theme-color" content="#E9F3FD" />
+<meta name="theme-color" content="#0F2A44" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=20261117r10" />
   <link rel="preload" href="fonts/hind-siliguri-v14-bengali_latin-regular.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="design/fonts.css?v=20261119r24" />
@@ -16,67 +16,69 @@
 <link rel="stylesheet" href="design/home.css?v=20261026r" />
 <link rel="stylesheet" href="design/ref-legal.css?v=20261118r18" />
 <link rel="stylesheet" href="design/a11y.css?v=20261029a" />
+<link rel="stylesheet" href="design/login-redesign.css?v=20261220a" />
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
 <header class="pg-top"><div class="pg-top-in">
   <a class="pg-brand" href="index.html"><img src="logo-mark.svg?v=20261117r10" alt="" width="30" height="30" /><span>Boost <span class="bp-plus">Plus</span></span></a>
-  <a class="pg-back" href="index.html">← View services</a>
+  <a class="pg-back" href="index.html">← সার্ভিস ও দাম দেখুন</a>
 </div></header>
 <main class="lg-wrap" id="main" tabindex="-1">
   <section class="lg-card" aria-labelledby="lgTitle">
-    <h1 id="lgTitle">Log in to your account</h1>
-    <p class="lg-sub" id="lgSub">Log in to your account with your user name and password.</p>
+    <h1 id="lgTitle">আবার স্বাগতম</h1>
+    <p class="lg-sub" id="lgSub">আপনার ইউজারনেম বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
     <p class="lg-svc" id="lgSvc" hidden></p>
 
     <div class="lg-tabs" id="lgTabs" role="tablist">
-      <button type="button" class="lg-tab" id="lgTabLogin" role="tab" aria-selected="true">Log in</button>
-      <button type="button" class="lg-tab" id="lgTabRegister" role="tab" aria-selected="false">New account</button>
+      <button type="button" class="lg-tab" id="lgTabLogin" role="tab" aria-selected="true">লগইন করুন</button>
+      <button type="button" class="lg-tab" id="lgTabRegister" role="tab" aria-selected="false">নতুন অ্যাকাউন্ট</button>
     </div>
 
     <div class="lg-panel" id="lgPanel-login">
-      <div class="lg-field"><label for="lgLoginMobile">User name / Mobile number (existing users)</label>
-        <input class="lg-in" id="lgLoginMobile" type="text" maxlength="30" placeholder="e.g. rahim_ahmed or 01XXXXXXXXX" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" /></div>
-      <div class="lg-field"><label for="lgLoginPin">Password</label>
-        <div class="lg-in-wrap"><input class="lg-in" id="lgLoginPin" type="password" maxlength="32" autocomplete="current-password" /><button type="button" class="lg-eye" id="lgEyeLogin" aria-label="Show/hide password">👁</button></div></div>
-      <button type="button" class="lg-btn" id="lgBtnLogin">Log in</button>
-      <button type="button" class="lg-link" id="lgForgotLink">Forgot password?</button>
+      <div class="lg-field"><label for="lgLoginMobile">ইউজারনেম বা মোবাইল নম্বর</label>
+        <input class="lg-in" id="lgLoginMobile" type="text" maxlength="30" placeholder="যেমন: rahim_ahmed অথবা 01XXXXXXXXX" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" /></div>
+      <div class="lg-field"><label for="lgLoginPin">পাসওয়ার্ড</label>
+        <div class="lg-in-wrap"><input class="lg-in" id="lgLoginPin" type="password" maxlength="32" autocomplete="current-password" /><button type="button" class="lg-eye" id="lgEyeLogin" aria-label="পাসওয়ার্ড দেখুন বা লুকান">👁</button></div></div>
+      <button type="button" class="lg-btn" id="lgBtnLogin">লগইন করুন</button>
+      <button type="button" class="lg-link" id="lgForgotLink">পাসওয়ার্ড ভুলে গেছেন?</button>
     </div>
 
     <div class="lg-panel" id="lgPanel-register" hidden>
-      <div class="lg-field"><label for="lgRegName">User name (name or mobile number)</label>
-        <input class="lg-in" id="lgRegName" type="text" maxlength="30" placeholder="e.g. rahim_ahmed or 01XXXXXXXXX" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
-        <div class="lg-hint">Examples: <b>rahim_ahmed</b> · <b>sakib75</b> · <b>01712345678</b></div></div>
-      <div class="lg-field"><label for="lgRegPin">Password (at least 6 characters)</label>
-        <div class="lg-in-wrap"><input class="lg-in" id="lgRegPin" type="password" maxlength="32" placeholder="e.g. boost@2026" autocomplete="new-password" /><button type="button" class="lg-eye" id="lgEyeReg" aria-label="Show/hide password">👁</button></div></div>
-      <div class="lg-field"><label>You (optional, for the profile picture)</label>
+      <div class="lg-field"><label for="lgRegName">ইউজারনেম (নাম বা মোবাইল নম্বর)</label>
+        <input class="lg-in" id="lgRegName" type="text" maxlength="30" placeholder="যেমন: rahim_ahmed অথবা 01XXXXXXXXX" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" />
+        <div class="lg-hint">উদাহরণ: <b>rahim_ahmed</b> · <b>sakib75</b> · <b>01712345678</b></div></div>
+      <div class="lg-field"><label for="lgRegPin">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষরের)</label>
+        <div class="lg-in-wrap"><input class="lg-in" id="lgRegPin" type="password" maxlength="32" placeholder="যেমন: boost@2026" autocomplete="new-password" /><button type="button" class="lg-eye" id="lgEyeReg" aria-label="পাসওয়ার্ড দেখুন বা লুকান">👁</button></div></div>
+      <div class="lg-field"><label>আপনি (ঐচ্ছিক, প্রোফাইল ছবির জন্য)</label>
         <div class="lg-gender" id="lgGender" role="radiogroup" aria-label="Gender">
-          <button type="button" class="lg-gbtn" data-g="m" role="radio" aria-checked="false">👦 Boy</button>
-          <button type="button" class="lg-gbtn" data-g="f" role="radio" aria-checked="false">👧 Girl</button>
+          <button type="button" class="lg-gbtn" data-g="m" role="radio" aria-checked="false">👦 ছেলে</button>
+          <button type="button" class="lg-gbtn" data-g="f" role="radio" aria-checked="false">👧 মেয়ে</button>
         </div></div>
-      <button type="button" class="lg-btn" id="lgBtnRegister">Create account</button>
+      <button type="button" class="lg-btn" id="lgBtnRegister">অ্যাকাউন্ট খুলুন</button>
     </div>
 
     <div class="lg-panel" id="lgPanel-forgot" hidden>
-      <div class="lg-field"><label for="lgForgotMobile">Mobile number (existing users) / User name (new users)</label>
-        <input class="lg-in" id="lgForgotMobile" type="text" maxlength="30" placeholder="e.g. rahim_ahmed or 01XXXXXXXXX" autocapitalize="none" autocorrect="off" spellcheck="false" /></div>
-      <button type="button" class="lg-btn" id="lgBtnSendCode">Send code</button>
+      <div class="lg-field"><label for="lgForgotMobile">মোবাইল নম্বর বা ইউজারনেম</label>
+        <input class="lg-in" id="lgForgotMobile" type="text" maxlength="30" placeholder="যেমন: rahim_ahmed অথবা 01XXXXXXXXX" autocapitalize="none" autocorrect="off" spellcheck="false" /></div>
+      <button type="button" class="lg-btn" id="lgBtnSendCode">কোড পাঠান</button>
       <div class="lg-panel" id="lgResetBox" hidden>
-        <div class="lg-field"><label for="lgCode">Code</label>
+        <div class="lg-field"><label for="lgCode">কোড</label>
           <input class="lg-in" id="lgCode" type="tel" inputmode="numeric" autocomplete="one-time-code" /></div>
-        <div class="lg-field"><label for="lgNewPin">New password (at least 6 characters)</label>
-          <div class="lg-in-wrap"><input class="lg-in" id="lgNewPin" type="password" maxlength="32" autocomplete="new-password" /><button type="button" class="lg-eye" id="lgEyeNew" aria-label="Show/hide password">👁</button></div></div>
-        <button type="button" class="lg-btn" id="lgBtnReset">Change password</button>
+        <div class="lg-field"><label for="lgNewPin">নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষরের)</label>
+          <div class="lg-in-wrap"><input class="lg-in" id="lgNewPin" type="password" maxlength="32" autocomplete="new-password" /><button type="button" class="lg-eye" id="lgEyeNew" aria-label="পাসওয়ার্ড দেখুন বা লুকান">👁</button></div></div>
+        <button type="button" class="lg-btn" id="lgBtnReset">পাসওয়ার্ড বদলান</button>
       </div>
-      <button type="button" class="lg-link" id="lgBackLogin">← Back to log in</button>
+      <button type="button" class="lg-link" id="lgBackLogin">← লগইনে ফিরে যান</button>
     </div>
 
     <p class="lg-msg" id="lgMsg" role="status" aria-live="polite"></p>
+    <p class="lg-trust">আমরা কখনো আপনার Facebook বা Instagram অ্যাকাউন্টের পাসওয়ার্ড চাইব না। অর্ডারের জন্য শুধু প্রোফাইল বা পোস্টের লিংক লাগবে।</p>
   </section>
-  <p class="lg-note">You can also view services and prices without logging in. <a href="index.html">Back to the services list</a></p>
+  <p class="lg-note">লগইন না করেও সার্ভিস ও দাম দেখতে পারবেন। <a href="index.html">সার্ভিসের তালিকায় ফিরে যান</a></p>
 </main>
 <footer class="pg-foot">&copy; 2026 Boost Plus. · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refund &amp; Refill</a></footer>
-<script src="login.js?v=20261217c"></script>
+<script src="login.js?v=20261220a"></script>
   <script src="design/site-notice.js?v=20261110a" data-api="https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec" defer></script>
 </body>
 </html>

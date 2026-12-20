@@ -1,0 +1,35 @@
+/* design/login-redesign.css — লগইন পেজ নতুন ডিজাইন (ডেমো অনুমোদিত ২০২৬-১২-২০) */
+body{background:linear-gradient(160deg,#071a30 0%,#0f2a44 55%,#0b3a5c 100%);min-height:100vh}
+.pg-top{background:transparent;border:0}
+.pg-brand{color:#fff}
+.pg-back{color:#bae6fd}
+.lg-wrap{padding:24px 16px 40px}
+.lg-card{max-width:440px;margin:24px auto 0;background:#fff;border-radius:24px;padding:30px 26px;box-shadow:0 24px 50px rgba(0,0,0,.4)}
+.lg-card h1{font-size:27px;line-height:1.35;color:#0f2a44;margin:0 0 8px}
+.lg-sub{color:#475569;line-height:1.7;margin:0 0 18px}
+.lg-tabs{display:flex;gap:8px;background:#e9f3fd;border-radius:14px;padding:5px;margin-bottom:20px}
+.lg-tab{flex:1;border:0;background:transparent;border-radius:10px;padding:11px;font-size:16px;font-weight:800;color:#475569;cursor:pointer}
+.lg-tab[aria-selected="true"]{background:#0ea5e9;color:#fff}
+.lg-field{margin-bottom:16px}
+.lg-field label{display:block;font-weight:700;color:#0f2a44;margin-bottom:7px;line-height:1.5}
+.lg-in{width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:14px;padding:14px;font-size:16px;color:#0f2a44;background:#f8fafc}
+.lg-in:focus{outline:2px solid #0ea5e9;border-color:#0ea5e9;background:#fff}
+.lg-in-wrap{position:relative}
+.lg-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:19px;cursor:pointer;padding:6px}
+.lg-btn{width:100%;border:0;border-radius:14px;background:#0ea5e9;color:#fff;font-size:17px;font-weight:900;padding:15px;cursor:pointer;margin-top:4px}
+.lg-btn:hover{background:#0284c7}
+.lg-btn:disabled{opacity:.6}
+.lg-link{display:block;margin:14px auto 0;border:0;background:none;color:#0284c7;font-weight:800;font-size:15px;cursor:pointer}
+.lg-hint{color:#64748b;font-size:14px;margin-top:6px;line-height:1.6}
+.lg-gender{display:flex;gap:10px}
+.lg-gbtn{flex:1;border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:14px;padding:12px;font-size:16px;cursor:pointer}
+.lg-gbtn[aria-checked="true"]{border-color:#0ea5e9;background:#e0f2fe}
+.lg-msg{line-height:1.7;font-weight:700;margin:16px 0 0}
+.lg-msg[data-kind="error"]{color:#dc2626}
+.lg-msg[data-kind="success"]{color:#15803d}
+.lg-msg[data-kind="info"]{color:#b45309}
+.lg-trust{margin:20px 0 0;padding:14px;border-radius:14px;background:#f0f9ff;color:#075985;line-height:1.75;font-size:15px}
+.lg-note{text-align:center;color:#bfdbfe;line-height:1.8;margin:20px auto 0;max-width:440px}
+.lg-note a{color:#7dd3fc;font-weight:800}
+.pg-foot{color:#93c5fd;text-align:center;padding:0 16px 28px}
+.pg-foot a{color:#bae6fd}
