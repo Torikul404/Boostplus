@@ -546,3 +546,85 @@ body:not(.pb-guest) > footer.site-footer { display: none !important; }
 .rf-ac-faq__list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
 .rf-ac-faq__list li { font-size: 13.5px; line-height: 1.55; color: var(--rf-sub); }
 .rf-ac-faq__list li b { display: block; color: var(--rf-ink); font-weight: 800; margin-bottom: 2px; }
+
+/* ---------- Sidebar + bottom nav: soft pastel colorful icons, floating with shadow reflection (2026-12-21, demo boostplus-colorful-sidebar-demo) ---------- */
+.pb-sidebar-nav .pb-side-item { position: relative; --c: #0284c7; --d: 0s; --ts: 1; }
+.pb-sidebar-nav .pb-side-item[data-go="new-order"] { --c: #0284c7; --d: 0s; }
+.pb-sidebar-nav .pb-side-item[data-go="orders"] { --c: #d97706; --d: -.28s; }
+.pb-sidebar-nav #pbSideAddFund { --c: #16a34a; --d: -.56s; }
+.pb-sidebar-nav .pb-side-item[data-go="tickets"] { --c: #0d9488; --d: -.84s; }
+.pb-sidebar-nav .pb-side-item[data-go="services"] { --c: #db2777; --d: -1.12s; }
+.pb-sidebar-nav .pb-side-item[data-go="done"] { --c: #0891b2; --d: -1.4s; }
+.pb-sidebar-nav .pb-side-item[data-go="refunds"] { --c: #ea580c; --d: -1.68s; }
+.pb-sidebar-nav .pb-side-item[data-go="dashboard"] { --c: #7c3aed; --d: -1.96s; }
+.pb-sidebar-nav .pb-side-item[data-go="account"] { --c: #65a30d; --d: -2.24s; }
+.pb-sidebar-nav a.pb-side-item[href="terms.html"] { --c: #4f46e5; --d: -2.52s; }
+.pb-sidebar-nav .pb-side-item[data-go="notifications"] { --c: #e11d48; --d: -2.8s; }
+.pb-sidebar-nav #walBtnLogout { --c: #dc2626; --d: -3.36s; }
+.pb-sidebar-nav .pb-side-item.active { --ts: 1.06; }
+.pb-sidebar-nav .pb-side-item svg {
+  width: 36px; height: 36px; padding: 8px; box-sizing: border-box; border-radius: 12px; border: 0;
+  background: color-mix(in srgb, var(--c) 15%, #fff) !important;
+  color: var(--c) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 16%, #fff);
+  animation: bpFloatTile 3.4s ease-in-out infinite; animation-delay: var(--d);
+  will-change: transform; position: relative; z-index: 1;
+}
+.pb-sidebar-nav .pb-side-item.active svg {
+  background: color-mix(in srgb, var(--c) 24%, #fff) !important;
+  color: var(--c) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, #fff), 0 6px 14px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.pb-sidebar-nav .pb-side-item::after {
+  content: ""; display: block; position: absolute; left: 30px; top: calc(50% + 15px);
+  width: 27px; height: 7px; border-radius: 50%; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--c) 50%, transparent) 0%, color-mix(in srgb, var(--c) 24%, transparent) 48%, transparent 72%);
+  transform: translateX(-50%) scaleX(.9); opacity: .45;
+  animation: bpFloatShadow 3.4s ease-in-out infinite; animation-delay: var(--d);
+  will-change: transform, opacity;
+}
+@keyframes bpFloatTile {
+  0%, 100% { transform: translateY(1.5px) scale(var(--ts, 1)); }
+  50% { transform: translateY(-3px) scale(var(--ts, 1)); }
+}
+@keyframes bpFloatShadow {
+  0%, 100% { transform: translateX(-50%) scaleX(1.05); opacity: .62; }
+  50% { transform: translateX(-50%) scaleX(.68); opacity: .3; }
+}
+/* guest drawer: Log in / Register never clipped */
+.pb-acct { flex-wrap: wrap; }
+.pb-acct-login { flex: 1 1 120px; min-width: 0; white-space: normal; text-align: center; line-height: 1.25; }
+/* bottom nav: same pastel colors as sidebar */
+@media (max-width: 767px) {
+  .pb-bnav-btn { position: relative; --c: #0284c7; --d: -.15s; --ts: 1; }
+  .pb-bnav-btn[data-bn="new"] { --c: #0284c7; --d: -.15s; }
+  .pb-bnav-btn[data-bn="orders"] { --c: #d97706; --d: -.49s; }
+  .pb-bnav-btn[data-bn="funds"] { --c: #16a34a; --d: -.83s; }
+  .pb-bnav-btn[data-bn="services"] { --c: #db2777; --d: -1.17s; }
+  .pb-bnav-btn[data-bn="support"] { --c: #0d9488; --d: -1.51s; }
+  .pb-bnav-btn.on { --ts: 1.07; color: var(--c); }
+  .pb-bnav-btn svg {
+    width: 34px; height: 34px; padding: 7px; box-sizing: border-box; border-radius: 11px;
+    background: color-mix(in srgb, var(--c) 15%, #fff);
+    color: var(--c); stroke: currentColor;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 16%, #fff);
+    animation: bpFloatTile 3.4s ease-in-out infinite; animation-delay: var(--d);
+    will-change: transform; position: relative; z-index: 1;
+  }
+  .pb-bnav-btn.on svg {
+    background: color-mix(in srgb, var(--c) 24%, #fff); color: var(--c);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, #fff), 0 6px 14px color-mix(in srgb, var(--c) 30%, transparent);
+  }
+  .pb-bnav-btn::before {
+    content: ""; position: absolute; left: 50%; top: 38px; width: 30px; height: 6px; border-radius: 50%;
+    pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--c) 50%, transparent) 0%, color-mix(in srgb, var(--c) 24%, transparent) 48%, transparent 72%);
+    transform: translateX(-50%) scaleX(.9); opacity: .45;
+    animation: bpFloatShadow 3.4s ease-in-out infinite; animation-delay: var(--d);
+    will-change: transform, opacity;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-sidebar-nav .pb-side-item svg, .pb-sidebar-nav .pb-side-item::after,
+  .pb-bnav-btn svg, .pb-bnav-btn::before { animation: none !important; }
+}
