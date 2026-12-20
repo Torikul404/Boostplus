@@ -87,3 +87,36 @@ body.pb-guest #pbLanding{display:block}
 /* গেস্ট ড্রয়ার: লগআউট নয়, লগইন বাটন পুরো দেখা যাবে */
 body.pb-guest #walBtnLogout{display:none!important}
 body.pb-guest .pb-acct-login{box-sizing:border-box;width:100%;max-width:100%;min-height:48px;padding:12px 10px;white-space:normal;line-height:1.35;overflow:visible}
+
+/* ২০২৬-১২-২০ সংশোধন: আসল SVG লোগো, সুষম ভাসানো আইকন, নিয়মতান্ত্রিক পেজ-ক্রম।
+   গেস্ট পেজের ক্রম: হিরো → প্ল্যাটফর্ম → জনপ্রিয় দাম → সম্পন্ন অর্ডার → ধাপ → পেমেন্ট/ভরসা → প্রশ্ন → ক্যাটালগ।
+   পুরনো হালকা হেডার (লোগো/টিকার/স্ট্যাট পিল) হিরোর তথ্যের পুনরাবৃত্তি, তাই গেস্ট অবস্থায় লুকানো। */
+body.pb-guest>header{display:none!important}
+body.pb-guest #userDashGuest,body.pb-guest #bdHowItWorks,body.pb-guest #bdTopServices{display:none!important}
+.lp{padding-top:14px}
+.lp-hero{padding:26px 22px 28px}
+.lp-float{position:relative;inset:auto;z-index:1;display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px;pointer-events:none}
+.lp-float .lp-fi{position:relative;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:46px;height:46px;opacity:1}
+.lp-fi{overflow:hidden;padding:0;background:#fff}
+.lp-fi svg{display:block;width:100%;height:100%}
+.lp-fi-tt{background:#111827;color:#fff;border:0}
+.lp-fi-x{background:#000;color:#fff;border:0}
+.lp-fi-yt{background:#fff}
+.lp-plat{grid-template-columns:repeat(2,1fr)}
+.lp-plat button{min-height:64px;padding:10px 14px;font-size:17px}
+.lp-plat button:last-child{grid-column:1/-1;justify-content:center}
+.lp-pi{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;overflow:hidden;flex-shrink:0;box-shadow:0 6px 16px rgba(7,26,48,.18)}
+.lp-pi svg{display:block;width:100%;height:100%}
+.lp h3{margin:38px 0 14px;padding-top:6px}
+.lp-hero+h3{margin-top:30px}
+@media (min-width:701px){
+  .lp-plat{grid-template-columns:repeat(4,1fr)}
+  .lp-plat button:last-child{grid-column:auto;justify-content:flex-start}
+  .lp-float .lp-fi{width:52px;height:52px}
+}
+@media (max-width:700px){
+  .lp-hero{padding:22px 18px 24px}
+  .lp-float{gap:8px;margin-bottom:18px}
+  .lp-float .lp-fi{width:40px;height:40px;font-size:15px}
+  .lp h3{font-size:22px;margin-top:32px}
+}
