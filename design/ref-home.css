@@ -113,3 +113,16 @@ body.pb-guest #abLinkQty { display: none !important; }
 #rfHero .rf-hero__pill { background: rgb(3 37 65 / .30); }
 #rfHero .rf-button--ghost { background: rgb(3 37 65 / .26); }
 #rfHero .rf-button--ghost:hover { background: rgb(3 37 65 / .36); }
+
+
+/* ---- ভাসানো আইকন: প্ল্যাটফর্ম গ্রিডের আইকন ধীরে ওপরে-নিচে ভাসে ---- */
+@keyframes pbIconFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+#services-view .platform-btn svg { animation: pbIconFloat 3.6s ease-in-out infinite; will-change: transform; }
+#services-view .platform-btn:nth-of-type(2) svg { animation-duration: 4.1s; animation-delay: .3s; }
+#services-view .platform-btn:nth-of-type(3) svg { animation-duration: 3.3s; animation-delay: .6s; }
+#services-view .platform-btn:nth-of-type(4) svg { animation-duration: 4.4s; animation-delay: .15s; }
+#services-view .platform-btn:nth-of-type(5) svg { animation-duration: 3.8s; animation-delay: .45s; }
+#services-view .platform-btn:nth-of-type(6) svg { animation-duration: 4.2s; animation-delay: .75s; }
+#services-view .platform-btn:nth-of-type(7) svg { animation-duration: 3.5s; animation-delay: .2s; }
+#services-view .platform-btn:nth-of-type(8) svg { animation-duration: 4s; animation-delay: .55s; }
+@media (prefers-reduced-motion: reduce) { #services-view .platform-btn svg { animation: none; } }

@@ -109,3 +109,12 @@ html.pk-lock, html.pk-lock body { overflow: hidden; }
 .pk-empty { padding: 22px 12px; text-align: center; color: var(--muted); }
 .pk-full { font-size: 13px; line-height: 1.6; color: var(--text-2); margin: 0 0 8px; overflow-wrap: anywhere; }
 .pk-full-l { font-weight: 700; color: var(--muted); margin-right: 4px; }
+
+
+/* ---- ভাসানো আইকন: ক্যাটাগরি শিটের ইমোজি আইকন ধীরে ভাসে ---- */
+@keyframes pkIconFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.pk-opt-cat .pk-opt-em { display: inline-block; animation: pkIconFloat 3.4s ease-in-out infinite; will-change: transform; }
+.pk-sheet-list .pk-opt-cat:nth-child(2n) .pk-opt-em { animation-duration: 4s; animation-delay: .35s; }
+.pk-sheet-list .pk-opt-cat:nth-child(3n) .pk-opt-em { animation-duration: 3.1s; animation-delay: .6s; }
+.pk-sheet-list .pk-opt-cat:nth-child(4n) .pk-opt-em { animation-duration: 4.3s; animation-delay: .15s; }
+@media (prefers-reduced-motion: reduce) { .pk-opt-cat .pk-opt-em { animation: none; } }

@@ -182,3 +182,10 @@
 @media (prefers-reduced-motion: reduce) {
   .sl-attn__car, #svclist-view .sl-tool, #svclist-view .sl-btn, #svclist-view .sl-heart { transition: none; }
 }
+
+/* ---- ভাসানো আইকন: সার্ভিস লিস্টের প্ল্যাটফর্ম/ক্যাটাগরি আইকন ধীরে ভাসে ---- */
+@keyframes slIconFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#svclist-view .sl-pfsq svg, #svclist-view .sl-pfsq .sl-pfx { animation: slIconFloat 3.8s ease-in-out infinite; will-change: transform; }
+#svclist-view .sl-card:nth-child(2n) .sl-pfsq svg { animation-duration: 4.3s; animation-delay: .4s; }
+#svclist-view .sl-card:nth-child(3n) .sl-pfsq svg { animation-duration: 3.3s; animation-delay: .7s; }
+@media (prefers-reduced-motion: reduce) { #svclist-view .sl-pfsq svg, #svclist-view .sl-pfsq .sl-pfx { animation: none; } }

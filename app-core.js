@@ -200,44 +200,94 @@ function priceWithDiscountHtml(pkg) {
 // Anything not listed here is appended at the end, alphabetically.
 const CATEGORY_ORDER = ["Followers · Bangladesh 🇧🇩", "Followers · Premium (Non Drop / HQ)", "Followers · Refill Guarantee ♻️", "Followers · Fast (Instant) ⚡", "Followers · Targeted Country 🌍", "Followers · Cheapest 💸", "Members · Premium (Non Drop / HQ)", "Members · Refill Guarantee ♻️", "Members · Fast (Instant) ⚡", "Members · Targeted Country 🌍", "Members · Cheapest 💸", "Premium Members", "Page Likes · Bangladesh 🇧🇩", "Page Likes · Premium (Non Drop / HQ)", "Page Likes · Refill Guarantee ♻️", "Page Likes · Targeted Country 🌍", "Group Members · Premium (Non Drop / HQ)", "Group Members · Fast (Instant) ⚡", "Group Members · Targeted Country 🌍", "Post Likes · Worldwide", "Post Likes · Targeted Country 🌍", "Post Reactions · Bangladesh 🇧🇩", "Post Reactions · Premium (Non Drop / HQ)", "Post Reactions · Fast (Instant) ⚡", "Post Reactions · Targeted Country 🌍", "Likes · Premium (Non Drop / HQ)", "Likes · Refill Guarantee ♻️", "Likes · Fast (Instant) ⚡", "Likes · Targeted Country 🌍", "Likes · Cheapest 💸", "Reactions · Premium (Non Drop / HQ)", "Reactions · Fast (Instant) ⚡", "Comment Likes / Reactions · Worldwide", "Comment Likes / Reactions · Targeted Country 🌍", "Comments · Bangladesh 🇧🇩", "Comments · Premium (Non Drop / HQ)", "Comments · Fast (Instant) ⚡", "Comments · Worldwide", "Comments · Targeted Country 🌍", "Views · Fast (Instant) ⚡", "Views · Targeted Country 🌍", "Views · Cheapest 💸", "Post Views · Premium (Non Drop / HQ)", "Post Views · Fast (Instant) ⚡", "Post Views · Targeted Country 🌍", "Post Views · Cheapest 💸", "Video / Reel Views · Premium (Non Drop / HQ)", "Video / Reel Views · Refill Guarantee ♻️", "Video / Reel Views · Fast (Instant) ⚡", "Video Views · Premium (Non Drop / HQ)", "Video Views · Fast (Instant) ⚡", "Video Views · Targeted Country 🌍", "Video Views · Cheapest 💸", "Views / Reels · Premium (Non Drop / HQ)", "Views / Reels · Fast (Instant) ⚡", "Views / Reels · Targeted Country 🌍", "Shares · Premium (Non Drop / HQ)", "Shares · Refill Guarantee ♻️", "Shares · Fast (Instant) ⚡", "Shares / Reposts", "Post Shares", "Retweets · Premium (Non Drop / HQ)", "Retweets · Refill Guarantee ♻️", "Retweets · Fast (Instant) ⚡", "Saves", "Story", "Story · Fast (Instant) ⚡", "Live Stream", "Live Stream · Premium (Non Drop / HQ)", "Live Stream · Fast (Instant) ⚡", "Live Stream / PK Battle · Premium (Non Drop / HQ)", "Live Stream / PK Battle · Fast (Instant) ⚡", "Live Stream / PK Battle · Cheapest 💸", "Reach / Impressions", "Impressions / Stats · Worldwide", "Impressions / Stats · Targeted Country 🌍", "Channel Members", "Monetization / Watch Time", "Bot Starts", "Poll Votes", "Stars / Boost", "Downloads", "Event Responses", "Friend Requests", "Page Reviews", "Mixed Packages", "Website Traffic", "Report / Spam", "Other Services"];
 
-/** ক্যাটাগরির টাইপ অনুযায়ী ক্রম: Followers/Members → Likes/Reactions → Comments → Shares → Views → বাকি সব।
- *  CATEGORY_ORDER-এ নেই এমন ক্যাটাগরিও (পুরনো/কাস্টম) নামের শব্দ দেখে সঠিক জায়গায় বসে। */
-function pbCatTypeRank(name) {
-  const t = String(name || "").toLowerCase();
-  if (/traffic/.test(t)) return 14;
-  if (/report|spam/.test(t)) return 15;
-  if (/monetiz|watch ?time/.test(t)) return 11;
-  if (/live|pk battle/.test(t)) return 8;
-  if (/story|stories/.test(t)) return 7;
-  if (/\bsaves?\b/.test(t)) return 9;
-  if (/comment/.test(t)) return 3;
-  if (/share|repost|retweet/.test(t)) return 4;
-  if (/package|engagement/.test(t)) return 13;
-  if (/bot start|poll|vote|stars|boost|download|event|friend|review/.test(t)) return 12;
-  if (/reach|impression|stats/.test(t)) return 10;
-  if (/follower|subscriber/.test(t)) return 0;
-  if (/member/.test(t)) return 1;
-  if (/like|react/.test(t)) return 2;
-  if (/view|play|reel|video/.test(t)) return 5;
-  if (/other/.test(t)) return 16;
-  return 17;
+/** ক্যাটাগরি ক্রম — অন্য প্যানেলের মতো সিরিয়ালে: ফলোয়ার/সাবস্ক্রাইবার সবার উপরে,
+ *  তারপর লাইক/রিঅ্যাকশন, ভিউ, কমেন্ট, শেয়ার… (প্ল্যাটফর্ম অনুযায়ী সাজানো)।
+ *  সার্ভারের catorder এই ক্রম বদলাতে পারে না — ওটা শুধু একই টাইপের ভেতরে টাই-ব্রেকার। */
+function pbCatSortKey(name) {
+  const raw = String(name || "");
+  const t = raw.toLowerCase();
+  if (t === "top services") return [-1, 0, 0, 0];
+  let plat = "";
+  if (/^facebook\b/.test(t)) plat = "facebook";
+  else if (/^instagram\b/.test(t)) plat = "instagram";
+  else if (/^youtube\b/.test(t)) plat = "youtube";
+  else if (/^tiktok\b/.test(t)) plat = "tiktok";
+  else if (/^telegram\b/.test(t)) plat = "telegram";
+  else if (/^whatsapp\b/.test(t)) plat = "whatsapp";
+  else if (/^(twitter|x)\b/.test(t)) plat = "twitter";
+  const rest = t.includes(" - ") ? t.slice(t.indexOf(" - ") + 3) : t;
+
+  // টাইপ বের করা (hidden/auto/live/story হলো ভ্যারিয়েন্ট, আলাদা টাইপ নয় — live/story ছাড়া)
+  let type = "other", variant = 0;
+  if (/hidden/.test(rest)) variant = 20;
+  else if (/\bauto\b/.test(rest)) variant = 30;
+  if (/story|stories/.test(rest)) type = "story";
+  else if (/shorts/.test(rest)) type = "shorts";
+  else if (/comment likes?/.test(rest)) { type = "comments"; variant = 10; }
+  else if (/page like/.test(rest) && /follower/.test(rest)) { type = "followers"; variant = 10; }
+  else if (/follower|subscriber/.test(rest)) type = "followers";
+  else if (/member/.test(rest)) { type = "members"; if (/group/.test(rest)) variant = 10; else if (/channel/.test(rest)) variant = 5; }
+  else if (/live/.test(rest) && /view|viewer/.test(rest) && (plat === "facebook" || plat === "youtube")) { type = "views"; variant = 40; }
+  else if (/live|space/.test(rest)) type = "live";
+  else if (/watch ?time|monetiz/.test(rest)) type = "watch";
+  else if (/retweet|repost/.test(rest)) { type = "shares"; variant = 0; }
+  else if (/share/.test(rest)) { type = "shares"; variant = 10; }
+  else if (/like/.test(rest) && /reaction/.test(rest)) type = "likes"; // Auto Likes / Reactions
+  else if (/like/.test(rest)) type = "likes";
+  else if (/reaction|react/.test(rest)) type = "reactions";
+  else if (/\bviews?\b|\bvisits?\b|\bclicks?\b|\bplay\b|impression|reach/.test(rest)) {
+    type = "views";
+    if (/search/.test(rest)) variant = Math.max(variant, 10);
+    else if (/premiere/.test(rest)) variant = Math.max(variant, 20);
+    else if (/adwords/.test(rest)) variant = Math.max(variant, 30);
+    else if (/profile|visit|click/.test(rest)) variant = Math.max(variant, 60);
+    else if (/reels?/.test(rest)) variant = Math.max(variant, 5);
+  }
+  else if (/comment/.test(rest)) type = "comments";
+  else if (/save|bookmark/.test(rest)) type = "saves";
+  else if (/premium|stars|coins|poll|vote|bot|broadcast|community|event|review|friend|download|traffic|report|spam|package|engagement/.test(rest)) {
+    type = "extras";
+    variant = /premium/.test(rest) ? 0 : /stars/.test(rest) ? 10 : /bot/.test(rest) ? 20 : /poll|vote/.test(rest) ? 30 : /broadcast/.test(rest) ? 40 : /community/.test(rest) ? 50 : /event/.test(rest) ? 60 : /review/.test(rest) ? 70 : /coins/.test(rest) ? 80 : 90;
+  }
+
+  // প্ল্যাটফর্ম অনুযায়ী টাইপের সিরিয়াল
+  const ORDER = {
+    facebook:  ["followers", "members", "likes", "reactions", "views", "watch", "comments", "shares", "story", "live", "saves", "extras", "other"],
+    instagram: ["followers", "likes", "views", "comments", "shares", "saves", "story", "live", "reactions", "members", "extras", "other"],
+    youtube:   ["followers", "views", "watch", "likes", "comments", "shares", "live", "shorts", "story", "saves", "extras", "other"],
+    tiktok:    ["followers", "likes", "views", "comments", "shares", "saves", "live", "story", "reactions", "extras", "other"],
+    telegram:  ["members", "views", "reactions", "comments", "story", "live", "extras", "other"],
+    twitter:   ["followers", "likes", "shares", "views", "comments", "saves", "live", "story", "reactions", "extras", "other"],
+    whatsapp:  ["members", "reactions", "views", "extras", "other"],
+    "":        ["followers", "members", "likes", "reactions", "views", "watch", "comments", "shares", "saves", "story", "live", "shorts", "extras", "other"]
+  };
+  const list = ORDER[plat] || ORDER[""];
+  let ti = list.indexOf(type); if (ti === -1) ti = list.length;
+
+  // একই টাইপের ভেতরে: বাংলাদেশি → BD+Mixed → Global → সাধারণ → Real/HQ → Mixed → Cheap
+  let origin = 2;
+  if (plat === "twitter" && type === "followers") {
+    origin = /\breal\b/.test(rest) ? 0 : /\bhq\b|premium/.test(rest) ? 1 : /global|worldwide/.test(rest) ? 2 : /mixed/.test(rest) ? 3 : /cheap/.test(rest) ? 4 : 5;
+  } else if (/bd\+mixed|bd \+ mixed/.test(rest)) origin = 1;
+  else if (/bangladeshi|bangladesh|🇧🇩/.test(rest)) origin = 0;
+  else if (/global|worldwide/.test(rest)) origin = 3;
+  else if (/\breal\b/.test(rest)) origin = 4;
+  else if (/\bhq\b|premium/.test(rest)) origin = 5;
+  else if (/mixed/.test(rest)) origin = 6;
+  else if (/cheap/.test(rest)) origin = 7;
+  return [ti, variant, origin, 0];
 }
 
 function sortCategories(names) {
   const rank = window.PB_CAT_RANK || {};
   return names.slice().sort((a, b) => {
-    // Admin-defined order (Telegram bot) wins over the default order
+    const ka = pbCatSortKey(a), kb = pbCatSortKey(b);
+    for (let i = 0; i < ka.length; i++) { if (ka[i] !== kb[i]) return ka[i] - kb[i]; }
     const ra = rank[a], rb = rank[b];
-    if (ra !== undefined && rb !== undefined) return ra - rb;
-    if (ra !== undefined) return -1;
-    if (rb !== undefined) return 1;
-    const ta = pbCatTypeRank(a), tb = pbCatTypeRank(b);
-    if (ta !== tb) return ta - tb;
+    if (ra !== undefined && rb !== undefined && ra !== rb) return ra - rb;
     const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
-    if (ia === -1 && ib === -1) return String(a).localeCompare(String(b));
-    if (ia === -1) return 1;
-    if (ib === -1) return -1;
-    return ia - ib;
+    if (ia !== -1 && ib !== -1 && ia !== ib) return ia - ib;
+    return String(a).localeCompare(String(b));
   });
 }
 
