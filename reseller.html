@@ -135,6 +135,33 @@ const platName={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tikt
 function go(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
 document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dataset.p===p));window.scrollTo(0,0)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* স্মার্ট সার্চ (স্টুডিওর প্রমাণিত নিয়ম): সাধারণ লেখা দিয়ে খুঁজলে যেকোনো স্টাইল/ফন্টের লেখা আসবে —
+   𝗕𝗼𝗹𝗱/𝐛𝐨𝐥𝐝/𝓼𝓬𝓻𝓲𝓹𝓽/𝔣𝔯𝔞𝔨𝔱𝔲𝔯/𝕕𝕠𝕦𝕓𝕝𝕖/𝚖𝚘𝚗𝚘/ｆｕｌｌｗｉｄｔｈ/ⓒⓘⓡⓒⓛⓔⓓ/ছোট-ক্যাপস/বর্গাকার/দেখতে-একই অক্ষর সব সাধারণ রূপে মেলে।
+   বাংলা/আরবি/ফারসি/দেবনাগরী সংখ্যা = ইংরেজি সংখ্যা। বাংলা স্বরচিহ্ন/নুকতা/হসন্ত ছোঁয়া হয় না। */
+const nk=t=>{t=String(t==null?'':t);try{return t.normalize('NFKC')}catch(e){return t}};
+const SCP={'ᴀ':'a','ʙ':'b','ᴄ':'c','ᴅ':'d','ᴇ':'e','ꜰ':'f','ɢ':'g','ʜ':'h','ɪ':'i','ᴊ':'j','ᴋ':'k','ʟ':'l','ᴍ':'m','ɴ':'n','ᴏ':'o','ᴘ':'p','ǫ':'q','ʀ':'r','ꜱ':'s','ᴛ':'t','ᴜ':'u','ᴠ':'v','ᴡ':'w','ʏ':'y','ᴢ':'z'},SCRE=new RegExp('['+Object.keys(SCP).join('')+']','g');
+const DG0=[0x09E6,0x0660,0x06F0,0x0966,0x0AE6,0x0B66,0x0BE6,0x0C66,0x0CE6,0x0D66,0x0DE6,0x0E50,0x0ED0,0x1040,0x17E0,0x1810,0x1946,0x19D0,0x1A80,0x1A90,0x1B50,0x1BB0,0x1C40,0x1C50,0xA620,0xA8D0,0xA900,0xA9D0,0xA9F0,0xAA50,0xABF0];
+const DGRE=new RegExp('['+DG0.map(b=>'\\u{'+b.toString(16)+'}-\\u{'+(b+9).toString(16)+'}').join('')+']','gu');
+const CFM={};'аa еe оo рp сc уy хx кk мm нh тt вb іi јj ѕs һh ԁd ԝw АA ВB ЕE КK МM НH ОO РP СC ТT ХX ІI ЈJ ЅS αa βb εe ιi κk μu νv οo ρp τt υu χx ωw ΑA ΒB ΕE ΗH ΙI ΚK ΜM ΝN ΟO ΡP ΤT ΧX ΖZ ßss æae œoe øo đd ðd łl þth ħh ŋn ƒf ıi ſs'.split(' ').forEach(z=>{CFM[z[0]]=z.slice(1)});
+const CFRE=new RegExp('['+Object.keys(CFM).join('')+']','g');
+const fold=t=>{let x=nk(t);const bx=b=>c=>String.fromCharCode(97+c.codePointAt(0)-b);
+ x=x.replace(/[\u{1F130}-\u{1F149}]/gu,bx(0x1F130)).replace(/[\u{1F150}-\u{1F169}]/gu,bx(0x1F150)).replace(/[\u{1F170}-\u{1F189}]/gu,bx(0x1F170)).replace(SCRE,c=>SCP[c]).replace(CFRE,c=>CFM[c]);
+ x=x.replace(DGRE,c=>{const cp=c.codePointAt(0);for(const b of DG0)if(cp>=b&&cp<=b+9)return String(cp-b);return c});
+ try{x=x.normalize('NFD').replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20f0\u064b-\u065f\u0670]/g,'')}catch(e){}
+ return x.replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFE00-\uFE0F\uFEFF\u{1BCA0}-\u{1BCA3}\u{E0000}-\u{E0FFF}]/gu,'')};
+const qNorm=text=>' '+fold(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}♻\u{1F1E6}-\u{1F1FF}]+/gu,' ').replace(/([\u{1F1E6}-\u{1F1FF}]{2})/gu,' $1 ').replace(/\s+/g,' ').trim()+' ';
+const qHit=(h,t)=>{if(!t)return true;if(h.indexOf(' '+t+' ')>=0)return true;if(/^\d+$/.test(t))return false;if(t.length<3&&/^[a-z]+$/.test(t))return false;return h.indexOf(' '+t)>=0};
+const ALIAS={};[['real','organic','authentic','genuine'],['hq','highquality'],['nodrop','nondrop'],['norefill'],['instant','instantly'],['cheap','cheapest'],['views','view'],['likes','like'],['followers','follower','follow'],['comments','comment'],['subscribers','subscriber','subs'],['members','member'],['reactions','reaction','react'],['shares','share'],['fb','facebook'],['ig','insta','instagram'],['yt','youtube'],['tg','telegram'],['tt','tiktok'],['bd','bangladesh','bangladeshi','bangla','bengali']].forEach(g=>g.forEach(x=>{ALIAS[x]=(ALIAS[x]||[]).concat(g)}));
+let _qc={},_qn=0;
+function qComp(q0){const k0=fold(q0).toLowerCase().trim();if(_qc[k0])return _qc[k0];let q=k0;
+ q=q.replace(/\bnon?[\s\-]?drop\b/g,'nodrop').replace(/\bnon?[\s\-]?refill\b/g,'norefill').replace(/\bhigh[\s\-]?quality\b/g,'hq');
+ const toks=q.replace(/[^\p{L}\p{M}\p{N}\s♻]+/gu,' ').split(/\s+/).filter(Boolean);
+ const gs=toks.map(t=>({t,g:ALIAS[t]||null}));
+ const f=h=>gs.every(x=>x.g?x.g.some(a=>qHit(h,a)):(qHit(h,x.t)||(x.t.length>=6&&h.replace(/ /g,'').indexOf(x.t)>=0)));
+ if(++_qn>300){_qc={};_qn=0}
+ return _qc[k0]=f}
+const qOKpre=(q,h)=>!String(q||'').trim()||qComp(String(q).trim())(h);
+
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 function token(){return localStorage.getItem('bp_reseller_token')||''}
 function isOnline(){return navigator.onLine}
@@ -174,6 +201,7 @@ async function load(){
  try{localStorage.removeItem('bp_reseller_times')}catch(e){}
  const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+v).then(r=>r.json())));
  D=parts.flat();
+ D.forEach(r=>{r._q=qNorm(r[0]+' '+r[1]+' '+r[3]+' '+(platName[r[4]]||r[4])+' '+r[5])}); /* সার্চের লেখা একবারই সাজানো — প্রতি অক্ষরে পুরো তালিকা নয় */
  if(isOnline()){try{
   localStorage.setItem('bp_reseller_cached_at',new Date().toISOString())}catch(e){}}
  const plats=['',...new Set(D.map(r=>r[4]))];
@@ -186,10 +214,10 @@ async function load(){
 }
 function fillCats(){const cats=[...new Set(D.filter(r=>!plat||r[4]===plat).map(r=>r[5]))].sort();
  $('cat').innerHTML='<option value="">সব ক্যাটেগরি</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('')}
-function apply(){const q=$('q').value.trim().toLowerCase(),cat=$('cat').value;
+function apply(){const q=$('q').value.trim(),cat=$('cat').value;
  filtered=D.filter(r=>(!plat||r[4]===plat)&&(!cat||r[5]===cat)
   &&(!qual||(qual==='good'?timeOf(r)>0:timeOf(r)===0))
-  &&(!q||r[0].toLowerCase().includes(q)||r[3].toLowerCase().includes(q)));
+  &&qOKpre(q,r._q||qNorm(r[0]+' '+r[3])));
  const s=$('sort').value;
  if(s==='price')filtered.sort((a,b)=>a[6]-b[6]);
  else if(s==='fast')filtered.sort((a,b)=>((timeOf(a)||1e12)-(timeOf(b)||1e12))||a[6]-b[6]);
@@ -231,7 +259,7 @@ async function loadOrders(){if(!isOnline()){$('myOrders').innerHTML='📴 অফ
   const os=j.orders||[];
   $('myOrders').innerHTML=os.length?os.map(o=>'<div style="padding:8px 0;border-bottom:1px solid #EEF2F7"><b>#'+esc(o.order_id||o.id||'')+'</b> '+esc(o.service_name||o.service_code||'')+'<br>'+esc(o.status||'')+' • ৳'+Number(o.amount||0).toFixed(2)+'</div>').join(''):'কোনো অর্ডার নেই।';
  }catch(e){$('myOrders').textContent='সংযোগ হয়নি।'}}
-$('q').oninput=apply;$('cat').onchange=apply;$('sort').onchange=apply;
+let _qt=null;$('q').oninput=()=>{clearTimeout(_qt);_qt=setTimeout(apply,120)};$('cat').onchange=apply;$('sort').onchange=apply;
 updOnline();
 load().catch(()=>{$('list').innerHTML='<div class="card err">'+(isOnline()?'ডেটা লোড হয়নি, আবার চেষ্টা করুন।':'📴 অফলাইন — ক্যাশ করা তালিকা পাওয়া যায়নি। একবার অনলাইনে খুলুন, তারপর অফলাইনেও চলবে।')+'</div>'});
 </script></body></html>
