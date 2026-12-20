@@ -120,3 +120,38 @@ body.pb-guest #userDashGuest,body.pb-guest #bdHowItWorks,body.pb-guest #bdTopSer
   .lp-float .lp-fi{width:40px;height:40px;font-size:15px}
   .lp h3{font-size:22px;margin-top:32px}
 }
+
+
+/* ২০২৬-১২-২১: প্ল্যাটফর্মের নামের ভিতরে আলো চলাচল (নরম shine sweep)।
+   নামের অক্ষরে ব্র্যান্ড রঙের হালকা আলো এক পাশ থেকে অন্য পাশে যায়,
+   প্রতিটি কার্ডে আলাদা সময়ে; লেখা সবসময় পড়া যায়। */
+.lp-plat button{position:relative;overflow:hidden}
+.lp-plat button::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.45) 50%,transparent 62%);
+  background-size:250% 100%;background-position:130% 0;
+  animation:lpCardShine 5.6s ease-in-out infinite}
+.lp-plat button:nth-child(2)::after{animation-delay:.8s}
+.lp-plat button:nth-child(3)::after{animation-delay:1.6s}
+.lp-plat button:nth-child(4)::after{animation-delay:2.4s}
+.lp-plat button:nth-child(5)::after{animation-delay:3.2s}
+.lp-plat button:nth-child(6)::after{animation-delay:4s}
+.lp-plat button:nth-child(7)::after{animation-delay:4.8s}
+@keyframes lpCardShine{0%{background-position:130% 0}38%,100%{background-position:-130% 0}}
+.lp-pname{--shine:#7dd3fc;color:var(--text);
+  background-image:linear-gradient(105deg,var(--text) 38%,var(--shine) 50%,var(--text) 62%);
+  background-size:250% 100%;background-position:130% 0;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:lpNameShine 5.6s ease-in-out infinite}
+.lp-plat button[data-lp="facebook"] .lp-pname{--shine:#1877f2}
+.lp-plat button[data-lp="instagram"] .lp-pname{--shine:#d62976;animation-delay:.8s}
+.lp-plat button[data-lp="tiktok"] .lp-pname{--shine:#25c7d9;animation-delay:1.6s}
+.lp-plat button[data-lp="youtube"] .lp-pname{--shine:#ff0033;animation-delay:2.4s}
+.lp-plat button[data-lp="telegram"] .lp-pname{--shine:#229ed9;animation-delay:3.2s}
+.lp-plat button[data-lp="whatsapp"] .lp-pname{--shine:#1eb85a;animation-delay:4s}
+.lp-plat button[data-lp="twitter"] .lp-pname{--shine:#64748b;animation-delay:4.8s}
+@keyframes lpNameShine{0%{background-position:130% 0}38%,100%{background-position:-130% 0}}
+@media (prefers-reduced-motion:reduce){
+  .lp-plat button::after{animation:none;background:none}
+  .lp-pname{animation:none;background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
+}

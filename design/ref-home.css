@@ -126,3 +126,21 @@ body.pb-guest #abLinkQty { display: none !important; }
 #services-view .platform-btn:nth-of-type(7) svg { animation-duration: 3.5s; animation-delay: .2s; }
 #services-view .platform-btn:nth-of-type(8) svg { animation-duration: 4s; animation-delay: .55s; }
 @media (prefers-reduced-motion: reduce) { #services-view .platform-btn svg { animation: none; } }
+
+
+/* ---- ২০২৬-১২-২১: লগইন-করা প্ল্যাটফর্ম গ্রিডে নরম আলোর ঝিলিক ----
+   আইকন-কার্ডের উপর দিয়ে হালকা আলোর ব্যান্ড ধীরে যায়, একেকটায় একেক সময়ে। */
+#services-view .platform-btn{position:relative;overflow:hidden}
+#services-view .platform-btn::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);
+  background-size:250% 100%;background-position:130% 0;
+  animation:pbCardShine 5.6s ease-in-out infinite}
+#services-view .platform-btn:nth-of-type(2)::after{animation-delay:.7s}
+#services-view .platform-btn:nth-of-type(3)::after{animation-delay:1.4s}
+#services-view .platform-btn:nth-of-type(4)::after{animation-delay:2.1s}
+#services-view .platform-btn:nth-of-type(5)::after{animation-delay:2.8s}
+#services-view .platform-btn:nth-of-type(6)::after{animation-delay:3.5s}
+#services-view .platform-btn:nth-of-type(7)::after{animation-delay:4.2s}
+#services-view .platform-btn:nth-of-type(8)::after{animation-delay:4.9s}
+@keyframes pbCardShine{0%{background-position:130% 0}38%,100%{background-position:-130% 0}}
+@media (prefers-reduced-motion:reduce){#services-view .platform-btn::after{animation:none;background:none}}
