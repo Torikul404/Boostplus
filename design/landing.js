@@ -74,12 +74,23 @@
     });
     if (none) none.hidden = shown > 0;
   }
-  form.addEventListener('submit', function (e) {
-    e.preventDefault(); filter(input.value);
-    var t = document.getElementById('lpPrices'); if (t) t.scrollIntoView({ behavior: 'smooth' });
-  });
+  function toCatalog(q) {
+    q = String(q || '').trim(); if (!q) return;
+    filter(q);
+    var all = document.querySelector('.platform-btn[data-platform="all"]');
+    if (all && !all.classList.contains('active')) all.click();
+    var si = document.getElementById('searchInput');
+    var view = document.getElementById('services-view');
+    if (view) view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (si) {
+      si.value = q;
+      si.dispatchEvent(new Event('input', { bubbles: true }));
+      setTimeout(function () { try { si.focus({ preventScroll: true }); } catch (e) {} }, 450);
+    }
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); toCatalog(input.value); });
   input.addEventListener('input', function () { filter(input.value); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-lp-q]'), function (b) {
-    b.addEventListener('click', function () { input.value = b.getAttribute('data-lp-q'); filter(input.value); });
+    b.addEventListener('click', function () { input.value = b.getAttribute('data-lp-q'); toCatalog(input.value); });
   });
 })();

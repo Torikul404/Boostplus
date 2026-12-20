@@ -60,6 +60,7 @@
     var sub = $("lgSub");
     if (sub) sub.textContent = name === "register" ? "ইউজারনেম (নাম বা মোবাইল নম্বর) ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলুন।" : (name === "forgot" ? "আপনার মোবাইল নম্বর বা ইউজারনেম দিন। তারপর পাওয়া কোড ও নতুন পাসওয়ার্ড দিয়ে পাসওয়ার্ড বদলান।" : "আপনার ইউজারনেম বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।");
     msg("", "");
+    try { var u = new URL(location.href); if (name === "register") u.searchParams.set("tab", "register"); else u.searchParams.delete("tab"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch (e) {}
   }
   $("lgTabLogin").addEventListener("click", function () { show("login"); });
   $("lgTabRegister").addEventListener("click", function () { show("register"); });

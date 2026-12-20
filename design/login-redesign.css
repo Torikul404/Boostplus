@@ -33,3 +33,6 @@ body{background:linear-gradient(160deg,#071a30 0%,#0f2a44 55%,#0b3a5c 100%);min-
 .lg-note a{color:#7dd3fc;font-weight:800}
 .pg-foot{color:#93c5fd;text-align:center;padding:0 16px 28px}
 .pg-foot a{color:#bae6fd}
+
+.lg-in{min-width:0}.lg-in::placeholder{font-size:14px;color:#94a3b8}
+@media(max-width:480px){.lg-card{padding:24px 18px}.lg-in{padding:13px 12px}}
