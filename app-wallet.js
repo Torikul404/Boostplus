@@ -559,9 +559,9 @@
 
   function doLogout() {
     clearSession();
-    const msg = document.getElementById("walletMsg");
-    if (msg) msg.textContent = "Logged out";
     refreshWalletUI();
+    // লগআউটের পর অটোমেটিক লগইন পেজে যাবে
+    location.href = "login.html";
   }
 
 
