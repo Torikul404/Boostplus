@@ -56,7 +56,7 @@
     var tabs = $("lgTabs"); tabs.hidden = name === "forgot";
     $("lgTabLogin").setAttribute("aria-selected", String(name === "login"));
     $("lgTabRegister").setAttribute("aria-selected", String(name === "register"));
-    $("lgTitle").textContent = name === "register" ? "নতুন অ্যাকাউন্ট খুলুন" : (name === "forgot" ? "পাসওয়ার্ড বদলান" : "আবার স্বাগতম");
+    $("lgTitle").textContent = name === "register" ? "নতুন অ্যাকাউন্ট খুলুন" : (name === "forgot" ? "পাসওয়ার্ড বদলান" : "সোশ্যাল মিডিয়ায় এগিয়ে থাকুন সবার আগে");
     var sub = $("lgSub");
     if (sub) sub.textContent = name === "register" ? "ইউজারনেম (নাম বা মোবাইল নম্বর) ও কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলুন।" : (name === "forgot" ? "আপনার মোবাইল নম্বর বা ইউজারনেম দিন। তারপর পাওয়া কোড ও নতুন পাসওয়ার্ড দিয়ে পাসওয়ার্ড বদলান।" : "আপনার ইউজারনেম বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।");
     msg("", "");
