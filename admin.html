@@ -1559,7 +1559,7 @@ function orderActionBtns(o) {
     h += b("reorder", "🔄 বাকিটা আবার পাঠান", "solid") + b("refill", "রিফিল") +
       b("complete", "সম্পন্ন করুন") + b("reject", "ক্যানসেল", "danger");
   } else if (st === "Rejected") {
-    if (String(o.paid_from || "").toLowerCase() === "wallet") h += b("refund", "💰 ওয়ালেটে রিফান্ড", "solid");
+    h += b("refund", "💰 ওয়ালেটে রিফান্ড", "solid");
     h += b("delete", "🗑 মুছে ফেলুন", "danger");
   } else if (st === "Completed") {
     if (o.refill_allowed !== false) h += b("refill", "রিফিল");
@@ -1608,7 +1608,7 @@ function orderAction(act, o, btn) {
   } else if (act === "reject") {
     orderUpdate(btn, o, "Rejected", {
       confirm: { title: "অর্ডার বাতিল (Rejected) করবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, বাতিল করুন",
-        warn: "ওয়ালেটে পরিশোধ করা টাকা কাস্টমারের ওয়ালেটে ফেরত যাবে। প্রোভাইডারের অর্ডার এতে বাতিল হবে না।" },
+        warn: "পরিশোধ করা টাকা কাস্টমারের ওয়ালেটে অটো ফেরত যাবে। প্রোভাইডারের অর্ডার এতে বাতিল হবে না।" },
       success: rejectSuccess
     });
   } else if (act === "refund") {
