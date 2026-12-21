@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
+<meta name="admin-build" content="20261222a-countfix">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -537,6 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
+var ADMIN_BUILD = "20261222a-countfix"; // কাউন্টের একটাই সংজ্ঞা: held/today/tickets/users/WA
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -615,7 +617,11 @@ function dayStr(offset) {
   try { return d.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }); }
   catch (e) { return d.toISOString().slice(0, 10); }
 }
-function isToday(s) { return String(s || "").slice(0, 10) === dhakaToday(); }
+function dhakaDayOfMs(ms) {
+  try { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }); }
+  catch (e) { return new Date(ms).toISOString().slice(0, 10); }
+}
+function isToday(s) { var t = parseTs(s); return !!t && dhakaDayOfMs(t) === dhakaToday(); }
 
 function toast(msg, kind) {
   var box = $("#toasts");
@@ -1106,17 +1112,17 @@ function refreshBadges() {
   apiCall("admin_dashboard", {}).then(function (j) {
     if (!isOk(j)) return;
     cacheSet("dashboard", j);
-    var t = j.tickets || {}, top = j.topup || {}, stuck = j.stuck || {};
+    var t = j.tickets || {};
     BADGES.tickets = num(t.open) + num(t.in_progress) || 0;
     BADGES.inbox = num(t.open) || 0;
-    BADGES.orders = num(top.pending) || num(stuck.over) || 0;
+    BADGES.orders = num(j.held && j.held.count) || 0; // শুধু held — TOPUP-অপেক্ষা/দীর্ঘ-চলমান নয়
     paintShell();
     if (currentRoute === "home") HOME.dash = j, renderHome();
   }).catch(function () {});
   apiCall("admin_notif_list", { limit: 100 }).then(function (j) {
     if (!isOk(j)) return;
     cacheSet("notif", j);
-    BADGES.notif = (j.items || []).filter(function (n) { return !n.wa; }).length;
+    BADGES.notif = waTodayUnsent(j);
     paintShell();
     if (currentRoute === "home") { HOME.notif = j; renderHome(); }
   }).catch(function () {});
@@ -1210,9 +1216,36 @@ function orderProgress(o) {
   return { done: done, qty: qty, pct: Math.round(done / qty * 100) };
 }
 function isHeldOrder(o) {
-  if (o.status !== "Pending" && o.status !== "Processing") return false;
-  var note = String(o.note || "");
-  return /not enough funds|insufficient|topup|top-up|FAILED|place manually|hold/i.test(note) && !o.provider_order_id;
+  // ব্যাকএন্ড isHeldOrder_-এর হুবহু একই সংজ্ঞা
+  var st = String(o.status || "").trim().toLowerCase();
+  if (st !== "pending" && st !== "processing") return false;
+  var sc = String(o.service_code || "").trim();
+  if (!sc || sc.toUpperCase() === "TOPUP") return false;
+  if (String(o.provider_order_id || "").trim()) return false;
+  return /PROVIDER_BALANCE_LOW|Waiting provider balance|not enough funds|not enough balance|insufficient (funds|balance|credit)|low balance|place manually|auto-forward (failed|skipped|error)/i.test(String(o.note || ""));
+}
+/* WhatsApp গণনা: শুধু চালু ধরন (kinds) — বন্ধ ধরন (অ্যালার্ট/টিকিট) "যায়নি" নয়।
+   ব্যাকএন্ড wa_counts থাকলে সেটাই (পুরো লগ, ঢাকার আজ); না থাকলে তালিকা থেকে একই নিয়মে। */
+function waKindsOf(j) { return (j && Array.isArray(j.kinds) && j.kinds.length) ? j.kinds : ["new", "done", "fund"]; }
+function waEligible(j, n) { return waKindsOf(j).indexOf(n.k) >= 0; }
+function waTodayUnsent(j) {
+  if (j && j.wa_counts && hasNum(j.wa_counts.today_unsent)) return num(j.wa_counts.today_unsent);
+  var seen = {};
+  return ((j && j.items) || []).filter(function (n) {
+    if (!n.id || seen[n.id]) return false; seen[n.id] = 1;
+    return !n.wa && waEligible(j, n) && dhakaDayOfMs(Math.floor(num(n.id) / 100)) === dhakaToday();
+  }).length;
+}
+function waCountsOf(j) {
+  if (j && j.wa_counts) return j.wa_counts;
+  var seen = {}, c = { today_sent: 0, today_unsent: 0, unsent_all: 0, sent_all: 0 };
+  ((j && j.items) || []).forEach(function (n) {
+    if (!n.id || seen[n.id] || !waEligible(j, n)) return; seen[n.id] = 1;
+    var today = dhakaDayOfMs(Math.floor(num(n.id) / 100)) === dhakaToday();
+    if (n.wa) { c.sent_all++; if (today) c.today_sent++; }
+    else { c.unsent_all++; if (today) c.today_unsent++; }
+  });
+  return c;
 }
 /* daily profit series from admin_stats — shape not pinned in spec, parse defensively */
 function dailySeries(j) {
@@ -1231,7 +1264,19 @@ function dailySeries(j) {
         }
         return null;
       }).filter(Boolean);
-      if (out.length) return out;
+      if (out.length) {
+        var byDate = {};
+        out.forEach(function (d) {
+          var k = String(d.date || "").slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(k)) byDate[k] = d.profit; // ডিডুপ
+        });
+        var filled = [];
+        for (var off = 29; off >= 0; off--) { // শেষ ৩০ ঢাকা-দিন, ফাঁকা দিনে ০
+          var dk = dayStr(off);
+          filled.push({ date: dk, profit: byDate[dk] || 0 });
+        }
+        return filled;
+      }
     }
   }
   return [];
@@ -1313,9 +1358,10 @@ function homeStatValue(id) {
   var d = HOME.dash || {}, p = (HOME.profit && HOME.profit.total) || {};
   switch (id) {
     case "users": {
-      var u = statsUsers(HOME.stats);
+      var u = (d.users && hasNum(d.users.total)) ? num(d.users.total) : statsUsers(HOME.stats);
       if (u == null && HOME.users) u = HOME.users.length;
-      return { value: u == null ? "—" : intFmt(u), delta: u == null ? "" : "সর্বশেষ তালিকা থেকে", route: "users" };
+      var un = (d.users && num(d.users.today_new) > 0) ? "আজ নতুন " + bnNum(num(d.users.today_new)) + " জন" : "";
+      return { value: u == null ? "—" : intFmt(u), delta: un, route: "users" };
     }
     case "todayOrders":
       return { value: intFmt(d.today && d.today.orders), delta: "", route: "orders" };
@@ -1333,8 +1379,8 @@ function homeStatValue(id) {
       };
     }
     case "held": {
-      var held = num(d.topup && d.topup.pending) || num(d.stuck && d.stuck.over);
-      return { value: intFmt(held), numCls: held > 0 ? "red" : "", delta: "টপ-আপের কারণে", route: "orders" };
+      var held = num(d.held && d.held.count);
+      return { value: intFmt(held), numCls: held > 0 ? "red" : "", delta: "প্রোভাইডারে যায়নি", route: "orders" };
     }
     case "provBalance": {
       var bals = balancesOf(HOME.balances).filter(function (b) { return b.ok !== false && hasNum(b.balance); });
@@ -1370,23 +1416,20 @@ function renderHome() {
     '<div class="hero-stat"><div class="hero-num">' + taka0(p.profit) + "</div><small>আজকের লাভ</small></div>" +
     '<div class="hero-stat"><div class="hero-num">' + intFmt(d.today && d.today.orders) + "</div><small>আজকের অর্ডার</small></div>" +
     "</div></section>";
-  /* 3 held alert */
-  var held = num(top.pending) || num(stuck.over);
+  /* 3 held alert — শুধু held সংজ্ঞা (ব্যাকএন্ড dashboard.held), TOPUP-অপেক্ষা/দীর্ঘ-চলমান নয় */
+  var held = num(d.held && d.held.count);
   if (held > 0) {
     h += '<section class="alert-card">' + icBox("pause", "yellow") +
-      '<div class="grow"><b>' + bnNum(held) + "টি অর্ডার টপ-আপের কারণে আটকে আছে</b>" +
-      "<span>প্রোভাইডারে পাঠাতে টপ-আপ লাগবে" +
-      (num(stuck.threshold_hours) ? " · " + bnNum(num(stuck.threshold_hours)) + " ঘণ্টার বেশি আটকে থাকলে ধরা হয়" : "") + "</span></div>" +
+      '<div class="grow"><b>' + bnNum(held) + "টি অর্ডার আটকে আছে — প্রোভাইডারে যায়নি</b>" +
+      "<span>ব্যালেন্স/টপ-আপের কারণে পাঠানো যায়নি, তালিকায় ঠিক এই অর্ডারগুলোই পাবেন</span></div>" +
       '<button type="button" class="btn btn-primary" data-go-held>আটকে থাকা অর্ডার দেখুন</button></section>';
   }
   /* 4 WhatsApp row */
   var items = (HOME.notif && HOME.notif.items) || [];
-  var todayItems = items.filter(function (n) { return isToday(new Date(Math.floor(num(n.id) / 100)).toISOString()); });
-  var waBase = todayItems.length ? todayItems : items;
-  var waSent = waBase.filter(function (n) { return n.wa; }).length;
-  var waUnsent = waBase.length - waSent;
+  var waC = waCountsOf(HOME.notif); // আজ (ঢাকা), শুধু চালু ধরন; সব-সময়ের হিসাবে ফিরে যাবে না
+  var waSent = num(waC.today_sent), waUnsent = num(waC.today_unsent);
   h += '<section class="wa-row">' + icBox("send", "green") +
-    '<div class="grow">WhatsApp: ' + (todayItems.length ? "আজ " : "") +
+    '<div class="grow">WhatsApp: আজ ' +
     '<span class="g">' + bnNum(waSent) + "টি গেছে</span> · " +
     '<span class="r">' + bnNum(waUnsent) + "টি যায়নি</span></div>" +
     '<button type="button" class="btn btn-ghost btn-sm" data-go="notif">নোটিফিকেশন দেখুন</button></section>';
@@ -1405,26 +1448,17 @@ function renderHome() {
   /* 6 chart + donut */
   var range = CZ.chartRange === 30 ? 30 : 7;
   var series = dailySeries(HOME.stats);
-  var todayOrders = (HOME.orders || []).filter(function (o) { return isToday(o.created_at); });
-  var donutParts, donutSub;
-  if (todayOrders.length) {
-    var cnt = function (sts) { return todayOrders.filter(function (o) { return sts.indexOf(o.status) >= 0; }).length; };
-    donutParts = [
-      { label: "সম্পন্ন", value: cnt(["Completed"]), color: "#16A34A" },
-      { label: "চলমান", value: cnt(["Processing", "Approved", "Partial"]), color: "#0EA5E9" },
-      { label: "অপেক্ষমাণ", value: cnt(["Pending"]), color: "#EA580C" },
-      { label: "বাতিল", value: cnt(["Rejected", "Canceled", "Cancelled"]), color: "#DC2626" }
-    ];
-    donutSub = "আজকের " + bnNum(todayOrders.length) + "টি অর্ডার";
-  } else {
-    donutParts = [
-      { label: "সম্পন্ন", value: 0, color: "#16A34A" },
-      { label: "চলমান", value: num(live.processing) + num(live.partial), color: "#0EA5E9" },
-      { label: "অপেক্ষমাণ", value: num(live.pending), color: "#EA580C" },
-      { label: "বাতিল", value: 0, color: "#DC2626" }
-    ];
-    donutSub = "এখন চলমান ও অপেক্ষমাণ অর্ডার";
-  }
+  /* ডোনাট = আজকের কার্ডের একই সংখ্যা: dashboard.today (ডিডুপ, TOPUP বাদ, ঢাকার তারিখ,
+     ৮০-সারির তালিকার ক্যাপ নেই)। লাইভ-চলমান সংখ্যা কখনো "আজ" বলে দেখানো হবে না। */
+  var td = d.today || {};
+  var donutParts = [
+    { label: "সম্পন্ন", value: num(td.completed), color: "#16A34A" },
+    { label: "চলমান", value: num(td.processing) + num(td.approved) + num(td.partial), color: "#0EA5E9" },
+    { label: "অপেক্ষমাণ", value: num(td.pending), color: "#EA580C" },
+    { label: "বাতিল", value: num(td.rejected), color: "#DC2626" }
+  ];
+  if (num(td.other) > 0) donutParts.push({ label: "অন্যান্য", value: num(td.other), color: "#94A3B8" });
+  var donutSub = "আজকের " + bnNum(num(td.orders)) + "টি অর্ডার";
   var donutTotal = donutParts.reduce(function (s, x) { return s + x.value; }, 0);
   h += '<section class="home-grid">' +
     '<div class="panel"><div class="panel-head"><h3>লাভের চার্ট</h3>' +
@@ -1532,7 +1566,7 @@ function loadHome(force) {
 PAGE_LOADERS.home = loadHome;
 
 /* ================= ORDERS ================= */
-var ORD = { view: "all", status: "All", q: "", orders: null, balances: null, dash: null, seq: 0, sel: {}, batch: null };
+var ORD = { view: "all", status: "All", q: "", orders: null, heldList: null, heldTotal: null, balances: null, dash: null, seq: 0, sel: {}, batch: null };
 var ORDER_CHIPS = [
   { id: "All", label: "সব" }, { id: "Processing", label: "চলমান" },
   { id: "Pending", label: "অপেক্ষমাণ" }, { id: "Completed", label: "সম্পন্ন" },
@@ -1603,7 +1637,8 @@ function orderActionBtns(o) {
   return h;
 }
 function findOrder(oid) {
-  return (ORD.orders || []).filter(function (x) { return String(x.order_id) === String(oid); })[0] || null;
+  return (ORD.orders || []).concat(ORD.heldList || [])
+    .filter(function (x) { return String(x.order_id) === String(oid); })[0] || null;
 }
 function refreshOrders() {
   cacheDel("orders_all");
@@ -1956,15 +1991,16 @@ function openTopupSheet(provider) {
 }
 
 function heldOrders() {
+  if (ORD.heldList) return ORD.heldList; // ব্যাকএন্ডের পুরো held তালিকা (ক্যাপ ছাড়া)
   return (ORD.orders || []).filter(isHeldOrder);
 }
 function renderOrders() {
   if (currentRoute !== "orders") return;
   var d = ORD.dash || (cacheGet("dashboard") || {}).data || {};
   var held = heldOrders();
-  var heldCount = Math.max(held.length, num(d.topup && d.topup.pending));
+  var heldCount = (d.held && hasNum(d.held.count)) ? num(d.held.count)
+    : (ORD.heldTotal != null ? ORD.heldTotal : held.length);
   var all = ORD.orders || [];
-  var today = all.filter(function (o) { return isToday(o.created_at); });
   var h = pageHead("অর্ডার", "", "orders");
   h += '<div class="view-tabs">' +
     '<button type="button" class="view-tab' + (ORD.view === "all" ? " active" : "") + '" data-ord-view="all">সব অর্ডার</button>' +
@@ -1973,7 +2009,7 @@ function renderOrders() {
   if (ORD.view === "all") {
     var cnt = function (sts) { return all.filter(function (o) { return sts.indexOf(o.status) >= 0; }).length; };
     h += '<section class="stats cols4">' +
-      statCard({ icon: "cart", color: "purple", label: "আজকের অর্ডার", value: intFmt((d.today && d.today.orders) != null ? d.today.orders : today.length) }) +
+      statCard({ icon: "cart", color: "purple", label: "আজকের অর্ডার", value: intFmt(d.today && d.today.orders) }) +
       statCard({ icon: "pause", color: "red", label: "টপ-আপে আটকে", value: intFmt(heldCount), numCls: heldCount ? "red" : "" }) +
       statCard({ icon: "check", color: "green", label: "সম্পন্ন", value: intFmt(cnt(["Completed"])) }) +
       statCard({ icon: "x", color: "red", label: "বাতিল", value: intFmt(cnt(["Rejected", "Canceled", "Cancelled"])) }) +
@@ -1997,12 +2033,12 @@ function renderOrders() {
     /* held view (demo) */
     var stuckH = num(d.stuck && d.stuck.threshold_hours) || CZ.orderWork.stuckHours || 6;
     h += '<section class="alert-card">' + icBox("alert", "yellow") +
-      '<div class="grow"><b>টপ-আপের কারণে ' + bnNum(heldCount) + "টি অর্ডার প্রোভাইডারে যায়নি</b>" +
-      "<span>" + bnNum(stuckH) + " ঘণ্টার বেশি আটকে থাকলে আটকে ধরা হয়</span></div></section>";
+      '<div class="grow"><b>' + bnNum(heldCount) + "টি অর্ডার প্রোভাইডারে যায়নি</b>" +
+      "<span>ব্যালেন্স/টপ-আপের কারণে আটকে থাকা অর্ডারই এখানে দেখায়</span></div></section>";
     if (ORD.orders == null) { h += skeletonHtml(3); }
     else if (!held.length) {
       h += emptyHtml(heldCount > 0
-        ? "আটকে থাকা অর্ডারের বিস্তারিত তালিকা এখনো যুক্ত হয়নি"
+        ? "তালিকা লোড হচ্ছে — একটু পরে রিফ্রেশ করুন"
         : "কোনো অর্ডার আটকে নেই");
     } else {
       var bals = {};
@@ -2200,6 +2236,10 @@ function loadOrders(force) {
     }),
     apiCall("admin_dashboard", {}).then(function (j) {
       if (isOk(j)) { ORD.dash = j; cacheSet("dashboard", j); }
+    }),
+    apiCall("admin_list", { held: true }).then(function (j) {
+      if (seq !== ORD.seq) return;
+      if (isOk(j)) { ORD.heldList = ordersOf(j); ORD.heldTotal = hasNum(j.held_total) ? num(j.held_total) : ORD.heldList.length; }
     })
   ];
   Promise.allSettled(jobs).then(function () {
@@ -2615,12 +2655,32 @@ PAGE_LOADERS.inbox = loadInbox;
 
 /* ================= SUPPORT: TICKETS ================= */
 var TK = { tickets: null, summary: null, filter: "all", q: "", openId: null, thread: null, draft: "" };
+function ticketCanonStatus(v) {
+  var st = String(v == null || String(v).trim() === "" ? "Open" : v).trim().toLowerCase();
+  return st === "open" ? "Open" : st === "in progress" ? "In Progress" :
+    st === "resolved" ? "Resolved" : st === "closed" ? "Closed" : String(v || "").trim();
+}
+function dedupeTickets(list) {
+  var seen = {}, out = [];
+  (list || []).forEach(function (t) {
+    var id = String(t.ticket_id || "").trim();
+    if (!id || seen[id]) return;
+    seen[id] = 1; t.status = ticketCanonStatus(t.status); out.push(t);
+  });
+  return out;
+}
 function renderTickets() {
   if (currentRoute !== "tickets") return;
-  var list = TK.tickets || [];
+  var list = dedupeTickets(TK.tickets || []);
   var open = list.filter(function (t) { return t.status === "Open" || t.status === "In Progress"; });
   var replied = list.filter(function (t) { return t.last_from === "support"; });
   var closed = list.filter(function (t) { return t.status === "Resolved" || t.status === "Closed"; });
+  /* কার্ড/চিপের সংখ্যা ব্যাজের একই উৎস থেকে (সার্ভারের পুরো গণনা), তালিকার ক্যাপ থেকে নয় */
+  var sc = (TK.summary && TK.summary.counts) || (TK.counts) || null;
+  var openN = sc ? num(sc["Open"]) + num(sc["In Progress"]) : open.length;
+  var repliedN = sc && hasNum(sc.replied) ? num(sc.replied) : replied.length;
+  var closedN = sc ? num(sc["Resolved"]) + num(sc["Closed"]) : closed.length;
+  var totalN = sc && hasNum(sc.total) ? num(sc.total) : list.length;
   var shown = list.filter(function (t) {
     if (TK.filter === "open" && open.indexOf(t) < 0) return false;
     if (TK.filter === "replied" && replied.indexOf(t) < 0) return false;
@@ -2633,16 +2693,16 @@ function renderTickets() {
   });
   var h = pageHead("সাপোর্ট টিকিট", "", "support");
   h += '<section class="stats cols3">' +
-    statCard({ icon: "ticket", color: "yellow", label: "খোলা", value: intFmt(open.length), numCls: open.length ? "yellow" : "" }) +
-    statCard({ icon: "check", color: "green", label: "উত্তর দেওয়া", value: intFmt(replied.length) }) +
-    statCard({ icon: "check", color: "green", label: "বন্ধ / সমাধান", value: intFmt(closed.length) }) +
+    statCard({ icon: "ticket", color: "yellow", label: "খোলা", value: intFmt(openN), numCls: openN ? "yellow" : "" }) +
+    statCard({ icon: "check", color: "green", label: "উত্তর দেওয়া", value: intFmt(repliedN) }) +
+    statCard({ icon: "check", color: "green", label: "বন্ধ / সমাধান", value: intFmt(closedN) }) +
     "</section>";
   h += searchBoxHtml("tkSearch", "টিকিট আইডি, অর্ডার বা মোবাইল", TK.q);
   h += chipsHtml([
-    { id: "all", label: "সব", count: list.length },
-    { id: "open", label: "খোলা", count: open.length },
-    { id: "replied", label: "উত্তর দেওয়া", count: replied.length },
-    { id: "closed", label: "বন্ধ", count: closed.length }
+    { id: "all", label: "সব", count: totalN },
+    { id: "open", label: "খোলা", count: openN },
+    { id: "replied", label: "উত্তর দেওয়া", count: repliedN },
+    { id: "closed", label: "বন্ধ", count: closedN }
   ], TK.filter, "tk-filter");
   if (TK.tickets == null) h += skeletonHtml(4);
   else if (!shown.length) h += emptyHtml("কিছু পাওয়া যায়নি");
@@ -2692,7 +2752,7 @@ function renderTickets() {
       card += '</div><div class="row-side">' + ticketPill(t.status) + "</div></div>";
       return card;
     }).join("") + "</div>";
-    if (list.length >= 200) h += '<p class="page-sub" style="margin-top:8px">সর্বশেষ ২০০টি টিকিট দেখাচ্ছে।</p>';
+    if (totalN > list.length) h += '<p class="page-sub" style="margin-top:8px">সর্বশেষ ' + bnNum(list.length) + "টি টিকিট দেখাচ্ছে (মোট " + bnNum(totalN) + "টি)।</p>";
   }
   $("#content").innerHTML = h;
   document.querySelectorAll("[data-tk-filter]").forEach(function (b) {
@@ -2826,9 +2886,9 @@ function loadTickets() {
   renderTickets();
   spinRefresh(true);
   var jobs = [
-    apiCall("admin_ticket_list", { status: "All", light: true }).then(function (j) {
+    apiCall("admin_ticket_list", { status: "All", light: true, limit: 500 }).then(function (j) {
       if (handleAuthError(j)) return;
-      if (isOk(j)) { TK.tickets = ticketsOf(j); cacheSet("tickets", j); }
+      if (isOk(j)) { TK.tickets = dedupeTickets(ticketsOf(j)); TK.counts = j.counts || null; cacheSet("tickets", j); }
       else if (TK.tickets == null) TK.tickets = [];
     }),
     apiCall("admin_ticket_summary", {}).then(function (j) {
@@ -3668,7 +3728,7 @@ function renderMore() {
 PAGE_LOADERS.more = renderMore;
 
 /* ================= MORE: USERS ================= */
-var USR = { users: null, q: "", filter: "all" };
+var USR = { users: null, total: null, todayNew: null, q: "", filter: "all" };
 function renderUsers() {
   if (currentRoute !== "users") return;
   var users = USR.users || [];
@@ -3678,14 +3738,14 @@ function renderUsers() {
   });
   var h = pageHead("ইউজার", "", "more");
   h += '<section class="stats cols3">' +
-    statCard({ icon: "users", color: "", label: "মোট ইউজার", value: USR.users ? intFmt(users.length) : "—",
-      delta: USR.users ? "সর্বশেষ তালিকা" : "" }) +
-    statCard({ icon: "plus", color: "green", label: "আজ নতুন", value: "—" }) +
+    statCard({ icon: "users", color: "", label: "মোট ইউজার", value: USR.users ? intFmt(USR.total != null ? USR.total : users.length) : "—",
+      delta: (USR.total != null && USR.total > users.length) ? "তালিকায় সর্বশেষ " + bnNum(users.length) + " জন" : "" }) +
+    statCard({ icon: "plus", color: "green", label: "আজ নতুন", value: USR.todayNew != null ? intFmt(USR.todayNew) : "—" }) +
     statCard({ icon: "wallet", color: "green", label: "মোট ব্যালান্স", value: USR.users ? taka0(totalBal) : "—" }) +
     "</section>";
   h += searchBoxHtml("usrSearch", "ইউজারনেম বা 01XXXXXXXXX খুঁজুন", USR.q);
   h += chipsHtml([
-    { id: "all", label: "সব", count: users.length },
+    { id: "all", label: "সব", count: USR.total != null ? USR.total : users.length },
     { id: "NEW", label: "NEW" }, { id: "JUNIOR", label: "JUNIOR" },
     { id: "PRO", label: "PRO" }, { id: "VIP", label: "VIP" }
   ], USR.filter, "usr-filter");
@@ -3736,7 +3796,7 @@ function loadUsers() {
   apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j)) { USR.users = j.users || []; cacheSet("users", j); }
+    if (isOk(j)) { USR.users = j.users || []; USR.total = hasNum(j.total) ? num(j.total) : USR.users.length; USR.todayNew = hasNum(j.today_new) ? num(j.today_new) : null; cacheSet("users", j); }
     else if (USR.users == null) USR.users = [];
     renderUsers();
   }).catch(function () {
@@ -3756,9 +3816,14 @@ function svcList() {
   var speeds = meta.speed || {};
   var discounts = meta.discounts || {};
   var list = [];
+  var catmove = meta.catmove || {}, catcfg = meta.catcfg || {};
   (meta.custom || []).forEach(function (s) {
+    if (s.ov) return; // ov = শুধু নাম/ক্যাটাগরি বদলের রেকর্ড, আলাদা সার্ভিস নয়
+    var key = catmove[String(s.code)] || (String(s.platform || "").toLowerCase() + "|" + (s.category || "Other"));
+    var cfg = catcfg[key] || {};
     list.push({
       code: s.code, name: s.name || ("সার্ভিস " + s.code), platform: s.platform || "",
+      category: cfg.name || key.slice(key.indexOf("|") + 1), catHidden: !!cfg.hide,
       price: s.pricePerK != null ? s.pricePerK : s.price, min: s.min, max: s.max,
       provider: s.provider || "", hidden: !!hidden[String(s.code)],
       speed: speeds[String(s.code)] || s.speed || "", discount: discounts[String(s.code)]
@@ -3779,17 +3844,19 @@ function renderServices() {
   if (currentRoute !== "services") return;
   var list = svcList();
   var shown = list.filter(function (s) {
-    if (SVC.filter === "on" && s.hidden) return false;
-    if (SVC.filter === "off" && !s.hidden) return false;
+    if (SVC.filter === "on" && (s.hidden || s.catHidden)) return false;
+    if (SVC.filter === "off" && !s.hidden && !s.catHidden) return false;
     if (SVC.q && (s.name + " " + s.code + " " + s.provider).toLowerCase().indexOf(SVC.q.toLowerCase()) < 0) return false;
     return true;
   });
-  var h = pageHead("সার্ভিস", "", "more");
+  var catSet = {};
+  list.forEach(function (s) { if (!s.hidden && !s.catHidden && s.category) catSet[s.category] = 1; });
+  var h = pageHead("সার্ভিস", bnNum(Object.keys(catSet).length) + "টি ক্যাটাগরি — সাইটে যেমন দেখায় (Studio-র একই হিসাব)", "more");
   h += searchBoxHtml("svcSearch", "সার্ভিসের নাম বা কোড খুঁজুন", SVC.q);
   h += chipsHtml([
     { id: "all", label: "সব", count: list.length },
-    { id: "on", label: "চালু", count: list.filter(function (s) { return !s.hidden; }).length },
-    { id: "off", label: "বন্ধ", count: list.filter(function (s) { return s.hidden; }).length }
+    { id: "on", label: "চালু", count: list.filter(function (s) { return !s.hidden && !s.catHidden; }).length },
+    { id: "off", label: "বন্ধ", count: list.filter(function (s) { return s.hidden || s.catHidden; }).length }
   ], SVC.filter, "svc-filter");
   if (SVC.meta == null) h += skeletonHtml(4);
   else if (!list.length) h += emptyHtml(NOT_CONNECTED + " — সার্ভিস তালিকা পাওয়া যায়নি");
@@ -3800,6 +3867,7 @@ function renderServices() {
         '<div class="row-main"><div class="row-title">' + esc(trunc(s.name, 56)) + "</div>" +
         '<div class="row-meta">#' + esc(s.code) +
         (s.platform ? " · " + esc(s.platform) : "") +
+        (s.category ? " · " + esc(s.category) : "") +
         (s.min != null ? " · Min " + intFmt(s.min) : "") +
         (s.max != null ? " · Max " + intFmt(s.max) : "") +
         (s.provider ? " · " + esc(s.provider) : "") +
@@ -4626,20 +4694,21 @@ function renderNotif() {
   if (currentRoute !== "notif") return;
   var items = (NOTIF.data && NOTIF.data.items) || [];
   var waOn = !NOTIF.data || !NOTIF.data.wa || NOTIF.data.wa.on !== false;
-  var unsent = items.filter(function (n) { return !n.wa; });
+  var unsent = items.filter(function (n) { return !n.wa && waEligible(NOTIF.data, n); });
+  var unsentN = NOTIF.data ? num(waCountsOf(NOTIF.data).unsent_all) : unsent.length;
   var read = notifReadSet();
   var shown = items.filter(function (n) {
     var kind = NOTIF_KIND[n.k] || NOTIF_KIND.other;
-    if (NOTIF.filter === "unsent" && n.wa) return false;
+    if (NOTIF.filter === "unsent" && (n.wa || !waEligible(NOTIF.data, n))) return false;
     if (["alert", "good", "ticket", "system"].indexOf(NOTIF.filter) >= 0 && kind.cat !== NOTIF.filter) return false;
     if (NOTIF.q && String(n.x || "").toLowerCase().indexOf(NOTIF.q.toLowerCase()) < 0) return false;
     return true;
   });
   var h = pageHead("নোটিফিকেশন", "", "more");
   h += '<section class="wa-bar">' + icBox("send", "green") + '<div class="grow">' +
-    (unsent.length
-      ? "WhatsApp-এ " + bnNum(unsent.length) + "টি নোটিফিকেশন যায়নি — একবারে সব পাঠান"
-      : '<span class="ok">সব নোটিফিকেশন WhatsApp-এ গেছে ✓</span>') +
+    (unsentN
+      ? "WhatsApp-এ যাওয়ার কথা ছিল এমন " + bnNum(unsentN) + "টি নোটিফিকেশন যায়নি — একবারে সব পাঠান"
+      : '<span class="ok">যাওয়ার কথা ছিল এমন সব নোটিফিকেশন WhatsApp-এ গেছে ✓</span>') +
     '</div><button type="button" class="btn btn-primary btn-sm" id="waSendAll"' +
     (unsent.length && waOn ? "" : " disabled") + ">WhatsApp-এ সব পাঠান</button></section>";
   if (NOTIF.data && !waOn) {
@@ -4662,7 +4731,7 @@ function renderNotif() {
     { id: "good", label: "সুখবর" },
     { id: "ticket", label: "টিকিট" },
     { id: "system", label: "সিস্টেম" },
-    { id: "unsent", label: "WhatsApp-এ যায়নি", count: unsent.length }
+    { id: "unsent", label: "WhatsApp-এ যায়নি", count: unsentN }
   ], NOTIF.filter, "notif-filter");
   if (NOTIF.data == null) h += skeletonHtml(4);
   else if (!shown.length) h += emptyHtml(items.length ? "কিছু পাওয়া যায়নি" : "এখনও কোনো বার্তা জমেনি");
@@ -4683,6 +4752,7 @@ function renderNotif() {
         '<div class="row-meta">' + relTime(Math.floor(num(n.id) / 100)) + "</div>" +
         '<div class="row-actions">' +
         (n.wa ? '<span class="pill green">WhatsApp-এ গেছে ✓</span>'
+          : !waEligible(NOTIF.data, n) ? '<span class="pill grey">WhatsApp-এ অটো যায় না</span>'
           : waOn ? '<span class="pill red">WhatsApp-এ যায়নি</span>'
           : '<span class="pill grey">WhatsApp বন্ধ</span>') +
         (!n.wa && waOn ? '<button type="button" class="mini-btn solid" data-wa-one="' + esc(n.id) + '">WhatsApp-এ পাঠান</button>' : "") +
@@ -4762,7 +4832,7 @@ function waSendIds(ids, btn, isAll) {
   }).catch(function () { setBtnBusy(btn, false); });
 }
 function waSendAll(btn) {
-  var unsent = ((NOTIF.data && NOTIF.data.items) || []).filter(function (n) { return !n.wa; });
+  var unsent = ((NOTIF.data && NOTIF.data.items) || []).filter(function (n) { return !n.wa && waEligible(NOTIF.data, n); });
   if (!unsent.length) { toast("পাঠানোর মতো বার্তা নেই"); return; }
   var ids = unsent.map(function (n) { return n.id; }).sort(function (a, b) { return a - b; });
   confirmSheet({
@@ -4788,7 +4858,7 @@ function loadNotif() {
     if (isOk(j)) {
       NOTIF.data = j;
       cacheSet("notif", j);
-      BADGES.notif = (j.items || []).filter(function (n) { return !n.wa; }).length;
+      BADGES.notif = waTodayUnsent(j);
       paintShell();
     } else if (NOTIF.data == null) NOTIF.data = {};
     renderNotif();
