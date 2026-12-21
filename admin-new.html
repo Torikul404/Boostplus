@@ -1148,6 +1148,32 @@ function balBoth(bal, fx) {
   if (cur === "BDT" || cur === "TK") return { usd: v / f, bdt: v, label: taka(v) };
   return { usd: v, bdt: v * f, label: "$" + v.toFixed(2) + " (" + taka(v * f) + ")" };
 }
+/* প্রতি প্রভাইডারের Add Funds পেজ (অ্যাডমিনেই শুধু, নতুন ট্যাবে খুলবে) */
+var PROVIDER_ADDFUNDS = {
+  bdsmmpanel: "https://bdsmmpanel.com/addfunds",
+  getmyfollow: "https://my.getmyfollow.com/addfunds",
+  smmsun: "https://my.smmsun.com/addfunds",
+  smmstarpro: "https://my.smmstarpro.com/addfunds",
+  smmgen: "https://my.smmgen.com/addfunds",
+  smmrx: "https://smmrx.com/addfunds",
+  socialpanel: "https://socialpanel.pro/addfunds",
+  smmxpanel: "https://smmxpanel.com/addfunds",
+  smmx: "https://smmxpanel.com/addfunds",
+  amarboost: "https://amarboost.com/addfunds",
+  growfollows: "https://my.growfollows.com/addfunds"
+};
+function addFundsUrl(provider) {
+  var p = String(provider || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/^my\./, "");
+  var base = p.split(".")[0].replace(/[^a-z0-9]/g, "");
+  if (PROVIDER_ADDFUNDS[base]) return PROVIDER_ADDFUNDS[base];
+  if (/^[a-z0-9-]+(\.[a-z]{2,})+$/.test(p)) return "https://" + p + "/addfunds";
+  return "";
+}
+function topupBtnHtml(provider, solid) {
+  var url = addFundsUrl(provider);
+  if (url) return '<a class="mini-btn' + (solid ? " solid" : "") + '" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none">টপ-আপ করুন ↗</a>';
+  return '<button type="button" class="mini-btn' + (solid ? " solid" : "") + '" data-topup="' + esc(provider || "") + '">টপ-আপ করুন</button>';
+}
 var ORDER_STATUS = {
   Pending: { label: "অপেক্ষমাণ", cls: "yellow" },
   Processing: { label: "চলমান", cls: "blue" },
@@ -2003,7 +2029,7 @@ function renderOrders() {
           "<span>কাস্টমার দিয়েছে: <b>" + taka(paid) + "</b></span>" +
           (miss ? "<span>খরচ পাওয়া যায়নি: " + bnNum(miss) + "টি</span>" : "") +
           '<span>আর টপ-আপ লাগবে: <span class="y" style="font-size:16px">' + (costBdt > 0 ? taka(topBdt) + " ($" + topUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
-          '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(prov) + '">টপ-আপ করুন</button>' +
+          '<div class="row-actions">' + topupBtnHtml(prov, true) +
           '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
           '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div></div>';
       });
@@ -2025,7 +2051,7 @@ function renderOrders() {
           "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span>" +
           '<span>ব্যালেন্স আছে: <span class="r">' + bb.label + "</span></span>" +
           '<span>আর টপ-আপ লাগবে: <span class="y">' + (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
-          '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(o.provider || "") + '">টপ-আপ করুন</button>' +
+          '<div class="row-actions">' + topupBtnHtml(o.provider, true) +
           '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
           '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
           '<div class="row-side"><span class="amt">' + taka(o.amount) + "</span>" + orderPill(o.status) + "</div></div>";
@@ -3928,7 +3954,7 @@ function renderProviders() {
           : isLow ? "⚠ ব্যালান্স কম — টপ-আপ দিন" : "✔ ঠিক আছে") + "</div>" +
         '<div class="row-actions"><button type="button" class="mini-btn" data-prov-sync="' + esc(b.provider || "") + '">সার্ভিস সিঙ্ক</button>' +
         '<button type="button" class="mini-btn ghost" data-prov-detail="' + esc(b.provider || "") + '">বিস্তারিত</button>' +
-        '<button type="button" class="mini-btn ghost" data-prov-topup="' + esc(b.provider || "") + '">টপ-আপ</button></div></div>' +
+        topupBtnHtml(b.provider, false) + '</div></div>' +
         '<div class="row-side"><span class="amt">' +
         (hasNum(b.balance) ? "$" + num(b.balance).toFixed(4) + (b.currency && b.currency !== "USD" ? " " + esc(b.currency) : "") : "—") +
         "</span>" + (isLow ? '<span class="pill yellow">ব্যালান্স কম</span>' : '<span class="pill green">সচল</span>') +
