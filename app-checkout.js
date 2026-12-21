@@ -430,7 +430,11 @@ function startPendingPoll(payload) {
 
   pendingPollInterval = setInterval(async () => {
     try {
-      const res = await fetch(api + "?order_id=" + encodeURIComponent(payload.order_id));
+      let pollToken = "";
+      try { pollToken = localStorage.getItem('pb_wallet_token') || ""; } catch (e) {}
+      const res = await fetch(api + "?order_id=" + encodeURIComponent(payload.order_id)
+        + (payload.whatsapp ? "&mobile=" + encodeURIComponent(payload.whatsapp) : "")
+        + (pollToken ? "&token=" + encodeURIComponent(pollToken) : ""));
       const data = await res.json();
       if (data && !data.error && data.status && data.status !== "Pending") {
         clearInterval(pendingPollInterval);
@@ -473,14 +477,26 @@ window.goToTrack = function() {
   if (trackTab) trackTab.click();
   const idInput = document.getElementById('orderId');
   if (idInput) idInput.value = localStorage.getItem('lastOrderId') || '';
+  const mobileInput = document.getElementById('trackMobile');
+  if (mobileInput && !mobileInput.value) {
+    try { mobileInput.value = localStorage.getItem('pb_wallet_mobile') || ''; } catch (e) {}
+  }
 };
 
 if (document.getElementById('checkStatusBtn')) {
   document.getElementById('checkStatusBtn').addEventListener('click', async () => {
     const orderId = (document.getElementById('orderId').value || "").trim();
+    const trackMobileEl = document.getElementById('trackMobile');
+    const trackMobile = trackMobileEl ? (trackMobileEl.value || "").trim() : "";
+    let trackToken = "";
+    try { trackToken = localStorage.getItem('pb_wallet_token') || ""; } catch (e) {}
     const trackResult = document.getElementById('trackResult');
     if (!orderId) {
-      trackResult.innerHTML = 'Enter an order ID.';
+      trackResult.innerHTML = 'অর্ডার আইডি দিন।';
+      return;
+    }
+    if (!trackMobile && !trackToken) {
+      trackResult.innerHTML = 'অর্ডারটি দেখতে অর্ডার দেওয়ার সময়ের মোবাইল নম্বরটি দিন।';
       return;
     }
     trackResult.innerHTML = 'Checking status...';
@@ -492,11 +508,13 @@ if (document.getElementById('checkStatusBtn')) {
     }
 
     try {
-      const response = await fetch(api + "?order_id=" + encodeURIComponent(orderId));
+      const response = await fetch(api + "?order_id=" + encodeURIComponent(orderId)
+        + (trackMobile ? "&mobile=" + encodeURIComponent(trackMobile) : "")
+        + (trackToken ? "&token=" + encodeURIComponent(trackToken) : ""));
       const data = await response.json();
 
       if (data.error) {
-        trackResult.innerHTML = '<h3 style="color:#f87171; text-align:center;">Order not found!</h3>';
+        trackResult.innerHTML = '<h3 style="color:#f87171; text-align:center;">অর্ডারটি পাওয়া যায়নি। অর্ডার আইডি ও মোবাইল নম্বর ঠিক আছে কি না দেখে আবার চেষ্টা করুন।</h3>';
         return;
       }
 

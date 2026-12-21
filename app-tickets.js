@@ -157,7 +157,7 @@
     const seq = ++lookupSeq;
     showOrderInfo('Looking up order…'); busy(true);
     try {
-      const res = await fetch(api + '?order_id=' + encodeURIComponent(id) + (sessMobileNow() ? '&mobile=' + encodeURIComponent(sessMobileNow()) : ''));
+      const res = await fetch(api + '?order_id=' + encodeURIComponent(id) + (sessMobileNow() ? '&mobile=' + encodeURIComponent(sessMobileNow()) : '') + (sessToken() ? '&token=' + encodeURIComponent(sessToken()) : ''));
       const d = await res.json();
       if (seq !== lookupSeq) return; // a newer lookup is running
       if (!d || d.error) { busy(false); clearKnown(); showOrderInfo('This Order ID was not found — please check the ID again.', 'warn', true); return; }

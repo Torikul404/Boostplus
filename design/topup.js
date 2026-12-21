@@ -242,7 +242,7 @@
       var tries = 0;
       T = setInterval(function () {
         tries++; if (tries > 225) { stop(); return; }
-        fetch(API + "?order_id=" + encodeURIComponent(S.order)).then(function (r) { return r.json(); }).then(function (d) {
+        fetch(API + "?order_id=" + encodeURIComponent(S.order) + (token() ? "&token=" + encodeURIComponent(token()) : "")).then(function (r) { return r.json(); }).then(function (d) {
           var st = String((d && d.status) || "").toLowerCase();
           if (st === "completed") { stop(); S.res = "success"; save(); balance().then(function () { render(); }); }
           else if (st === "rejected" || st === "canceled" || st === "cancelled") { stop(); S.res = "failed"; save(); render(); }

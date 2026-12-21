@@ -273,7 +273,10 @@ if (document.getElementById('finalOrderForm')) {
     // Server-side uniqueness check
     if (api && trx) {
       try {
-        const checkRes = await fetch(api + "?check_txn=" + encodeURIComponent(trx));
+        let checkToken = "";
+        try { checkToken = localStorage.getItem("pb_wallet_token") || ""; } catch (_) {}
+        const checkRes = await fetch(api + "?check_txn=" + encodeURIComponent(trx)
+          + (checkToken ? "&token=" + encodeURIComponent(checkToken) : ""));
         const checkData = await checkRes.json();
         if (checkData && checkData.exists) {
           alert("This TrxID has already been used.");

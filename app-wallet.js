@@ -629,7 +629,7 @@
         if (tfState.orderId) {
           const url = api();
           if (url) {
-            const res = await fetch(url + "?order_id=" + encodeURIComponent(tfState.orderId));
+            const res = await fetch(url + "?order_id=" + encodeURIComponent(tfState.orderId) + "&token=" + encodeURIComponent(getToken()));
             const data = await res.json();
             if (data && String(data.status || "").toLowerCase() === "completed") {
               tfStopTimers();
