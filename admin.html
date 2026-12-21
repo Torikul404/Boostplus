@@ -4088,7 +4088,8 @@ function renderDrop() {
         '<div class="rows" style="margin-top:10px">' + d.recent.slice(0, 20).map(function (r) {
           return '<div class="row-card"><div class="row-main"><div class="row-title">অর্ডার ' + esc(r.order) + " · সার্ভিস " + esc(r.code) + "</div>" +
             '<div class="row-meta">শুরু ' + bnNum(r.start) + " + " + bnNum(r.qty) + " → এখন " + bnNum(r.cur) + " · " + bnNum(Math.round(r.days)) + " দিন পর" +
-            (r.refill_ticket ? " · রিফিল টিকেট " + esc(r.refill_ticket) : "") + "</div></div>" +
+            (r.refill_ticket ? " · রিফিল টিকেট " + esc(r.refill_ticket) : "") + "</div>" +
+            (r.link ? '<div class="row-meta" style="word-break:break-all">🔗 <a href="' + esc(/^https?:\/\//i.test(r.link) ? r.link : "https://" + r.link) + '" target="_blank" rel="noopener noreferrer">' + esc(r.link) + "</a></div>" : "") + "</div>" +
             '<div class="row-side"><span class="amt num">' + r.pct + '%</span></div></div>';
         }).join("") + "</div>";
     }
