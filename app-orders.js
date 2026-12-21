@@ -204,6 +204,33 @@
   // ---------- Report window (স্ট্যাটাস অনুযায়ী অপশন; সার্ভারের can_* ফ্ল্যাগই চূড়ান্ত) ----------
   // Completed/Partial: Fake Complete (+ সার্ভিসে রিফিল থাকলে Refill)। Processing: Cancel + Speed Up।
   // Pending: শুধু Cancel। In Progress/Processing: Cancel + Speed Up সবসময়। Cancelled/Rejected/Refunded: কোনো রিপোর্ট অপশন নেই।
+
+  // সার্ভিসের নাম থেকে রিফিলের মেয়াদ: LifeTime/Lifetime = আজীবন, REFILL 60D = ৬০ দিন, NO REFILL = নেই।
+  function refillInfo(o) {
+    const n = ' ' + String((o && o.service_name) || '').toLowerCase() + ' ';
+    if (/\b(no|non|without)[\s\-]?refill\b/.test(n)) return { has: false, lifetime: false, days: null };
+    if (/life[\s\-]?time/.test(n)) return { has: true, lifetime: true, days: null };
+    const m = n.match(/refill[^0-9a-z]{0,12}(\d{1,3})\s*(d|day|days)\b/)
+      || n.match(/\b(\d{1,3})\s*(d|day|days)\b[^0-9a-z]{0,12}refill/)
+      || n.match(/\br\s?(\d{2,3})\b/);
+    if (m) return { has: true, lifetime: false, days: Number(m[1]) };
+    if (/refill/.test(n)) return { has: true, lifetime: false, days: null };
+    return { has: false, lifetime: false, days: null };
+  }
+  // Refill দেখাবে কি না: সার্ভারের can_refill আগে; পুরনো ক্যাশে ফ্ল্যাগ ভুল থাকলে নামের মেয়াদ দিয়ে মেলানো হয়।
+  function canShowRefill(o) {
+    const k = stKey(o.status);
+    if (k !== 'Completed' && k !== 'Partial') return false;
+    if (o.can_refill === true) return true;
+    const info = refillInfo(o);
+    if (!info.has) return false;
+    if (info.lifetime || o.refill_lifetime) return true;
+    const days = info.days || Number(o.refill_days) || 0;
+    if (!days) return o.can_refill === undefined;
+    const base = Date.parse(o.completed_at || o.created_at || '');
+    if (isNaN(base)) return true;
+    return Date.now() <= base + days * 86400000;
+  }
   function reportOptions(o) {
     const k = stKey(o.status), opts = [];
     if (k === 'Canceled' || /refund/i.test(String(o.status || ''))) return opts;
@@ -211,8 +238,7 @@
       const canFake = o.can_fake_complete === true || o.can_fake_complete === undefined;
       if (canFake) opts.push({ act: 'fakecomplete', icon: 'flag', title: 'Fake Complete',
         sub: 'অর্ডার সম্পন্ন দেখাচ্ছে, কিন্তু আসলে কিছুই পৌঁছায়নি', kind: '' });
-      const nameRefill = /refill/i.test(String(o.service_name || '')) && !/no\s*refill/i.test(String(o.service_name || ''));
-      const canRefill = o.can_refill === true || (o.can_refill === undefined && nameRefill);
+      const canRefill = canShowRefill(o);
       if (canRefill) {
         const wait = Number(o.refill_next_ms) > Date.now();
         opts.push({ act: 'refill', icon: 'sync', title: 'Refill',
@@ -431,7 +457,7 @@
     const startLine = sc == null ? '' : '<div class="oh-mut" style="margin-top:6px">Start count: ' + num(sc) + '</div>';
     // Actions: Refill (Completed/Partial, রিফিল থাকলে) + Report (Cancelled ছাড়া সব স্ট্যাটাসে, অপশন থাকলে)।
     const acts = [];
-    if (o.can_refill && (k === 'Completed' || k === 'Partial')) {
+    if (canShowRefill(o)) {
       const wait = Number(o.refill_next_ms) > Date.now();
       acts.push('<button type="button" class="oh-btn soft small" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="আবার রিফিল পাঠানো যাবে ' + esc(waitLabel(o.refill_next_ms)) + ' পরে"' : '') + '>Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
     }
@@ -495,16 +521,22 @@ async function load(force) {
     if (!all.length) {
       const cached = readOrdersCache();
       if (cached && cached.length) { all = cached; counts(); }
-      render();
     }
+    render();   // ক্যাশ/আগের ডেটা সঙ্গে সঙ্গে, নতুনটা ব্যাকগ্রাউন্ডে
     try {
       const url = apiUrl();
       if (!url) throw new Error('API is not configured');
-      const res = await fetch(url, {
-        method: 'POST', mode: 'cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'wallet_auth', sub: 'orders', token: token() })
-      });
+      const ctl = ('AbortController' in window) ? new AbortController() : null;
+      const tm = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST', mode: 'cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'wallet_auth', sub: 'orders', token: token() }),
+          signal: ctl ? ctl.signal : undefined
+        });
+      } finally { if (tm) clearTimeout(tm); }
       const d = await res.json();
       if (d && d.ok) {
         all = (d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; });
@@ -553,7 +585,7 @@ async function load(force) {
       if (b) doAction(b);
     });
     $('ohLoginBtn').addEventListener('click', openWallet);
-    document.addEventListener('pb:orders-open', () => load(false));
+    document.addEventListener('pb:orders-open', () => load(true));
     // quietly refresh while the page is open and something is still in progress
     setInterval(() => {
       const v = $('orders-view');
@@ -563,7 +595,8 @@ async function load(force) {
   }
   wire();
   // deep link /#orders (the sidebar router ran before this file loaded)
-  if ((location.hash || '') === '#orders') load(false);
+  if ((location.hash || '') === '#orders') load(true);
+  if (token()) setTimeout(() => load(false), 800);   // ইনস্ট্যান্ট হিস্ট্রির জন্য আগেই ক্যাশ
 
   /** ধাপ ১৭: সহায়তা পাতা এখান থেকে অর্ডারের can_* ফ্ল্যাগ পড়ে (শুধু পড়া; লগইন না থাকলে খালি) */
   window.PB_ORDERS = {

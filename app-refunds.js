@@ -16,6 +16,10 @@
   const token = () => { try { return localStorage.getItem(LS_TOKEN) || ''; } catch (e) { return ''; } };
   const apiUrl = () => (typeof sheetApi === 'function' ? sheetApi() : '') || window.BOOSTPLUS_SHEET_API || '';
   const lc = (v) => String(v == null ? '' : v).trim().toLowerCase();
+  const mobile = () => { try { return localStorage.getItem('pb_wallet_mobile') || ''; } catch (e) { return ''; } };
+  const cacheKey = () => 'pb_refunds_cache_' + mobile();
+  function readCache() { try { const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); return c && Array.isArray(c.rows) ? c.rows : null; } catch (e) { return null; } }
+  function saveCache() { try { localStorage.setItem(cacheKey(), JSON.stringify({ at: Date.now(), rows: rows.slice(0, 300) })); } catch (e) {} }
 
   let rows = [];            // normalised refunds, newest first
   let filter = 'all';
@@ -121,16 +125,21 @@
   async function load(force) {
     const main = $('rfdMain'); if (!main) return;
     if (!token()) { rows = []; paint(); return; }
-    if (loading) return;
-    if (!force && loadedAt && Date.now() - loadedAt < 20000) { paint(); return; }
+    if (loading) { paint(); return; }
+    if (!rows.length) { const c = readCache(); if (c && c.length) rows = c; }
+    paint();   // ক্যাশ থাকলে সঙ্গে সঙ্গে দেখাও, নতুন ডেটা ব্যাকগ্রাউন্ডে আসবে
+    if (!force && loadedAt && Date.now() - loadedAt < 20000) return;
     loading = true; failed = false;
-    if (!rows.length) paint();
     try {
       const url = apiUrl();
       if (!url) throw new Error('no api');
       const post = async (body) => {
-        const res = await fetch(url, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-        return res.json();
+        const ctl = ('AbortController' in window) ? new AbortController() : null;
+        const tm = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+        try {
+          const res = await fetch(url, { method: 'POST', mode: 'cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+          return await res.json();
+        } finally { if (tm) clearTimeout(tm); }
       };
       // 1) dedicated list (all refunds, with order info). 2) fallback for an older Code.gs: latest 100 ledger rows.
       let d = await post({ action: 'wallet_auth', sub: 'refunds', token: token(), limit: 300 });
@@ -157,14 +166,12 @@
       if (bt) bt.textContent = full
         ? 'Refunds are added to your wallet balance right away. This list shows all the refunds on your account.'
         : 'Refunds are added to your wallet balance right away. This list shows refunds from your latest 100 wallet entries.';
-    } catch (e) { failed = true; }
-    // order names / status / "View order" come from the same feed as the Orders page.
-    // PB_ORDERS.ensure() returns at once when the Orders page is already loading it,
-    // so look again a few times until every refund that can be matched has been matched.
-    const matched = () => rows.filter((r) => orderOf(r.ref)).length;
-    try { if (window.PB_ORDERS && PB_ORDERS.ensure) await PB_ORDERS.ensure(); } catch (e) {}
+    } catch (e) { if (!rows.length) failed = true; }
+    if (rows.length) saveCache();
     loading = false;
-    paint();
+    paint();   // রিফান্ড এলেই দেখাও — অর্ডার ফিডের জন্য অপেক্ষা নয়
+    const matched = () => rows.filter((r) => orderOf(r.ref)).length;
+    try { if (window.PB_ORDERS && PB_ORDERS.ensure) PB_ORDERS.ensure().then(() => paint()).catch(() => {}); } catch (e) {}
     let seen = matched();
     for (let i = 0; i < 6 && rows.length && seen < rows.length; i++) {
       await new Promise((r) => setTimeout(r, 600));
@@ -194,7 +201,7 @@
 
   function wire() {
     if (!$('refunds-view')) return;
-    document.addEventListener('pb:refunds-open', () => load(false));
+    document.addEventListener('pb:refunds-open', () => load(true));
     $('rfdSearch').addEventListener('input', () => { shown = PAGE; paint(); });
     $('rfdPills').addEventListener('click', (e) => {
       const b = e.target.closest('.rf-rf-pill'); if (!b) return;
@@ -223,9 +230,11 @@
       const v = $('refunds-view');
       if (!v || v.style.display === 'none' || document.visibilityState !== 'visible' || loading) return;
       load(true);
-    }, 60000);
+    }, 20000);
   }
   wire();
   // deep link /#refunds (the sidebar router ran before this file loaded)
-  if ((location.hash || '') === '#refunds') load(false);
+  if ((location.hash || '') === '#refunds') load(true);
+  // ইনস্ট্যান্ট খোলার জন্য লগইন থাকলে আগেই ক্যাশ ভরে রাখো
+  if (token()) setTimeout(() => load(false), 1200);
 })();
