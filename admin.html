@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261222a-countfix">
+<meta name="admin-build" content="20261222b-topupbtn">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -463,7 +463,6 @@ button[disabled]{opacity:.65;pointer-events:none}
 .detail-grid>div{background:var(--surface-muted,#f1f7fd);border-radius:10px;padding:8px 10px}
 .detail-grid span{display:block;font-size:11.5px;color:var(--muted,#5b7186)}
 .detail-grid b{font-size:14px;word-break:break-word}
-
 </style>
 <script>
 /* theme + accent before paint — no flash */
@@ -538,7 +537,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261222a-countfix"; // কাউন্টের একটাই সংজ্ঞা: held/today/tickets/users/WA
+var ADMIN_BUILD = "20261222b-topupbtn"; // আটকে থাকা অর্ডার কার্ডেই টপ-আপ বাটন + হিসাব
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1224,6 +1223,30 @@ function isHeldOrder(o) {
   if (String(o.provider_order_id || "").trim()) return false;
   return /PROVIDER_BALANCE_LOW|Waiting provider balance|not enough funds|not enough balance|insufficient (funds|balance|credit)|low balance|place manually|auto-forward (failed|skipped|error)/i.test(String(o.note || ""));
 }
+/* শুধু আটকে থাকা অর্ডার কার্ডে টপ-আপের হিসাব (সব অর্ডারে নয়)।
+   প্রভাইডার চার্জ − থাকা ব্যালেন্স = আর টপ-আপ লাগবে (প্রভাইডারের নিজের হিসাবে)। */
+function provKeyOf(p) {
+  return String(p || "").trim().toLowerCase().replace(/^https?:\/\//, "")
+    .replace(/^www\./, "").replace(/^my\./, "").split(".")[0].replace(/[^a-z0-9]/g, "");
+}
+function balanceForProvider(provider) {
+  var k = provKeyOf(provider);
+  if (!k || typeof ORD === "undefined") return null;
+  return balancesOf(ORD.balances).filter(function (b) {
+    return provKeyOf(b.provider) === k;
+  })[0] || null;
+}
+function heldTopupInfoHtml(o) {
+  if (!isHeldOrder(o)) return "";
+  var bb = balBoth(balanceForProvider(o.provider), o.provider_fx_bdt);
+  var needBdt = Math.max(0, chargeBdtOf(o) - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
+  var needUsd = Math.max(0, chargeUsdOf(o) - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
+  return '<div class="detail-line"><span>প্রভাইডার চার্জ: <b>' +
+    (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
+    "<span>ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
+    '<span>আর টপ-আপ লাগবে: <span class="y">' +
+    (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" : "—") + "</span></span></div>";
+}
 /* WhatsApp গণনা: শুধু চালু ধরন (kinds) — বন্ধ ধরন (অ্যালার্ট/টিকিট) "যায়নি" নয়।
    ব্যাকএন্ড wa_counts থাকলে সেটাই (পুরো লগ, ঢাকার আজ); না থাকলে তালিকা থেকে একই নিয়মে। */
 function waKindsOf(j) { return (j && Array.isArray(j.kinds) && j.kinds.length) ? j.kinds : ["new", "done", "fund"]; }
@@ -1591,6 +1614,7 @@ function orderCard(o) {
   if (o.note && /FAILED|not enough funds|error/i.test(o.note)) {
     h += '<div class="row-meta" style="color:var(--red)">' + esc(trunc(o.note, 110)) + "</div>";
   }
+  h += heldTopupInfoHtml(o);
   h += '<div class="row-actions">' +
     '<label class="ord-sel"><input type="checkbox" data-ord-sel="' + esc(o.order_id) + '"' +
     (ORD.sel[String(o.order_id)] ? " checked" : "") + ' aria-label="বাছুন"></label>' +
@@ -1618,8 +1642,10 @@ function orderActionBtns(o) {
       '" data-ord-act="' + act + '" data-oid="' + id + '">' + label + "</button>";
   }
   if (st === "Pending") {
+    if (isHeldOrder(o)) h += topupBtnHtml(o.provider, true);
     h += b("approve", "✅ চালু করুন", "solid") + b("reject", "ক্যানসেল", "danger");
   } else if (st === "Processing" || st === "Approved") {
+    if (isHeldOrder(o)) h += topupBtnHtml(o.provider, true);
     if ((orderFailed(o) || !orderEvidence(o)) &&
         !/cancel/i.test(String(o.live_provider_status || "")))
       h += b("retryfwd", "🔄 API-তে আবার পাঠান", "solid");
@@ -2055,7 +2081,7 @@ function renderOrders() {
         var costBdt = list.reduce(function (s, o) { return s + chargeBdtOf(o); }, 0);
         var paid = list.reduce(function (s, o) { return s + num(o.amount); }, 0);
         var miss = list.filter(function (o) { return o.cost_missing; }).length;
-        var bb = balBoth(bals[prov], list[0] && list[0].provider_fx_bdt);
+        var bb = balBoth(balanceForProvider(prov), list[0] && list[0].provider_fx_bdt);
         var topUsd = Math.max(0, costUsd - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
         var topBdt = Math.max(0, costBdt - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
         h += '<div class="panel"><div class="row-title">' + esc(prov) +
@@ -2074,7 +2100,7 @@ function renderOrders() {
         '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
         '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div>';
       h += '<div class="rows">' + held.map(function (o) {
-        var bb = balBoth(bals[o.provider], o.provider_fx_bdt);
+        var bb = balBoth(balanceForProvider(o.provider), o.provider_fx_bdt);
         var needBdt = Math.max(0, chargeBdtOf(o) - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
         var needUsd = Math.max(0, chargeUsdOf(o) - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
         return '<div class="row-card">' + icBox("pause", "red") +
@@ -2218,6 +2244,10 @@ function loadOrders(force) {
     var cached = cacheGet("orders_all");
     if (cached && ORD.status === "All" && !ORD.q) ORD.orders = ordersOf(cached.data);
   }
+  if (ORD.balances == null) {
+    var cachedBal = cacheGet("balances");
+    if (cachedBal) ORD.balances = cachedBal.data;
+  }
   renderOrders();
   spinRefresh(true);
   var params = { status: ORD.status };
@@ -2247,7 +2277,86 @@ function loadOrders(force) {
     if (seq === ORD.seq) renderOrders();
   });
 }
-PAGE_LOADERS.orders = loadOrders;
+/* ইনস্ট্যান্ট আপডেট: অর্ডার পেজ খোলা থাকলে প্রতি ১০ সেকেন্ডে ব্যালেন্স + আটকে থাকা
+   তালিকা দেখা হয়। টপ-আপের পর ব্যালেন্স বাড়লে সার্ভার অর্ডার ছেড়ে দেয়, কার্ডের
+   বাটন/হিসাব রিফ্রেশ ছাড়াই বদলে যায়। বদল না হলে আবার আঁকা হয় না। */
+var ORD_POLL = { busy: false, sig: "", timer: null };
+function ordPollSig() {
+  var bals = balancesOf(ORD.balances).map(function (b) {
+    return provKeyOf(b.provider) + ":" + b.balance;
+  }).sort().join(",");
+  var held = (ORD.heldList || []).map(function (o) {
+    return o.order_id + ":" + o.status + ":" + (o.provider_order_id || "") + ":" + chargeBdtOf(o);
+  }).sort().join(",");
+  return bals + "|" + held + "|" + (ORD.heldTotal == null ? "" : ORD.heldTotal);
+}
+function pollOrdersInstant() {
+  if (ORD_POLL.busy || currentRoute !== "orders" || document.hidden || !getToken()) return;
+  var sheet = $("#sheetBackdrop");
+  if (sheet && !sheet.hidden) return;
+  var ae = document.activeElement;
+  if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && ae.type !== "checkbox") return;
+  ORD_POLL.busy = true;
+  var prevHeld = {};
+  (ORD.heldList || []).forEach(function (o) { prevHeld[String(o.order_id)] = 1; });
+  var hasHeld = (ORD.heldTotal || 0) > 0 || (ORD.heldList || []).length > 0;
+  Promise.allSettled([
+    /* আটকে থাকা অর্ডার থাকলে force: ২ মিনিটের ব্যালেন্স ক্যাশ এড়িয়ে টপ-আপ
+       সঙ্গে সঙ্গে ধরা পড়ে ও সার্ভার অর্ডার ছেড়ে দেয় */
+    apiCall("admin_balances", hasHeld ? { force: true } : {}),
+    apiCall("admin_list", { held: true })
+  ]).then(function (res) {
+    ORD_POLL.busy = false;
+    if (currentRoute !== "orders") return;
+    var changed = false, released = false;
+    if (res[0].status === "fulfilled" && isOk(res[0].value)) {
+      ORD.balances = res[0].value; cacheSet("balances", res[0].value);
+    }
+    if (res[1].status === "fulfilled" && isOk(res[1].value)) {
+      var held = ordersOf(res[1].value);
+      ORD.heldList = held;
+      ORD.heldTotal = hasNum(res[1].value.held_total) ? num(res[1].value.held_total) : held.length;
+      var nowHeld = {};
+      held.forEach(function (o) {
+        nowHeld[String(o.order_id)] = 1;
+        /* কার্ডের তথ্য হেল্ড তালিকা থেকে মিলিয়ে নেওয়া */
+        (ORD.orders || []).forEach(function (x, i) {
+          if (String(x.order_id) === String(o.order_id)) ORD.orders[i] = Object.assign({}, x, o);
+        });
+      });
+      Object.keys(prevHeld).forEach(function (id) { if (!nowHeld[id]) released = true; });
+    }
+    var sig = ordPollSig();
+    if (sig !== ORD_POLL.sig) { ORD_POLL.sig = sig; changed = true; }
+    if (released) {
+      /* অর্ডার ছাড়া পেয়েছে — পুরো তালিকা এনে কার্ড ইনস্ট্যান্ট বদলানো */
+      var params = { status: ORD.status };
+      if (ORD.q) params.q = ORD.q;
+      apiCall("admin_list", params).then(function (j) {
+        if (currentRoute !== "orders" || !isOk(j)) return;
+        ORD.orders = ordersOf(j);
+        if (ORD.status === "All" && !ORD.q) cacheSet("orders_all", j);
+        renderOrders();
+        refreshBadges();
+      });
+      apiCall("admin_dashboard", {}).then(function (j) {
+        if (isOk(j)) { ORD.dash = j; cacheSet("dashboard", j); if (currentRoute === "orders") renderOrders(); }
+      });
+    } else if (changed) {
+      renderOrders();
+    }
+  });
+}
+function startOrdersPoll() {
+  if (ORD_POLL.timer) return;
+  ORD_POLL.sig = ordPollSig();
+  ORD_POLL.timer = setInterval(pollOrdersInstant, 10000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) pollOrdersInstant();
+  });
+  window.addEventListener("focus", pollOrdersInstant);
+}
+PAGE_LOADERS.orders = function (force) { startOrdersPoll(); loadOrders(force); };
 
 /* ================= TASKS (assembled client-side, spec §6) ================= */
 var TASKS = { items: null, filter: "all", q: "", warn: "" };
@@ -5174,7 +5283,6 @@ function init() {
   pulseSchedule(800);
 }
 init();
-
 </script>
 <script>
 /* Android অ্যাপে (Capacitor) নেটিভ ব্রিজ: পুশ, বায়োমেট্রিক লক, সিকিউর টোকেন */
