@@ -1138,6 +1138,16 @@ function balancesOf(j) {
   }
   return [];
 }
+/* প্রভাইডারের নিজের হিসাব: চার্জ (ফি/মার্কআপ ছাড়া) − ব্যালেন্স = টপ-আপ লাগবে।
+   ব্যালেন্স USD বা BDT যেটাতেই আসুক, প্রভাইডারের রূপান্তর (fx) দিয়ে মেলানো হয়। */
+function chargeBdtOf(o) { return num(o.provider_charge_bdt) > 0 ? num(o.provider_charge_bdt) : num(o.provider_cost_bdt); }
+function chargeUsdOf(o) { return num(o.provider_charge_usd) > 0 ? num(o.provider_charge_usd) : num(o.provider_cost_usd); }
+function balBoth(bal, fx) {
+  if (!bal || !hasNum(bal.balance)) return { usd: null, bdt: null, label: "—" };
+  var v = num(bal.balance), cur = String(bal.currency || "USD").toUpperCase(), f = num(fx) > 0 ? num(fx) : 131;
+  if (cur === "BDT" || cur === "TK") return { usd: v / f, bdt: v, label: taka(v) };
+  return { usd: v, bdt: v * f, label: "$" + v.toFixed(2) + " (" + taka(v * f) + ")" };
+}
 var ORDER_STATUS = {
   Pending: { label: "অপেক্ষমাণ", cls: "yellow" },
   Processing: { label: "চলমান", cls: "blue" },
@@ -1979,22 +1989,20 @@ function renderOrders() {
       h += '<div class="prov-grid">';
       Object.keys(byProv).forEach(function (prov) {
         var list = byProv[prov];
-        var costUsd = list.reduce(function (s, o) { return s + num(o.provider_cost_usd); }, 0);
-        var costBdt = list.reduce(function (s, o) { return s + num(o.provider_cost_bdt); }, 0);
+        var costUsd = list.reduce(function (s, o) { return s + chargeUsdOf(o); }, 0);
+        var costBdt = list.reduce(function (s, o) { return s + chargeBdtOf(o); }, 0);
         var paid = list.reduce(function (s, o) { return s + num(o.amount); }, 0);
         var miss = list.filter(function (o) { return o.cost_missing; }).length;
-        var bal = bals[prov];
-        var balUsd = (bal && hasNum(bal.balance)) ? num(bal.balance) : null;
-        var topUsd = Math.max(0, costUsd - (balUsd == null ? 0 : balUsd));
-        var topBdt = costUsd > 0 ? costBdt * topUsd / costUsd : 0;
+        var bb = balBoth(bals[prov], list[0] && list[0].provider_fx_bdt);
+        var topUsd = Math.max(0, costUsd - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
+        var topBdt = Math.max(0, costBdt - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
         h += '<div class="panel"><div class="row-title">' + esc(prov) +
           ' <span class="pill red">' + bnNum(list.length) + "টি আটকে</span></div>" +
-          '<div class="detail-line"><span>ব্যালেন্স: <b>' +
-          (balUsd != null ? "$" + balUsd.toFixed(2) : "—") + "</b></span>" +
-          "<span>আসল খরচ: <b>" + (costUsd > 0 ? "$" + costUsd.toFixed(2) + " (" + taka(costBdt) + ")" : "পাওয়া যায়নি") + "</b></span>" +
+          '<div class="detail-line"><span>প্রভাইডার চার্জ: <b>' + (costBdt > 0 ? taka(costBdt) + " ($" + costUsd.toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
+          "<span>ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
           "<span>কাস্টমার দিয়েছে: <b>" + taka(paid) + "</b></span>" +
           (miss ? "<span>খরচ পাওয়া যায়নি: " + bnNum(miss) + "টি</span>" : "") +
-          '<span>টপ-আপ লাগবে: <span class="y" style="font-size:16px">' + (costUsd > 0 ? "$" + topUsd.toFixed(2) + " (" + taka0(topBdt) + ")" : "—") + "</span></span></div>" +
+          '<span>আর টপ-আপ লাগবে: <span class="y" style="font-size:16px">' + (costBdt > 0 ? taka(topBdt) + " ($" + topUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
           '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(prov) + '">টপ-আপ করুন</button>' +
           '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
           '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div></div>';
@@ -2004,17 +2012,19 @@ function renderOrders() {
         '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
         '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div>';
       h += '<div class="rows">' + held.map(function (o) {
-        var bal = bals[o.provider];
+        var bb = balBoth(bals[o.provider], o.provider_fx_bdt);
+        var needBdt = Math.max(0, chargeBdtOf(o) - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
+        var needUsd = Math.max(0, chargeUsdOf(o) - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
         return '<div class="row-card">' + icBox("pause", "red") +
           '<div class="row-main"><div class="row-title">' + esc(o.service_name || o.service_code || "সার্ভিস") +
           ' <span class="pill red">আটকে আছে</span></div>' +
           '<div class="row-meta">#' + esc(o.order_id) + (o.whatsapp ? " · " + esc(o.whatsapp) : "") +
           " · " + relTime(o.created_at) + " থেকে আটকে</div>" +
           '<div class="detail-line"><span>প্রোভাইডার: ' + esc(o.provider || "—") + "</span>" +
-          "<span>আসল খরচ: " + (num(o.provider_cost_usd) > 0 ? "$" + num(o.provider_cost_usd).toFixed(2) + " (" + taka(o.provider_cost_bdt) + ")" : "পাওয়া যায়নি") + "</span>" +
+          "<span>প্রভাইডার চার্জ: " + (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</span>" +
           "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span>" +
-          '<span>ব্যালেন্স: <span class="r">' + (bal && hasNum(bal.balance) ? "$" + num(bal.balance).toFixed(2) : "—") + "</span></span>" +
-          '<span>টপ-আপ লাগবে: <span class="y">' + (num(o.provider_cost_usd) > 0 ? "$" + Math.max(0, num(o.provider_cost_usd) - (bal && hasNum(bal.balance) ? num(bal.balance) : 0)).toFixed(2) : "—") + "</span></span></div>" +
+          '<span>ব্যালেন্স আছে: <span class="r">' + bb.label + "</span></span>" +
+          '<span>আর টপ-আপ লাগবে: <span class="y">' + (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
           '<div class="row-actions"><button type="button" class="mini-btn solid" data-topup="' + esc(o.provider || "") + '">টপ-আপ করুন</button>' +
           '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
           '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
