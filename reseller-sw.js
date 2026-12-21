@@ -2,7 +2,7 @@
    অনলাইনে সবসময় নতুন পেজ/ক্যাটালগ আনে ও ক্যাশ হালনাগাদ করে;
    অফলাইনে শেষ ক্যাশ করা পেজ ও সার্ভিস তালিকা দেখায়।
    লগইন/অর্ডার (POST API) কখনো ক্যাশ হয় না — অনলাইন ছাড়া চলবে না। */
-const CACHE = 'bp-reseller-v2';
+const CACHE = 'bp-reseller-v3';
 const SHELL = ['/reseller.html', '/reseller'];
 const DATA = [1,2,3,4,5,6,7,8].map(i => '/reseller-data-' + i + '.json');
 
@@ -38,7 +38,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const fresh = await fetch(req);            // অনলাইন: নতুনটাই, ক্যাশও হালনাগাদ
+      const fresh = await fetch(req, { cache: 'no-store' });            // অনলাইন: নতুনটাই, ক্যাশও হালনাগাদ
       if (fresh.ok) c.put(isShell ? '/reseller.html' : url.pathname, fresh.clone());
       return fresh;
     } catch (err) {

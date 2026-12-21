@@ -1912,7 +1912,11 @@
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function (e) { console.log("SW reg failed", e); });
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+      var chk = function () { try { reg.update(); } catch (e) {} };
+      chk(); setInterval(chk, 60000);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) chk(); });
+    }).catch(function (e) { console.log("SW reg failed", e); });
   });
 }
 </script>
