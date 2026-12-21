@@ -1146,7 +1146,13 @@ function balancesOf(j) {
 }
 /* প্রভাইডারের নিজের হিসাব: চার্জ (ফি/মার্কআপ ছাড়া) − ব্যালেন্স = টপ-আপ লাগবে।
    ব্যালেন্স USD বা BDT যেটাতেই আসুক, প্রভাইডারের রূপান্তর (fx) দিয়ে মেলানো হয়। */
-function chargeBdtOf(o) { return num(o.provider_charge_bdt) > 0 ? num(o.provider_charge_bdt) : num(o.provider_cost_bdt); }
+function chargeBdtOf(o) {
+  if (num(o.provider_charge_bdt) > 0) return num(o.provider_charge_bdt);
+  // provider_cost_bdt ফি-সহ কার্যকর খরচ — টপ-আপে নয়। USD চার্জকে
+  // প্রভাইডারের রূপান্তর দিয়ে বদলাই, কাস্টমারের টাকা কখনো নয়।
+  var usd = num(o.provider_charge_usd) > 0 ? num(o.provider_charge_usd) : num(o.provider_cost_usd);
+  return usd > 0 ? usd * (num(o.provider_fx_bdt) > 0 ? num(o.provider_fx_bdt) : 131) : 0;
+}
 function chargeUsdOf(o) { return num(o.provider_charge_usd) > 0 ? num(o.provider_charge_usd) : num(o.provider_cost_usd); }
 function balBoth(bal, fx) {
   if (!bal || !hasNum(bal.balance)) return { usd: null, bdt: null, label: "—" };
