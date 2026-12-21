@@ -128,7 +128,7 @@
   function stKey(st) {
     const k = String(st || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
     if (k === 'rejected' || k === 'canceled' || k === 'cancelled') return 'Canceled';
-    if (k === 'in progress' || k === 'processing') return 'In progress';
+    if (k === 'in progress' || k === 'inprogress' || k === 'processing') return 'In progress';
     return k ? k.charAt(0).toUpperCase() + k.slice(1) : '';
   }
   function fmtDate(v) {
@@ -203,7 +203,7 @@
 
   // ---------- Report window (স্ট্যাটাস অনুযায়ী অপশন; সার্ভারের can_* ফ্ল্যাগই চূড়ান্ত) ----------
   // Completed/Partial: Fake Complete (+ সার্ভিসে রিফিল থাকলে Refill)। Processing: Cancel + Speed Up।
-  // Pending: শুধু Cancel। Cancelled/Rejected/Refunded: কোনো রিপোর্ট অপশন নেই।
+  // Pending: শুধু Cancel। In Progress/Processing: Cancel + Speed Up সবসময়। Cancelled/Rejected/Refunded: কোনো রিপোর্ট অপশন নেই।
   function reportOptions(o) {
     const k = stKey(o.status), opts = [];
     if (k === 'Canceled' || /refund/i.test(String(o.status || ''))) return opts;
@@ -222,10 +222,12 @@
       return opts;
     }
     if (k === 'Pending' || k === 'In progress') {
-      if (o.can_cancel) opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
-        sub: o.can_cancel === 'instant' ? 'এই অর্ডার বাতিল করুন, টাকা আপনার ওয়ালেটে ফেরত যাবে' : 'এই অর্ডার বাতিল করুন',
-        kind: String(o.can_cancel) });
-      if (o.can_speedup) opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up',
+      // In Progress/Processing মানেই Cancel + Speed Up (সার্ভার ফ্ল্যাগ দেরি করলেও অপশন দেখাবে)
+      const cancelKind = o.can_cancel || (k === 'In progress' ? 'request' : '');
+      if (cancelKind) opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
+        sub: cancelKind === 'instant' ? 'এই অর্ডার বাতিল করুন, টাকা আপনার ওয়ালেটে ফেরত যাবে' : 'এই অর্ডার বাতিল করুন',
+        kind: String(cancelKind) });
+      if (k === 'In progress') opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up',
         sub: 'অর্ডার ধীরে চলছে, দ্রুত সম্পন্ন করতে বলুন', kind: '' });
     }
     return opts;
