@@ -361,7 +361,7 @@
   // Ask the server for provider-side Start count / Remaining of the orders on screen (max 8, active first).
   async function loadLive() {
     if (liveBusy || !token()) return;
-    const rank = { processing: 0, 'in progress': 0, partial: 1, completed: 2 };
+    const rank = { pending: 0, processing: 0, 'in progress': 0, partial: 1, completed: 2 };
     const ids = filtered().slice((page - 1) * PER, page * PER)
       .filter((o) => rank[lc(o.status)] !== undefined)
       .filter((o) => { const lv = liveMap[String(o.order_id)]; return !lv || Date.now() - lv.ts > 25000; })
@@ -378,7 +378,10 @@
       });
       const d = await res.json();
       if (d && d.ok && d.items) {
-        ids.forEach((id) => { const it = d.items[id]; liveMap[id] = Object.assign({ live: false }, it || {}, { ts: Date.now() }); });
+        ids.forEach((id) => { const it = d.items[id]; liveMap[id] = Object.assign({ live: false }, it || {}, { ts: Date.now() });
+          const o = all.find((x) => String(x.order_id) === id);
+          if (o && it && it.live && it.status && stKey(o.status) !== stKey(it.status)) o.status = it.status; });
+        counts(); saveOrdersCache();
         render(true);
         if (ids.length >= 8) setTimeout(loadLive, 60);
       }
@@ -427,7 +430,7 @@
     return '<div><small>' + label + '</small><b>' + value + '</b></div>';
   }
   function ocHtml(o) {
-    const id = esc(o.order_id), k = stKey(o.status);
+    const id = esc(o.order_id);
     const name = o.service_name || pbCode(o.service_code) || 'Order';
     const link = o.link ? esc(shortLink(o.link)) : '';
     const q = Number(o.quantity) || 0;
@@ -436,6 +439,7 @@
     // Live state from the provider: the sheet status can lag
     // behind, so the pill shows the provider's current state when we have it.
     const dispStatus = (lv && lv.live && lv.status) ? lv.status : o.status;
+    const k = stKey(dispStatus);
     // Delivered / Remaining: Completed = all delivered; Pending = none yet; otherwise from live status.
     let delivered = null, remains = null, pct = null;
     if (k === 'Completed') { delivered = q; remains = 0; pct = 100; }
@@ -542,17 +546,20 @@ async function load(force) {
         all = (d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; });
         loadedAt = Date.now();
         saveOrdersCache();
+        showMsg('', true);
       } else if (d && d.error === 'auth') {
         all = [];
         try { localStorage.removeItem(ordersCacheKey()); } catch (e) {}
         guest.hidden = false; main.hidden = true;
       } else {
         failed = true;
-        ohFail((d && (d.message || d.error)) || 'Failed to load. Please try again.');
+        if (all.length) showMsg('নতুন তথ্য আনা যায়নি, আগের তথ্য দেখানো হচ্ছে। আবার চেষ্টা করা হবে।', false);
+        else ohFail((d && (d.message || d.error)) || 'Failed to load. Please try again.');
       }
     } catch (e) {
       failed = true;
-      ohFail('Network problem. Check your internet and try again.');
+      if (all.length) showMsg('নতুন তথ্য আনা যায়নি, আগের তথ্য দেখানো হচ্ছে। আবার চেষ্টা করা হবে।', false);
+      else ohFail('Network problem. Check your internet and try again.');
     } finally {
       loading = false;
       if (window.PB_A11Y) PB_A11Y.busy($('ohList'), false);
