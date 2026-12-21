@@ -4625,10 +4625,15 @@ function renderNotif() {
       var kind = NOTIF_KIND[n.k] || NOTIF_KIND.other;
       var lines = String(n.x || "").split("\n");
       var isRead = read.indexOf(n.id) >= 0;
+      var bodyText = lines.slice(1).join(" ");
+      var urlM = bodyText.match(/https?:\/\/[^\s]+/);
+      var notifUrl = urlM ? urlM[0].replace(/[),.]+$/, "") : "";
+      if (notifUrl) bodyText = bodyText.replace(notifUrl, "").replace(/🔗\s*লিংক:\s*/, "").replace(/\s+/g, " ").trim();
       return '<div class="row-card">' + (!isRead ? '<span class="unread-dot"></span>' : "") +
         icBox(kind.icon, kind.color) +
         '<div class="row-main"><div class="row-title">' + esc(trunc(lines[0] || kind.label, 64)) + "</div>" +
-        (lines.length > 1 ? '<div class="row-meta">' + esc(trunc(lines.slice(1).join(" "), 130)) + "</div>" : "") +
+        (bodyText ? '<div class="row-meta">' + esc(trunc(bodyText, 130)) + "</div>" : "") +
+        (notifUrl ? '<div class="row-meta" style="word-break:break-all">🔗 <a href="' + esc(notifUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(notifUrl) + "</a></div>" : "") +
         '<div class="row-meta">' + relTime(Math.floor(num(n.id) / 100)) + "</div>" +
         '<div class="row-actions">' +
         (n.wa ? '<span class="pill green">WhatsApp-এ গেছে ✓</span>'
