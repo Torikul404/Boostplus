@@ -157,7 +157,7 @@
       const KEY = 'pb_tickets_v1';
       const list = JSON.parse(localStorage.getItem(KEY) || '[]') || [];
       if (list.some((t) => t.ticket_id === d.ticket_id)) return;
-      const sub = act === 'refill' ? 'Refill' : (act === 'cancel' ? 'Partial / Cancel' : 'Speed up');
+      const sub = act === 'refill' ? 'Refill' : (act === 'cancel' ? 'Partial / Cancel' : (act === 'fakecomplete' ? 'Fake Complete' : 'Speed up'));
       list.unshift({ ticket_id: d.ticket_id, created_at: new Date().toLocaleString('en-GB'), category: 'Orders',
         subcategory: sub, order_id: String(id).toUpperCase(), message: 'Request from the orders page', status: 'Open' });
       localStorage.setItem(KEY, JSON.stringify(list.slice(0, 50)));
@@ -172,21 +172,21 @@
         body: JSON.stringify({ action: 'wallet_auth', sub: act, token: token(), order_id: id })
       });
       const d = await res.json();
-      if (d && d.error === 'auth') return { ok: false, text: 'Session expired. Please log in again.' };
+      if (d && d.error === 'auth') return { ok: false, text: 'আপনার লগইনের মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে আবার লগইন করুন।' };
       if (d && d.ok) rememberTicket(d, act, id);
       let dm = d && d.message;
-      if (!dm && d && d.error === 'too_soon' && d.next_ms) dm = 'Please wait after your previous request: you can try again in ' + waitLabel(d.next_ms) + '.';
-      if (!dm && d && d.ok && act === 'speedup') dm = 'Speed up request sent.';
-      return { ok: !!(d && d.ok), text: dm || (d && d.ok ? 'Done.' : 'Failed. Please try again.') };
+      if (!dm && d && d.error === 'too_soon' && d.next_ms) dm = 'আগের অনুরোধের পর কিছুক্ষণ অপেক্ষা করুন। আবার চেষ্টা করা যাবে ' + waitLabel(d.next_ms) + ' পরে।';
+      if (!dm && d && d.ok && act === 'speedup') dm = 'Speed Up অনুরোধ পাঠানো হয়েছে। আপনার অ্যাকাউন্টে একটি সাপোর্ট টিকেট খোলা হয়েছে।';
+      return { ok: !!(d && d.ok), text: dm || (d && d.ok ? 'অনুরোধ পাঠানো হয়েছে।' : 'পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।') };
     } catch (e) {
-      return { ok: false, text: 'Network problem. Check your internet and try again.' };
+      return { ok: false, text: 'ইন্টারনেটে সমস্যা হচ্ছে। সংযোগ ঠিক করে আবার চেষ্টা করুন।' };
     }
   }
   async function doAction(btn) {
     const act = btn.dataset.act, id = btn.dataset.id;
     if (!id || btn.disabled) return;
     if (act === 'report') { openReport(id); return; }
-    const sure = 'Send a refill request for order ' + id + '?';
+    const sure = id + ' নম্বর অর্ডারের জন্য রিফিল অনুরোধ পাঠাবেন?';
     if (!window.confirm(sure)) return;
     btn.disabled = true;
     const label = btn.textContent;
@@ -201,13 +201,33 @@
     }
   }
 
-  // ---------- Report window: Cancel / Speed Up (the server flags decide which options appear) ----------
+  // ---------- Report window (স্ট্যাটাস অনুযায়ী অপশন; সার্ভারের can_* ফ্ল্যাগই চূড়ান্ত) ----------
+  // Completed/Partial: Fake Complete (+ সার্ভিসে রিফিল থাকলে Refill)। Processing: Cancel + Speed Up।
+  // Pending: শুধু Cancel। Cancelled/Rejected/Refunded: কোনো রিপোর্ট অপশন নেই।
   function reportOptions(o) {
-    const opts = [];
-    if (o.can_cancel) opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
-      sub: o.can_cancel === 'instant' ? 'Cancel this order (the money returns to your wallet)' : 'Cancel this order',
-      kind: String(o.can_cancel) });
-    if (o.can_speedup) opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up', sub: 'The order is slow, please speed it up', kind: '' });
+    const k = stKey(o.status), opts = [];
+    if (k === 'Canceled' || /refund/i.test(String(o.status || ''))) return opts;
+    if (k === 'Completed' || k === 'Partial') {
+      const canFake = o.can_fake_complete === true || o.can_fake_complete === undefined;
+      if (canFake) opts.push({ act: 'fakecomplete', icon: 'flag', title: 'Fake Complete',
+        sub: 'অর্ডার সম্পন্ন দেখাচ্ছে, কিন্তু আসলে কিছুই পৌঁছায়নি', kind: '' });
+      const nameRefill = /refill/i.test(String(o.service_name || '')) && !/no\s*refill/i.test(String(o.service_name || ''));
+      const canRefill = o.can_refill === true || (o.can_refill === undefined && nameRefill);
+      if (canRefill) {
+        const wait = Number(o.refill_next_ms) > Date.now();
+        opts.push({ act: 'refill', icon: 'sync', title: 'Refill',
+          sub: wait ? ('আবার রিফিল পাঠানো যাবে ' + waitLabel(o.refill_next_ms) + ' পরে') : 'সম্পন্ন হওয়ার পর পরিমাণ কমে গেছে',
+          kind: '', disabled: wait });
+      }
+      return opts;
+    }
+    if (k === 'Pending' || k === 'In progress') {
+      if (o.can_cancel) opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
+        sub: o.can_cancel === 'instant' ? 'এই অর্ডার বাতিল করুন, টাকা আপনার ওয়ালেটে ফেরত যাবে' : 'এই অর্ডার বাতিল করুন',
+        kind: String(o.can_cancel) });
+      if (o.can_speedup) opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up',
+        sub: 'অর্ডার ধীরে চলছে, দ্রুত সম্পন্ন করতে বলুন', kind: '' });
+    }
     return opts;
   }
   function closeReport() {
@@ -226,19 +246,19 @@
     ov.id = 'pbReport';
     ov.className = 'pb-rp-ov';
     ov.innerHTML = '<div class="pb-rp" role="dialog" aria-modal="true" aria-labelledby="pbRpT">' +
-      '<h3 id="pbRpT" class="pb-rp-t">Report this order</h3>' +
-      '<p class="pb-rp-s">Order #' + esc(did(o)) + (name ? ' · ' + esc(name) : '') + '</p>' +
+      '<h3 id="pbRpT" class="pb-rp-t">অর্ডার রিপোর্ট করুন</h3>' +
+      '<p class="pb-rp-s">অর্ডার #' + esc(did(o)) + (name ? ' · ' + esc(name) : '') + '</p>' +
       (opts.length
-        ? '<div class="pb-rp-opts" role="radiogroup" aria-label="Report type">' + opts.map(function (x) {
-            return '<button type="button" class="pb-rp-opt" role="radio" aria-checked="false" data-ract="' + x.act + '" data-rkind="' + esc(x.kind) + '">' +
+        ? '<div class="pb-rp-opts" role="radiogroup" aria-label="রিপোর্টের ধরন">' + opts.map(function (x) {
+            return '<button type="button" class="pb-rp-opt" role="radio" aria-checked="false" data-ract="' + x.act + '" data-rkind="' + esc(x.kind) + '"' + (x.disabled ? ' disabled' : '') + '>' +
               '<span class="pb-rp-ic">' + oci(x.icon, 'pb-rp-svg') + '</span>' +
               '<span class="pb-rp-tx"><b>' + x.title + '</b><span>' + esc(x.sub) + '</span></span></button>';
           }).join('') + '</div>'
-        : '<p class="pb-rp-none">No request is available for this order right now.</p>') +
-      '<p class="pb-rp-note">' + oci('help', 'pb-rp-ni') + 'A support ticket will be opened automatically from your account.</p>' +
+        : '<p class="pb-rp-none">এই অর্ডারের জন্য এখন কোনো অনুরোধ পাঠানো যাচ্ছে না।</p>') +
+      '<p class="pb-rp-note">' + oci('help', 'pb-rp-ni') + 'আপনার অ্যাকাউন্ট থেকে স্বয়ংক্রিয়ভাবে একটি সাপোর্ট টিকেট খোলা হবে।</p>' +
       '<p class="pb-rp-res" id="pbRpRes" role="status" hidden></p>' +
-      '<div class="pb-rp-btns"><button type="button" class="rf-button rf-button--soft" id="pbRpClose">Close</button>' +
-      (opts.length ? '<button type="button" class="rf-button rf-button--primary" id="pbRpSend" disabled>' + oci('send', 'pb-rp-ni') + 'Send request</button>' : '') +
+      '<div class="pb-rp-btns"><button type="button" class="rf-button rf-button--soft" id="pbRpClose">বন্ধ করুন</button>' +
+      (opts.length ? '<button type="button" class="rf-button rf-button--primary" id="pbRpSend" disabled>' + oci('send', 'pb-rp-ni') + 'অনুরোধ পাঠান</button>' : '') +
       '</div></div>';
     document.body.appendChild(ov);
     document.addEventListener('keydown', reportKey, true);
@@ -257,17 +277,17 @@
     });
     if (send) send.addEventListener('click', async function () {
       if (!pick) return;
-      if (pick.act === 'cancel' && pick.kind === 'instant' && !window.confirm('Cancel order ' + did(o) + '? The money will be refunded to your wallet.')) return;
-      send.disabled = true; const lbl = send.innerHTML; send.textContent = 'Sending…';
+      if (pick.act === 'cancel' && pick.kind === 'instant' && !window.confirm(did(o) + ' নম্বর অর্ডার বাতিল করবেন? টাকা আপনার ওয়ালেটে ফেরত যাবে।')) return;
+      send.disabled = true; const lbl = send.innerHTML; send.textContent = 'পাঠানো হচ্ছে…';
       const r = await runAction(pick.act, String(o.order_id));
       res.hidden = false; res.textContent = r.text; res.className = 'pb-rp-res ' + (r.ok ? 'ok' : 'err');
       if (r.ok) {
         ov.querySelectorAll('.pb-rp-opt').forEach(function (x) { x.disabled = true; });
-        send.remove(); cls.textContent = 'Done';
+        send.remove(); cls.textContent = 'ঠিক আছে';
       } else { send.innerHTML = lbl; send.disabled = false; }
       load(true);
     });
-    const first = ov.querySelector('.pb-rp-opt') || cls; try { first.focus(); } catch (e) {}
+    const first = ov.querySelector('.pb-rp-opt:not([disabled])') || cls; try { first.focus(); } catch (e) {}
   }
 
   function shortLink(l) { return String(l || '').replace(/^https?:\/\//i, ''); }
@@ -407,14 +427,14 @@
     // Start count from the provider — what the count was when the order started.
     const sc = (lv && lv.live && lv.start_count != null && lv.start_count !== '' && !isNaN(Number(lv.start_count))) ? Number(lv.start_count) : null;
     const startLine = sc == null ? '' : '<div class="oh-mut" style="margin-top:6px">Start count: ' + num(sc) + '</div>';
-    // Actions: Refill (Completed/Partial, server allows) + Cancel (Pending/In Progress, server allows).
+    // Actions: Refill (Completed/Partial, রিফিল থাকলে) + Report (Cancelled ছাড়া সব স্ট্যাটাসে, অপশন থাকলে)।
     const acts = [];
     if (o.can_refill && (k === 'Completed' || k === 'Partial')) {
       const wait = Number(o.refill_next_ms) > Date.now();
-      acts.push('<button type="button" class="oh-btn soft small" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="Next refill in: ' + esc(waitLabel(o.refill_next_ms)) + '"' : '') + '>Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
+      acts.push('<button type="button" class="oh-btn soft small" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="আবার রিফিল পাঠানো যাবে ' + esc(waitLabel(o.refill_next_ms)) + ' পরে"' : '') + '>Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
     }
-    if (o.can_cancel && (k === 'Pending' || k === 'In progress')) {
-      acts.push('<button type="button" class="oh-btn ghost small" data-act="report" data-id="' + id + '">Cancel</button>');
+    if (reportOptions(o).length) {
+      acts.push('<button type="button" class="oh-btn ghost small" data-act="report" data-id="' + id + '">⚑ Report</button>');
     }
     return '<div class="oh-card">' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
