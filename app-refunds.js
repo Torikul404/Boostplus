@@ -118,6 +118,7 @@
     if (q) list = list.filter((p) => p.hay.indexOf(q) >= 0);
     setCount((q || filter !== 'all') ? list.length + ' of ' + all.length + ' refunds' : all.length + (all.length === 1 ? ' refund' : ' refunds'));
     if (!list.length) { more.hidden = true; msg('No refunds match. Try another filter or a shorter search.'); return; }
+    if (failed) setCount('নতুন তথ্য আনা যায়নি, আগের তথ্য দেখানো হচ্ছে।');
     $('rfdList').innerHTML = list.slice(0, shown).map(card).join('');
     more.hidden = list.length <= shown;
   }
@@ -166,7 +167,7 @@
       if (bt) bt.textContent = full
         ? 'Refunds are added to your wallet balance right away. This list shows all the refunds on your account.'
         : 'Refunds are added to your wallet balance right away. This list shows refunds from your latest 100 wallet entries.';
-    } catch (e) { if (!rows.length) failed = true; }
+    } catch (e) { failed = true; }
     if (rows.length) saveCache();
     loading = false;
     paint();   // রিফান্ড এলেই দেখাও — অর্ডার ফিডের জন্য অপেক্ষা নয়
