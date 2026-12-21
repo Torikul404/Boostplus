@@ -94,3 +94,50 @@
     b.addEventListener('click', function () { input.value = b.getAttribute('data-lp-q'); toCatalog(input.value); });
   });
 })();
+
+/* জনপ্রিয় সার্ভিসের দাম: হার্ডকোড নয়, লাইভ ক্যাটালগ (allPackages + packageSellPrice) থেকে।
+   ক্যাটালগের দাম বদলালে কার্ডও নিজে বদলাবে; সার্ভিস ক্যাটালগে না থাকলে কার্ড লুকিয়ে যাবে। */
+(function () {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#lpPriceGrid .lp-price[data-code]'));
+  if (!cards.length) return;
+  var BN = '০১২৩৪৫৬৭৮৯';
+  function bn(v) { return String(v).replace(/[0-9]/g, function (c) { return BN[Number(c)]; }); }
+  function fmtPrice(v) {
+    var s = (Math.round(v * 100) / 100).toFixed(2);
+    if (s.slice(-3) === '.00') s = s.slice(0, -3);
+    return '৳' + bn(s);
+  }
+  function fmtAvg(min) {
+    min = Math.round(Number(min) || 0);
+    if (!min) return '';
+    if (min < 60) return 'গড় সময় ' + bn(min) + ' মিনিট';
+    if (min < 1440) {
+      var h = Math.floor(min / 60), m = min % 60;
+      return 'গড় সময় ' + bn(h) + ' ঘণ্টা' + (m ? ' ' + bn(m) + ' মিনিট' : '');
+    }
+    var d = Math.floor(min / 1440), hh = Math.round((min % 1440) / 60);
+    return 'গড় সময় ' + bn(d) + ' দিন' + (hh ? ' ' + bn(hh) + ' ঘণ্টা' : '');
+  }
+  function update() {
+    var list = (typeof allPackages !== 'undefined' && Array.isArray(allPackages)) ? allPackages : [];
+    if (!list.length) return;
+    cards.forEach(function (card) {
+      var code = card.getAttribute('data-code');
+      var pkg = list.find(function (p) { return String(p.code) === String(code); });
+      if (!pkg) { card.dataset.lpMissing = '1'; card.style.display = 'none'; return; }
+      var price = 0;
+      try { price = (typeof packageSellPrice === 'function') ? packageSellPrice(pkg) : getFinalPrice(pkg); } catch (e) {}
+      if (!(price > 0)) return;
+      if (card.dataset.lpMissing) { delete card.dataset.lpMissing; card.style.display = ''; }
+      var val = card.querySelector('.lp-price-val');
+      if (val) val.textContent = fmtPrice(price);
+      var meta = card.querySelector('.lp-price-meta');
+      if (meta) {
+        var avg = fmtAvg(window.PB_AVG && window.PB_AVG[String(code)]);
+        meta.textContent = (avg ? avg + ' · ' : '') + 'কোড ' + code;
+      }
+    });
+  }
+  update();
+  setInterval(update, 2000);
+})();
