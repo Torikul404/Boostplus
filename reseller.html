@@ -59,7 +59,7 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 <div class="legend"><span>⭐ ভালো সার্ভিস — সম্পন্ন হওয়ার টাইম আছে</span><span>টাইম পাওয়া যায়নি — যাচাই হয়নি</span></div>
 </div>
 <div class="card"><button class="main" onclick="go('services')">সকল সার্ভিস দেখুন</button></div>
-<div class="card"><b>সাহায্য</b><div class="meta">দাম প্রতি ১০০০ হিসেবে। অর্ডারের টাকা আপনার Boostplus ব্যালেন্স থেকে কাটবে। ব্যালেন্স যোগ করতে মূল সাইট থেকে Add Balance করুন। সমস্যা হলে অর্ডার নম্বরসহ সাপোর্টে জানান।</div></div>
+<div class="card"><b>সাহায্য</b><div class="meta">দাম প্রতি ১০০০ হিসেবে। অর্ডারের টাকা আপনার Boostplus ব্যালেন্স থেকে কাটবে। ব্যালেন্স যোগ করতে মূল সাইট থেকে Add Balance করুন। সমস্যা হলে রিপোর্ট বক্সে স্ক্রিনশটসহ জানান।</div><button class="small" style="margin-top:8px" onclick="go('report');loadReports()">রিপোর্ট বক্স খুলুন</button></div>
 </section>
 
 <section id="login" class="page">
@@ -118,12 +118,21 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 </section>
 
 <section id="orders" class="page"><div class="card"><b>আমার অর্ডার</b><div id="myOrders" class="meta">লগইন করলে অর্ডার দেখা যাবে।</div></div></section>
+<section id="report" class="page"><div class="card"><b>রিপোর্ট বক্স — সমস্যা জানান</b>
+<div class="meta" style="margin:8px 0">কী সমস্যা হয়েছে লিখুন। স্ক্রিনশট থাকলে যোগ করুন, সর্বোচ্চ ৩টি ছবি। গোপন তথ্য থাকলে ছবিতে ঢেকে দিন।</div>
+<input id="repOrder" placeholder="অর্ডার নম্বর (থাকলে)">
+<textarea id="repMsg" rows="5" maxlength="1500" placeholder="সমস্যাটা লিখুন…"></textarea>
+<input id="repFiles" type="file" accept="image/*" multiple>
+<button class="main" id="repBtn" onclick="sendReport()">রিপোর্ট পাঠান</button>
+<div class="msg" id="repMsgOut"></div></div>
+<div class="card"><b>আমার রিপোর্ট</b><div id="myReports" class="meta">লগইন করলে আপনার রিপোর্ট ও উত্তর দেখা যাবে।</div></div></section>
 </main>
 <nav>
 <button class="on" data-p="home" onclick="go('home')">হোম</button>
 <button data-p="services" onclick="go('services')">সার্ভিস</button>
 <button data-p="order" onclick="go('order')">অর্ডার</button>
 <button data-p="orders" onclick="go('orders');loadOrders()">আমার অর্ডার</button>
+<button data-p="report" onclick="go('report');loadReports()">রিপোর্ট বক্স</button>
 <button data-p="login" onclick="go('login')" id="navLogin">লগইন</button>
 </nav>
 <script>
@@ -197,9 +206,9 @@ function logout(){localStorage.removeItem('bp_reseller_token');location.reload()
 async function refreshMe(){if(!token())return;try{const j=await api({action:'wallet_auth',sub:'me',token:token()});
  if(j.ok)showAcct(j);else localStorage.removeItem('bp_reseller_token')}catch(e){}}
 async function load(){
- const v=new Date().toISOString().slice(0,10).replace(/-/g,'');
  try{localStorage.removeItem('bp_reseller_times')}catch(e){}
- const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+v).then(r=>r.json())));
+ /* পুরনো ক্যাশ নয়: প্রতি লোডে নতুন দাম (অফলাইনে SW শেষ ক্যাশ দেখাবে) */
+ const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json())));
  D=parts.flat();
  D.forEach(r=>{r._q=qNorm(r[0]+' '+r[1]+' '+r[3]+' '+(platName[r[4]]||r[4])+' '+r[5])}); /* সার্চের লেখা একবারই সাজানো — প্রতি অক্ষরে পুরো তালিকা নয় */
  if(isOnline()){try{
@@ -262,4 +271,37 @@ async function loadOrders(){if(!isOnline()){$('myOrders').innerHTML='📴 অফ
 let _qt=null;$('q').oninput=()=>{clearTimeout(_qt);_qt=setTimeout(apply,120)};$('cat').onchange=apply;$('sort').onchange=apply;
 updOnline();
 load().catch(()=>{$('list').innerHTML='<div class="card err">'+(isOnline()?'ডেটা লোড হয়নি, আবার চেষ্টা করুন।':'📴 অফলাইন — ক্যাশ করা তালিকা পাওয়া যায়নি। একবার অনলাইনে খুলুন, তারপর অফলাইনেও চলবে।')+'</div>'});
+
+/* রিপোর্ট বক্স (2026-12-22): মূল সাইটের একই ticket_create, category Report */
+let repPendingId=null;
+function repTicketId(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let x='';for(let i=0;i<8;i++)x+=c[Math.floor(Math.random()*c.length)];return 'TK-'+x}
+function compressImg(file){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);
+img.onload=()=>{try{const sc=Math.min(1,1200/img.width),cv=document.createElement('canvas');
+cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+const d=cv.toDataURL('image/jpeg',0.75);res({base64:d.split(',')[1],mime:'image/jpeg'})}catch(e){rej(e)}};
+img.onerror=rej;img.src=url})}
+async function sendReport(){const out=$('repMsgOut');
+if(!isOnline()){out.innerHTML='<span class="err">📴 অফলাইন — রিপোর্ট পাঠাতে ইন্টারনেট লাগবে।</span>';return}
+if(!token()){out.innerHTML='<span class="err">রিপোর্ট পাঠাতে আগে লগইন করুন।</span>';go('login');return}
+const msg=$('repMsg').value.trim();
+if(msg.length<5){out.innerHTML='<span class="err">সমস্যাটা একটু লিখুন।</span>';return}
+const picked=Array.from($('repFiles').files||[]).slice(0,3);
+$('repBtn').disabled=true;out.textContent='রিপোর্ট পাঠানো হচ্ছে…';
+try{const files=[];
+for(const f of picked){try{files.push(await compressImg(f))}catch(e){}}
+if(!repPendingId)repPendingId=repTicketId();
+const j=await api({action:'ticket_create',ticket_id:repPendingId,category:'Report',order_id:$('repOrder').value.trim().toUpperCase(),token:token(),message:msg,files:files,source:'reseller',context:'reseller · '+window.innerWidth+'x'+window.innerHeight});
+if(j.ok){let note='রিপোর্ট জমা হয়েছে ✅ নম্বর: '+esc(j.ticket_id);
+if(j.files_sent>0&&j.files_saved<j.files_sent)note+=' তবে '+(j.files_sent-j.files_saved)+'টি স্ক্রিনশট যায়নি, আবার পাঠাতে পারেন।';
+out.innerHTML='<span class="ok">'+note+'</span>';repPendingId=null;$('repMsg').value='';$('repFiles').value='';loadReports()}
+else out.innerHTML='<span class="err">'+esc(j.message||'রিপোর্ট যায়নি, আবার চেষ্টা করুন।')+'</span>';
+}catch(e){out.innerHTML='<span class="err">নেটওয়ার্ক সমস্যা — আবার পাঠান, ডুপ্লিকেট হবে না।</span>'}
+$('repBtn').disabled=false}
+async function loadReports(){const box=$('myReports');if(!box)return;
+if(!token()){box.textContent='লগইন করলে আপনার রিপোর্ট ও উত্তর দেখা যাবে।';return}
+try{const j=await api({action:'ticket_list_me',token:token()});
+const ts=((j&&j.tickets)||[]).filter(t=>t.category==='Report');
+box.innerHTML=ts.length?ts.map(t=>'<div style="padding:8px 0;border-bottom:1px solid #EEF2F7"><b>#'+esc(t.ticket_id)+'</b> '+esc(t.status||'')+'<br>'+esc(t.message||'')+(t.admin_reply?'<br><b>উত্তর:</b> '+esc(t.admin_reply):'')+'</div>').join(''):'এখনো কোনো রিপোর্ট নেই।';
+}catch(e){box.textContent='রিপোর্ট আনা যায়নি।'}}
 </script></body></html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261222c-topupcalc">
+<meta name="admin-build" content="20261222d-reportbox">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261222c-topupcalc"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261222d-reportbox"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -2815,6 +2815,7 @@ function renderTickets() {
     if (TK.filter === "open" && open.indexOf(t) < 0) return false;
     if (TK.filter === "replied" && replied.indexOf(t) < 0) return false;
     if (TK.filter === "closed" && closed.indexOf(t) < 0) return false;
+    if (TK.filter === "report" && t.category !== "Report") return false;
     if (TK.q) {
       var hay = [t.ticket_id, t.order_id, t.mobile, t.category, t.subcategory, t.last_text].join(" ").toLowerCase();
       if (hay.indexOf(TK.q.toLowerCase()) < 0) return false;
@@ -2832,7 +2833,8 @@ function renderTickets() {
     { id: "all", label: "সব", count: totalN },
     { id: "open", label: "খোলা", count: openN },
     { id: "replied", label: "উত্তর দেওয়া", count: repliedN },
-    { id: "closed", label: "বন্ধ", count: closedN }
+    { id: "closed", label: "বন্ধ", count: closedN },
+    { id: "report", label: "রিপোর্ট বক্স", count: list.filter(function (t) { return t.category === "Report"; }).length }
   ], TK.filter, "tk-filter");
   if (TK.tickets == null) h += skeletonHtml(4);
   else if (!shown.length) h += emptyHtml("কিছু পাওয়া যায়নি");
@@ -2866,6 +2868,11 @@ function renderTickets() {
             "<small>" + (m.from === "support" ? "আপনি (boostplus সাপোর্ট)" : "কাস্টমার") +
             " · " + relTime(m.at) + "</small></div>";
         }).join("");
+        if (t.attachments && t.attachments.length) {
+          card += '<div class="row-actions">' + t.attachments.map(function (u, ai) {
+            return '<a class="mini-btn ghost" target="_blank" rel="noopener" href="' + esc(u) + '">📎 স্ক্রিনশট ' + bnNum(ai + 1) + '</a>';
+          }).join("") + "</div>";
+        }
         card += '<div class="row-actions">' +
           ["Open", "In Progress", "Resolved", "Closed"].map(function (st) {
             return '<button type="button" class="mini-btn' + (t.status === st ? " solid" : " ghost") +

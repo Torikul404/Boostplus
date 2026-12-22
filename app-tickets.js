@@ -263,7 +263,7 @@
         } catch (_) { return null; }
       }))).filter(Boolean);
       if (!pendingTicketId) pendingTicketId = newTicketId();
-      const payload = { action: 'ticket_create', ticket_id: pendingTicketId, category, subcategory, order_id: orderId, token: sessToken(), message, files };
+      const payload = { action: 'ticket_create', ticket_id: pendingTicketId, category, subcategory, order_id: orderId, token: sessToken(), message, files, source: 'site', context: (location.hash || location.pathname) + ' · ' + window.innerWidth + 'x' + window.innerHeight };
 
       const res = await fetch(api, {
         method: 'POST', mode: 'cors',
@@ -299,7 +299,8 @@
         accountList.unshift({ ticket_id: doneTicketId, category: category, subcategory: subcategory, order_id: orderId, message: message, status: 'Open', created_at: new Date().toISOString(), thread: [] });
         renderList();
       } catch (_) {}
-      setMsg(`Ticket submitted. Ticket ID: ${doneTicketId}` + (actNote ? ' — ' + actNote : ''), 'ok');
+      const fileNote = (data.files_sent > 0 && data.files_saved < data.files_sent) ? ' তবে ' + (data.files_sent - data.files_saved) + 'টি স্ক্রিনশট যায়নি, আবার পাঠাতে পারেন।' : '';
+      setMsg((category === 'Report' ? 'রিপোর্ট জমা হয়েছে। নম্বর: ' : 'Ticket submitted. Ticket ID: ') + doneTicketId + fileNote + (actNote ? ' — ' + actNote : ''), 'ok');
       pendingTicketId = null;
       el.orderId.value = ''; showOrderInfo(''); el.message.value = ''; pickedFiles = []; renderFiles();
       loadTickets();
@@ -517,6 +518,15 @@
       }, 30000);
     }
   }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-report-box]') : null;
+    if (!b) return;
+    setTimeout(() => {
+      if (el.category) { el.category.value = 'Report'; el.category.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (el.message) el.message.placeholder = 'কী সমস্যা হয়েছে লিখুন। স্ক্রিনশট থাকলে নিচে যোগ করুন।';
+      const t = $('tkFormTitle'); if (t) t.textContent = 'রিপোর্ট বক্স — সমস্যা জানান';
+    }, 80);
+  });
   document.addEventListener('pb:tickets-open', onOpen);
   if (view.style.display === 'block') onOpen();   // opened by a /#tickets deep link before this file loaded
 
