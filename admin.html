@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261222d-reportbox">
+<meta name="admin-build" content="20261222e-topupfx">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261222d-reportbox"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261222e-topupfx"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -562,6 +562,22 @@ function cacheSet(key, data) {
   try { lsSet("pba_cache_" + key, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
 }
 function cacheDel(key) { lsDel("pba_cache_" + key); }
+/* নতুন বিল্ড এলে পুরনো ক্যাশের অর্ডার/ব্যালেন্স মুছে যায় — পুরনো হিসাব দেখাবে না।
+   আর সার্ভারে আরও নতুন বিল্ড থাকলে একবার নিজে রিলোড নেয় (অ্যাপের পুরনো
+   WebView ক্যাশে আটকে থাকা বন্ধ করতে)। */
+(function(){try{
+  if(lsGet("pba_build_seen")!==ADMIN_BUILD){
+    ["orders_all","balances","dashboard","held"].forEach(cacheDel);
+    lsSet("pba_build_seen",ADMIN_BUILD);
+  }
+  if(!sessionStorage.getItem("pba_upd_chk")){
+    sessionStorage.setItem("pba_upd_chk","1");
+    fetch(location.pathname+"?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
+      var m=t.match(/admin-build" content="([^"]+)"/);
+      if(m&&m[1]!==ADMIN_BUILD) location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
+    }).catch(function(){});
+  }
+}catch(e){}})();
 function cacheFresh(key, ms) { var c = cacheGet(key); return !!(c && Date.now() - (c.at || 0) < ms); }
 
 /* ================= helpers ================= */
@@ -1153,6 +1169,7 @@ function chargeBdtOf(o) {
   var usd = num(o.provider_charge_usd) > 0 ? num(o.provider_charge_usd) : num(o.provider_cost_usd);
   return usd > 0 ? usd * (num(o.provider_fx_bdt) > 0 ? num(o.provider_fx_bdt) : 131) : 0;
 }
+function fxApprox(o){return o&&o.provider_fx_verified===false?" (টাকার হিসাব আনুমানিক, ডলারটাই আসল)":"";}
 function chargeUsdOf(o) { return num(o.provider_charge_usd) > 0 ? num(o.provider_charge_usd) : num(o.provider_cost_usd); }
 function balBoth(bal, fx) {
   if (!bal || !hasNum(bal.balance)) return { usd: null, bdt: null, label: "—" };
@@ -1264,7 +1281,7 @@ function heldTopupInfoHtml(o) {
     (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
     "<span>ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
     '<span>আর টপ-আপ লাগবে: <span class="y">' +
-    (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" : "—") + "</span></span></div>";
+    (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" + fxApprox(o) : "—") + "</span></span></div>";
 }
 /* WhatsApp গণনা: শুধু চালু ধরন (kinds) — বন্ধ ধরন (অ্যালার্ট/টিকিট) "যায়নি" নয়।
    ব্যাকএন্ড wa_counts থাকলে সেটাই (পুরো লগ, ঢাকার আজ); না থাকলে তালিকা থেকে একই নিয়মে। */
@@ -2133,7 +2150,7 @@ function renderOrders() {
           "<span>প্রভাইডার চার্জ: " + (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</span>" +
           "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span>" +
           '<span>ব্যালেন্স আছে: <span class="r">' + bb.label + "</span></span>" +
-          '<span>আর টপ-আপ লাগবে: <span class="y">' + (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
+          '<span>আর টপ-আপ লাগবে: <span class="y">' + (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" + fxApprox(o) : "—") + "</span></span></div>" +
           '<div class="row-actions">' + topupBtnHtml(o.provider, true) +
           '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
           '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
