@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261223a-heldnote">
+<meta name="admin-build" content="20261223c-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261223a-heldnote"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261223c-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1175,7 +1175,7 @@ function balBoth(bal, fx) {
   if (!bal || !hasNum(bal.balance)) return { usd: null, bdt: null, label: "—" };
   var v = num(bal.balance), cur = String(bal.currency || "USD").toUpperCase(), f = num(fx) > 0 ? num(fx) : 131;
   if (cur === "BDT" || cur === "TK") return { usd: v / f, bdt: v, label: taka(v) };
-  return { usd: v, bdt: v * f, label: "$" + v.toFixed(2) + " (" + taka(v * f) + ")" };
+  return { usd: v, bdt: v * f, label: "$" + v.toFixed(4) + " (" + taka(v * f) + ")" };
 }
 /* প্রতি প্রভাইডারের Add Funds পেজ (অ্যাডমিনেই শুধু, নতুন ট্যাবে খুলবে) */
 var PROVIDER_ADDFUNDS = {
@@ -1266,22 +1266,24 @@ function serverBalBoth(o) {
   if (hasNum(o.provider_balance_bdt) || hasNum(o.provider_balance_usd)) {
     var bdt = hasNum(o.provider_balance_bdt) ? num(o.provider_balance_bdt) : null;
     var usd = hasNum(o.provider_balance_usd) ? num(o.provider_balance_usd) : null;
-    return { usd: usd, bdt: bdt, label: usd != null ? "$" + usd.toFixed(2) + (bdt != null ? " (" + taka(bdt) + ")" : "") : taka(bdt) };
+    return { usd: usd, bdt: bdt, label: usd != null ? "$" + usd.toFixed(4) + (bdt != null ? " (" + taka(bdt) + ")" : "") : taka(bdt) };
   }
   return balBoth(balanceForProvider(o.provider), o.provider_fx_bdt);
 }
+function liveMoney(v, cur) { return (cur === "USD" ? "$" : cur + " ") + v.toFixed(4); }
+/* প্রভাইডারের লাইভ দাম থেকে হিসাব, কোনো রূপান্তর নেই */
+function liveTopupHtml(list) {
+  if (!list.length || !list.every(function (o) { return hasNum(o.live_cost) && hasNum(o.live_balance); }))
+    return '<div class="detail-line"><span>প্রভাইডার থেকে লাইভ দাম আনা যায়নি — রিফ্রেশ করুন</span></div>';
+  var cur = o0(list).live_currency, bal = num(o0(list).live_balance);
+  var cost = list.reduce(function (s, o) { return s + num(o.live_cost); }, 0);
+  return '<div class="detail-line"><span>অর্ডারের খরচ: <b>' + liveMoney(cost, cur) + "</b></span>" +
+    "<span>− ব্যালেন্স আছে: <b>" + liveMoney(bal, cur) + "</b></span>" +
+    '<span>= টপ-আপ লাগবে: <span class="y">' + liveMoney(Math.max(0, cost - Math.max(0, bal)), cur) + "</span></span></div>";
+}
+function o0(list) { return list[0]; }
 function heldTopupInfoHtml(o) {
-  if (!isHeldOrder(o)) return "";
-  var bb = serverBalBoth(o);
-  var needBdt = hasNum(o.topup_needed_bdt) ? num(o.topup_needed_bdt)
-    : Math.max(0, chargeBdtOf(o) - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
-  var needUsd = hasNum(o.topup_needed_usd) ? num(o.topup_needed_usd)
-    : Math.max(0, chargeUsdOf(o) - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
-  return '<div class="detail-line"><span>অর্ডারের খরচ (প্রভাইডারে): <b>' +
-    (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
-    "<span>− ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
-    '<span>= টপ-আপ লাগবে: <span class="y">' +
-    (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" + fxApprox(o) : "—") + "</span></span></div>";
+  return isHeldOrder(o) ? liveTopupHtml([o]) : "";
 }
 /* WhatsApp গণনা: শুধু চালু ধরন (kinds) — বন্ধ ধরন (অ্যালার্ট/টিকিট) "যায়নি" নয়।
    ব্যাকএন্ড wa_counts থাকলে সেটাই (পুরো লগ, ঢাকার আজ); না থাকলে তালিকা থেকে একই নিয়মে। */
@@ -2125,11 +2127,7 @@ function renderOrders() {
         var topBdt = Math.max(0, costBdt - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
         h += '<div class="panel"><div class="row-title">' + esc(prov) +
           ' <span class="pill red">' + bnNum(list.length) + "টি আটকে</span></div>" +
-          '<div class="detail-line"><span>প্রভাইডার চার্জ: <b>' + (costBdt > 0 ? taka(costBdt) + " ($" + costUsd.toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
-          "<span>ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
-          "<span>কাস্টমার দিয়েছে: <b>" + taka(paid) + "</b></span>" +
-          (miss ? "<span>খরচ পাওয়া যায়নি: " + bnNum(miss) + "টি</span>" : "") +
-          '<span>আর টপ-আপ লাগবে: <span class="y" style="font-size:16px">' + (costBdt > 0 ? taka(topBdt) + " ($" + topUsd.toFixed(2) + ")" : "—") + "</span></span></div>" +
+          liveTopupHtml(list) +
           '<div class="row-actions">' + topupBtnHtml(prov, true) +
           '<button type="button" class="mini-btn" data-held-retry>সব Retry</button>' +
           '<button type="button" class="mini-btn" data-held-failover>সব Failover</button></div></div>';
@@ -2150,10 +2148,7 @@ function renderOrders() {
           '<div class="row-meta">#' + esc(o.order_id) + (o.whatsapp ? " · " + esc(o.whatsapp) : "") +
           " · " + relTime(o.created_at) + " থেকে আটকে</div>" +
           '<div class="detail-line"><span>প্রোভাইডার: ' + esc(o.provider || "—") + "</span>" +
-          "<span>প্রভাইডার চার্জ: " + (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</span>" +
-          "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span>" +
-          '<span>ব্যালেন্স আছে: <span class="r">' + bb.label + "</span></span>" +
-          '<span>আর টপ-আপ লাগবে: <span class="y">' + (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" + fxApprox(o) : "—") + "</span></span></div>" +
+          "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span></div>" + liveTopupHtml([o]) +
           '<div class="row-actions">' + topupBtnHtml(o.provider, true) +
           '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
           '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
