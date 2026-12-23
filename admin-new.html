@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261222e-topupfx">
+<meta name="admin-build" content="20261223a-heldnote">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261222e-topupfx"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261223a-heldnote"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1277,10 +1277,10 @@ function heldTopupInfoHtml(o) {
     : Math.max(0, chargeBdtOf(o) - (bb.bdt == null ? 0 : Math.max(0, bb.bdt)));
   var needUsd = hasNum(o.topup_needed_usd) ? num(o.topup_needed_usd)
     : Math.max(0, chargeUsdOf(o) - (bb.usd == null ? 0 : Math.max(0, bb.usd)));
-  return '<div class="detail-line"><span>প্রভাইডার চার্জ: <b>' +
+  return '<div class="detail-line"><span>অর্ডারের খরচ (প্রভাইডারে): <b>' +
     (chargeBdtOf(o) > 0 ? taka(chargeBdtOf(o)) + " ($" + chargeUsdOf(o).toFixed(2) + ")" : "পাওয়া যায়নি") + "</b></span>" +
-    "<span>ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
-    '<span>আর টপ-আপ লাগবে: <span class="y">' +
+    "<span>− ব্যালেন্স আছে: <b>" + bb.label + "</b></span>" +
+    '<span>= টপ-আপ লাগবে: <span class="y">' +
     (chargeBdtOf(o) > 0 ? taka(needBdt) + " ($" + needUsd.toFixed(2) + ")" + fxApprox(o) : "—") + "</span></span></div>";
 }
 /* WhatsApp গণনা: শুধু চালু ধরন (kinds) — বন্ধ ধরন (অ্যালার্ট/টিকিট) "যায়নি" নয়।
@@ -1647,7 +1647,10 @@ function orderCard(o) {
     h += '<div class="progress"><i style="width:' + prog.pct + '%"></i></div>' +
       '<div class="row-meta">' + intFmt(prog.done) + "/" + intFmt(prog.qty) + " সম্পন্ন</div>";
   }
-  if (o.note && /FAILED|not enough funds|error/i.test(o.note)) {
+  // প্রোভাইডারে চলে গেলে পুরনো লাল লেখা আর দেখাই না (রিফান্ড ব্যর্থ হলে দেখাই)
+  var sent = !!String(o.provider_order_id || "").trim() || o.status === "Completed";
+  if (o.note && /FAILED|not enough funds|error/i.test(o.note) &&
+      (!sent || (o.status !== "Completed" && /refund FAILED/i.test(o.note)))) {
     h += '<div class="row-meta" style="color:var(--red)">' + esc(trunc(o.note, 110)) + "</div>";
   }
   h += heldTopupInfoHtml(o);
