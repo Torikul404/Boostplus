@@ -380,6 +380,7 @@
       if (d && d.ok && d.items) {
         ids.forEach((id) => { const it = d.items[id]; liveMap[id] = Object.assign({ live: false }, it || {}, { ts: Date.now() });
           const o = all.find((x) => String(x.order_id) === id);
+          if (o && it && it.start_count != null && it.start_count !== '') o.start_count = Number(it.start_count);
           if (o && it && it.live && it.status && stKey(o.status) !== stKey(it.status)) o.status = it.status; });
         counts(); saveOrdersCache();
         render(true);
@@ -457,7 +458,8 @@
       '<div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
       '<div class="oh-mut" style="margin-top:6px">' + pct + '% complete</div>';
     // Start count from the provider — what the count was when the order started.
-    const sc = (lv && lv.live && lv.start_count != null && lv.start_count !== '' && !isNaN(Number(lv.start_count))) ? Number(lv.start_count) : null;
+    const scRaw = (lv && lv.start_count != null && lv.start_count !== '') ? lv.start_count : o.start_count;
+    const sc = (scRaw != null && scRaw !== '' && !isNaN(Number(scRaw))) ? Number(scRaw) : null;
     const startLine = sc == null ? '' : '<div class="oh-mut" style="margin-top:6px">Start count: ' + num(sc) + '</div>';
     // Actions: Refill (Completed/Partial, রিফিল থাকলে) + Report (Cancelled ছাড়া সব স্ট্যাটাসে, অপশন থাকলে)।
     const acts = [];
