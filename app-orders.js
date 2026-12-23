@@ -358,12 +358,15 @@
 
   function num(v) { return Number(v).toLocaleString('en-US'); }
 
-  // Ask the server for provider-side Start count / Remaining of the orders on screen (max 8, active first).
+  // Ask the server for Remaining/status of active orders on screen (max 8, active first).
+  // Start count সেভ করা তথ্য থেকেই আসে — সেভ থাকা Completed/Partial অর্ডারের
+  // জন্য লাইভ চাওয়া হয় না; সেভ না থাকলেই একবার চাওয়া হয় (সার্ভার সেভ করে রাখে)।
   async function loadLive() {
     if (liveBusy || !token()) return;
     const rank = { pending: 0, processing: 0, 'in progress': 0, partial: 1, completed: 2 };
     const ids = filtered().slice((page - 1) * PER, page * PER)
       .filter((o) => rank[lc(o.status)] !== undefined)
+      .filter((o) => rank[lc(o.status)] === 0 || o.start_count == null || o.start_count === '')
       .filter((o) => { const lv = liveMap[String(o.order_id)]; return !lv || Date.now() - lv.ts > 25000; })
       .sort((a, b) => rank[lc(a.status)] - rank[lc(b.status)])
       .slice(0, 8)
