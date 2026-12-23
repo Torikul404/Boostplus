@@ -331,23 +331,25 @@
   function toDate(v) { const d = new Date(String(v || '')); return isNaN(d.getTime()) ? null : d; }
   function money(v) { const n = Number(v); return isNaN(n) ? String(v == null ? '' : v) : (n % 1 ? n.toFixed(2) : String(n)); }
 
-  const FILTER_LABELS = { All: 'All', Pending: 'Pending', 'In progress': 'In Progress', Completed: 'Completed', Partial: 'Partial', Canceled: 'Canceled' };
+  const FILTER_LABELS = { All: 'All', Pending: 'Pending', 'In progress': 'In Progress', Completed: 'Completed', Partial: 'Partial', Processing: 'Processing', Canceled: 'Cancelled' };
   function counts() {
-    const c = { All: all.length, Pending: 0, 'In progress': 0, Completed: 0, Partial: 0, Canceled: 0 };
+    const c = { All: all.length, Pending: 0, 'In progress': 0, Completed: 0, Partial: 0, Processing: 0, Canceled: 0 };
     all.forEach((o) => {
       const k = stKey(o.status);
       if (c[k] !== undefined) c[k]++;
     });
     document.querySelectorAll('.pb-oh-f').forEach((el) => {
       const k = el.dataset.st;
-      el.textContent = (FILTER_LABELS[k] || k) + ' (' + (c[k] || 0) + ')';
+      el.textContent = (FILTER_LABELS[k] || k) + ' ' + (c[k] || 0);
     });
   }
 
   function filtered() {
     const q = ($('ohSearch').value || '').trim().toLowerCase().replace(/^#/, '');
     const rows = all.filter((o) => {
-      if (filter !== 'All' && stKey(o.status) !== filter) return false;
+      // Processing আর In Progress আমাদের সিস্টেমে একই অবস্থা
+      const fk = filter === 'Processing' ? 'In progress' : filter;
+      if (filter !== 'All' && stKey(o.status) !== fk) return false;
       if (!q) return true;
       return (String(o.order_id) + ' ' + did(o) + ' ' + o.link + ' ' + o.service_name + ' ' + pbCode(o.service_code) + ' ' + o.status + ' ' + o.created_at).toLowerCase().indexOf(q) !== -1;
     });
@@ -430,8 +432,24 @@
     const m = map[k] || [statusLabel(o.status) || k, 'grey'];
     return '<span class="oh-pill ' + m[1] + '">' + esc(m[0]) + '</span>';
   }
-  function metaBox(label, value) {
-    return '<div><small>' + label + '</small><b>' + value + '</b></div>';
+  function miniBox(label, value) {
+    return '<div><small>' + label + '</small><b title="' + esc(value) + '">' + esc(value) + '</b></div>';
+  }
+  const PLATS = [
+    [/facebook/i, 'f', '#1877F2'], [/instagram/i, 'IG', 'linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6)'],
+    [/youtube/i, '▶', '#FF0000'], [/tiktok/i, '♪', '#111827'], [/telegram/i, 'TG', '#229ED9'],
+    [/twitter|\bX\b/i, 'X', '#111827'], [/whatsapp/i, 'WA', '#25D366']
+  ];
+  function platIcon(name) {
+    for (const p of PLATS) if (p[0].test(name)) return '<span class="oh-plat" style="background:' + p[2] + '" aria-hidden="true">' + p[1] + '</span>';
+    return '<span class="oh-plat" style="background:#0EA5E9" aria-hidden="true">•</span>';
+  }
+  const selectedIds = new Set();
+  function paintSelection() {
+    const c = $('ohSelCount'), cp = $('ohCopyIds'), cl = $('ohClearSel');
+    if (c) c.textContent = selectedIds.size + ' selected';
+    if (cp) cp.disabled = !selectedIds.size;
+    if (cl) cl.disabled = !selectedIds.size;
   }
   function ocHtml(o) {
     const id = esc(o.order_id);
@@ -440,47 +458,45 @@
     const q = Number(o.quantity) || 0;
     const charge = '৳' + esc(chg(o.amount));
     const lv = liveMap[String(o.order_id)];
-    // Live state from the provider: the sheet status can lag
-    // behind, so the pill shows the provider's current state when we have it.
     const dispStatus = (lv && lv.live && lv.status) ? lv.status : o.status;
     const k = stKey(dispStatus);
-    // Delivered / Remaining: Completed = all delivered; Pending = none yet; otherwise from live status.
     let delivered = null, remains = null, pct = null;
     if (k === 'Completed') { delivered = q; remains = 0; pct = 100; }
     else if (k === 'Pending') { delivered = 0; remains = q; pct = 0; }
-    else {
-      if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0) {
-        remains = Number(lv.remains);
-        delivered = Math.max(0, q - remains);
-        pct = Math.max(0, Math.min(100, Math.round(delivered / q * 100)));
-      }
+    else if (lv && lv.live && lv.remains != null && lv.remains !== '' && q > 0) {
+      remains = Number(lv.remains);
+      delivered = Math.max(0, q - remains);
+      pct = Math.max(0, Math.min(100, Math.round(delivered / q * 100)));
     }
-    const dv = delivered == null ? '—' : num(delivered);
-    const rm = remains == null ? '—' : num(remains);
-    const prog = pct == null ? '' :
-      '<div class="oh-prog"><div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div><span>' + pct + '%</span></div>';
-    // Start count from the provider — what the count was when the order started.
     const scRaw = (lv && lv.start_count != null && lv.start_count !== '') ? lv.start_count : o.start_count;
     const sc = (scRaw != null && scRaw !== '' && !isNaN(Number(scRaw))) ? Number(scRaw) : null;
-    const startLine = sc == null ? '' : '<span class="oh-start">Start: <b>' + num(sc) + '</b></span>';
-    // Actions: Refill (Completed/Partial, রিফিল থাকলে) + Report (Cancelled ছাড়া সব স্ট্যাটাসে, অপশন থাকলে)।
+    const det = [link, 'Charge ' + charge, 'Start count: ' + (sc == null ? '—' : num(sc)),
+      'Delivered ' + (delivered == null ? '—' : num(delivered))].filter(Boolean).join(' • ');
     const acts = [];
     if (canShowRefill(o)) {
       const wait = Number(o.refill_next_ms) > Date.now();
-      acts.push('<button type="button" class="oh-btn soft small" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="আবার রিফিল পাঠানো যাবে ' + esc(waitLabel(o.refill_next_ms)) + ' পরে"' : '') + '>Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
+      acts.push('<button type="button" data-act="refill" data-id="' + id + '"' + (wait ? ' disabled title="আবার রিফিল পাঠানো যাবে ' + esc(waitLabel(o.refill_next_ms)) + ' পরে"' : '') + '>' + oci('sync', '') + 'Refill' + (wait ? ' (' + esc(waitLabel(o.refill_next_ms)) + ')' : '') + '</button>');
     }
     if (reportOptions(o).length) {
-      acts.push('<button type="button" class="oh-btn ghost small" data-act="report" data-id="' + id + '">⚑ Report</button>');
+      const hasCancel = reportOptions(o).some((x) => x.act === 'cancel');
+      acts.push('<button type="button" data-act="report" data-id="' + id + '">' + oci('x', '') + (hasCancel ? 'Cancel' : 'Report') + '</button>');
     }
-    return '<div class="oh-card">' +
-      '<div class="oh-top">' +
-        '<b class="oh-id">#' + esc(did(o)) + '</b>' + pillFor(o, dispStatus) + '<span class="oh-date">' + esc(fmtDate(o.created_at)) + '</span>' +
-        (acts.length ? '<span class="oh-acts">' + acts.join(' ') + '</span>' : '') +
+    return '<div class="oh-card2">' +
+      '<div class="oh-top2">' +
+        '<input type="checkbox" class="oh-sel" data-sel="' + esc(did(o)) + '" aria-label="Select order ' + esc(did(o)) + '"' + (selectedIds.has(did(o)) ? ' checked' : '') + '>' +
+        platIcon(name) +
+        '<span class="oh-name2" title="' + esc(name) + '">' + esc(name) + '</span>' +
+        '<button type="button" class="oh-buy" data-buy="1" title="Buy again" aria-label="Buy again">' + oci('cart', '') + '</button>' +
+        pillFor(o, dispStatus) +
       '</div>' +
-      '<div class="oh-svc" title="' + esc(name) + '">' + esc(name) + '</div>' +
-      (link ? '<div class="oh-link" title="' + link + '">' + link + '</div>' : '') +
-      '<div class="oh-meta-grid">' + metaBox('Qty', num(q)) + metaBox('Delivered', dv) + metaBox('Remains', rm) + metaBox('Charge', charge) + '</div>' +
-      ((startLine || prog) ? '<div class="oh-foot">' + startLine + prog + '</div>' : '') +
+      '<div class="oh-sc-label">Start count</div>' +
+      '<div class="oh-mini">' + miniBox('ID', did(o)) + miniBox('Date', fmtDate(o.created_at).slice(0, 16)) +
+        miniBox('Quantity', num(q)) + miniBox('Remaining', remains == null ? '—' : num(remains)) + '</div>' +
+      '<div class="oh-svcblock"><div class="lbl">Service</div><div class="nm">' + esc(name) + '</div>' +
+        '<div class="det" title="' + esc(det) + '">Details: ' + esc(det) + '</div>' +
+        '<button type="button" class="oh-detbtn" data-det="1">Details</button></div>' +
+      (pct == null ? '' : '<div class="oh-progwrap"><div class="oh-bar2" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div><div class="oh-progrow"><span>Progress</span><span>' + pct + '%</span></div></div>') +
+      (acts.length ? '<div class="oh-actions">' + acts.join('') + '</div>' : '') +
     '</div>';
   }
   function cardsHtml(list) {
@@ -500,6 +516,7 @@
     if (pg) {
       let html = '';
       for (let i = 1; i <= pages; i++) html += '<button type="button" data-opage="' + i + '" class="' + (i === page ? 'active' : '') + '">' + i + '</button>';
+      if (page < pages) html += '<button type="button" data-opage="' + (page + 1) + '">Next</button>';
       pg.innerHTML = pages > 1 ? html : '';
     }
     if (!fromLive) loadLive();
@@ -592,8 +609,28 @@ async function load(force) {
       render();
     });
     $('ohList').addEventListener('click', (e) => {
+      if (e.target.closest('[data-buy]')) { if (window.PB_nav && PB_nav.go) PB_nav.go('new-order'); return; }
+      const det = e.target.closest('[data-det]');
+      if (det) { const d = det.parentNode.querySelector('.det'); if (d) d.classList.toggle('open'); return; }
       const b = e.target.closest('button[data-act]');
       if (b) doAction(b);
+    });
+    $('ohList').addEventListener('change', (e) => {
+      const c = e.target.closest('.oh-sel');
+      if (!c) return;
+      if (c.checked) selectedIds.add(c.dataset.sel); else selectedIds.delete(c.dataset.sel);
+      paintSelection();
+    });
+    if ($('ohNewOrder')) $('ohNewOrder').addEventListener('click', () => { if (window.PB_nav && PB_nav.go) PB_nav.go('new-order'); });
+    if ($('ohCopyIds')) $('ohCopyIds').addEventListener('click', async () => {
+      const text = Array.from(selectedIds).join(', ');
+      try { await navigator.clipboard.writeText(text); showMsg('অর্ডার আইডি কপি হয়েছে: ' + text, true); }
+      catch (e) { showMsg(text, true); }
+    });
+    if ($('ohClearSel')) $('ohClearSel').addEventListener('click', () => {
+      selectedIds.clear();
+      document.querySelectorAll('.oh-sel').forEach((c) => { c.checked = false; });
+      paintSelection();
     });
     $('ohLoginBtn').addEventListener('click', openWallet);
     document.addEventListener('pb:orders-open', () => load(true));

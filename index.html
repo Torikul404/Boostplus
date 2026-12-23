@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261224a" />
+<link rel="stylesheet" href="design/skin.css?v=20261224b" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -1417,29 +1417,32 @@
         </div>
 
         <div id="ohMain" hidden>
-          <div class="rf-card oh-head-card">
-            <h2>My Orders</h2>
-            <p class="sub">Track every order, request refill or cancel where available.</p>
+          <div class="oh-crumb">Orders</div>
+          <div class="oh-head">
+            <span class="oh-head-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
+            <div><h2>Orders</h2><p>Track and manage your orders.</p></div>
+            <button type="button" class="oh-new" id="ohNewOrder">🛒 New Order</button>
           </div>
 
-          <div class="oh-toolbar">
-            <div class="oh-search">
+          <div class="oh-toolbar2">
+            <div class="oh-search2">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="ohSearch" class="pb-input" type="search" placeholder="Search by order ID, service or link…" autocomplete="off" inputmode="search" aria-label="Search orders">
+              <input id="ohSearch" type="search" placeholder="Search orders..." autocomplete="off" inputmode="search" aria-label="Search orders">
             </div>
+          <div class="oh-chips2" id="ohFilters" role="group" aria-label="Order status">
+            <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true">All 0</button>
+            <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false">Pending 0</button>
+            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false">In Progress 0</button>
+            <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false">Completed 0</button>
+            <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false">Partial 0</button>
+            <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false">Processing 0</button>
+            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false">Cancelled 0</button>
+          </div>
           </div>
 
-          <div class="oh-chips" id="ohFilters" role="group" aria-label="Order status">
-            <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true">All (0)</button>
-            <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false">Pending (0)</button>
-            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false">In Progress (0)</button>
-            <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false">Completed (0)</button>
-            <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false">Partial (0)</button>
-            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false">Canceled (0)</button>
-          </div>
-
-          <div class="oh-grid" id="ohList"></div>
-          <div class="oh-pager" id="ohPager"></div>
+          <div class="oh-list2" id="ohList"></div>
+          <div class="oh-pager2" id="ohPager"></div>
+          <div class="oh-selbar"><span id="ohSelCount">0 selected</span><button type="button" id="ohCopyIds" disabled>Copy IDs</button><button type="button" id="ohClearSel" disabled>Clear selection</button></div>
           <div class="pb-oh-msg" id="ohMsg" role="status" aria-live="polite" hidden></div>
           <div class="pb-oh-empty" id="ohEmpty" hidden></div>
         </div>
@@ -1872,7 +1875,7 @@
   <script src="app-sidebar.js?v=20261210a"></script>
   <script src="app-tickets.js?v=20261222c"></script>
   <script src="app-wallet.js?v=20261222b"></script>
-  <script src="app-orders.js?v=20261224a"></script>
+  <script src="app-orders.js?v=20261224b"></script>
   <script src="app-dashboard.js?v=20261210a"></script>
   <script src="app-notifications.js?v=20261210a"></script>
 <script src="app-gate.js?v=20261106a"></script>
