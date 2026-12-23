@@ -628,3 +628,34 @@ body:not(.pb-guest) > footer.site-footer { display: none !important; }
   .pb-sidebar-nav .pb-side-item svg, .pb-sidebar-nav .pb-side-item::after,
   .pb-bnav-btn svg, .pb-bnav-btn::before { animation: none !important; }
 }
+
+/* Orders compact (2026-12-24): provider-style short rows */
+.oh-head-card{margin-bottom:10px;padding:12px 14px!important}
+.oh-head-card h2{font-size:16px;margin:0}
+.oh-head-card .sub{font-size:12.5px}
+.oh-toolbar{margin-bottom:10px}
+.oh-search input{min-height:40px;padding:8px 12px 8px 38px}
+.oh-chips{flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px;padding-bottom:2px;scrollbar-width:none}
+.oh-chips::-webkit-scrollbar{display:none}
+.oh-chips .pb-oh-f{flex:0 0 auto;min-height:34px;padding:6px 12px;font-size:13px}
+.oh-grid{gap:10px}
+.oh-card{padding:12px 14px;border-radius:14px}
+.oh-top{display:flex;gap:8px;align-items:center;min-width:0}
+.oh-id{font-size:13.5px;white-space:nowrap}
+.oh-date{color:#5B7A94;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-acts{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+.oh-pill{padding:3px 9px;font-size:11px;white-space:nowrap}
+.oh-svc{margin-top:7px;font-weight:700;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.oh-link{margin-top:2px;color:#5B7A94;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-meta-grid{grid-template-columns:repeat(4,1fr)!important;gap:6px;margin-top:9px}
+.oh-meta-grid div{padding:6px 8px;border-radius:9px;min-width:0}
+.oh-meta-grid small{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-meta-grid b{font-size:13px;white-space:nowrap}
+.oh-foot{display:flex;align-items:center;gap:12px;margin-top:8px}
+.oh-start{color:#5B7A94;font-size:12px;white-space:nowrap}
+.oh-prog{flex:1;display:flex;align-items:center;gap:8px;color:#5B7A94;font-size:12px;font-weight:700}
+.oh-bar{flex:1;height:6px;margin-top:0}
+.oh-btn.small{min-height:32px;padding:5px 11px;font-size:12.5px;border-radius:9px}
+.oh-pager{flex-wrap:wrap;margin-top:12px}
+.oh-pager button{min-width:34px;min-height:34px;padding:4px 9px}
+@media(max-width:560px){.oh-card{padding:11px 12px}.oh-date{display:none}.oh-meta-grid b{font-size:12.5px}}

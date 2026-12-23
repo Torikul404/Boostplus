@@ -322,7 +322,7 @@
 
   // ---------- list state (demo: 5 orders per page, numbered pager) ----------
   let page = 1;
-  const PER = 5;
+  const PER = 10;
   const liveMap = {};      // order_id -> { start_count, remains, live, ts }
   let liveBusy = false;
 
@@ -458,12 +458,11 @@
     const dv = delivered == null ? '—' : num(delivered);
     const rm = remains == null ? '—' : num(remains);
     const prog = pct == null ? '' :
-      '<div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
-      '<div class="oh-mut" style="margin-top:6px">' + pct + '% complete</div>';
+      '<div class="oh-prog"><div class="oh-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i class="' + (pct >= 100 ? 'done' : '') + '" style="width:' + pct + '%"></i></div><span>' + pct + '%</span></div>';
     // Start count from the provider — what the count was when the order started.
     const scRaw = (lv && lv.start_count != null && lv.start_count !== '') ? lv.start_count : o.start_count;
     const sc = (scRaw != null && scRaw !== '' && !isNaN(Number(scRaw))) ? Number(scRaw) : null;
-    const startLine = sc == null ? '' : '<div class="oh-mut" style="margin-top:6px">Start count: ' + num(sc) + '</div>';
+    const startLine = sc == null ? '' : '<span class="oh-start">Start: <b>' + num(sc) + '</b></span>';
     // Actions: Refill (Completed/Partial, রিফিল থাকলে) + Report (Cancelled ছাড়া সব স্ট্যাটাসে, অপশন থাকলে)।
     const acts = [];
     if (canShowRefill(o)) {
@@ -474,14 +473,14 @@
       acts.push('<button type="button" class="oh-btn ghost small" data-act="report" data-id="' + id + '">⚑ Report</button>');
     }
     return '<div class="oh-card">' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
-        '<b>#' + esc(did(o)) + '</b>' + pillFor(o, dispStatus) + '<span class="oh-mut">' + esc(fmtDate(o.created_at)) + '</span>' +
-        (acts.length ? '<span style="margin-left:auto">' + acts.join(' ') + '</span>' : '') +
+      '<div class="oh-top">' +
+        '<b class="oh-id">#' + esc(did(o)) + '</b>' + pillFor(o, dispStatus) + '<span class="oh-date">' + esc(fmtDate(o.created_at)) + '</span>' +
+        (acts.length ? '<span class="oh-acts">' + acts.join(' ') + '</span>' : '') +
       '</div>' +
-      '<div style="margin-top:8px"><b>' + esc(name) + '</b><br><span class="oh-mut">' + link + '</span></div>' +
-      '<div class="oh-meta-grid">' + metaBox('Quantity', num(q)) + metaBox('Delivered', dv) + metaBox('Remaining', rm) + metaBox('Charge', charge) + '</div>' +
-      startLine +
-      prog +
+      '<div class="oh-svc" title="' + esc(name) + '">' + esc(name) + '</div>' +
+      (link ? '<div class="oh-link" title="' + link + '">' + link + '</div>' : '') +
+      '<div class="oh-meta-grid">' + metaBox('Qty', num(q)) + metaBox('Delivered', dv) + metaBox('Remains', rm) + metaBox('Charge', charge) + '</div>' +
+      ((startLine || prog) ? '<div class="oh-foot">' + startLine + prog + '</div>' : '') +
     '</div>';
   }
   function cardsHtml(list) {
