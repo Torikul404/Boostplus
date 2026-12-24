@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="design/ref-account.css?v=20261118r18" />
   <link rel="stylesheet" href="design/ref-final.css?v=20261119r21" />
   <link rel="stylesheet" href="design/ref-pay.css?v=20261119r23" />
-<link rel="stylesheet" href="design/skin.css?v=20261224b" />
+<link rel="stylesheet" href="design/skin.css?v=20261224c" />
 <!-- PB:END-CSS : এর পরে শুধু R0 বদলায় -->
   <link rel="preload" href="app-l1-catalog/index.json" as="fetch" crossorigin="anonymous" />
   <!-- Structured data — helps Google show a richer search result -->
@@ -1417,34 +1417,71 @@
         </div>
 
         <div id="ohMain" hidden>
-          <div class="oh-crumb">Orders</div>
-          <div class="oh-head">
-            <span class="oh-head-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span>
-            <div><h2>Orders</h2><p>Track and manage your orders.</p></div>
-            <button type="button" class="oh-new" id="ohNewOrder">🛒 New Order</button>
+          <div class="ohx-top">
+            <button type="button" class="ohx-back" id="ohBack" aria-label="Back">‹</button>
+            <h2>Orders</h2>
+            <button type="button" class="ohx-ticon" id="ohNewOrder" aria-label="New Order" title="New Order">＋</button>
+            <button type="button" class="ohx-ticon" data-ohgo="tickets" aria-label="Support Tickets" title="Support Tickets">✈</button>
+            <button type="button" class="ohx-ticon" data-ohgo="services" aria-label="Services" title="Services">▦</button>
+            <button type="button" class="ohx-ticon" data-ohgo="account" aria-label="Account" title="Account">◉</button>
           </div>
 
-          <div class="oh-toolbar2">
-            <div class="oh-search2">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-              <input id="ohSearch" type="search" placeholder="Search orders..." autocomplete="off" inputmode="search" aria-label="Search orders">
+          <div class="ohx-panel">
+            <div class="ohx-search">
+              <input id="ohSearch" type="search" placeholder="⌕  Search" autocomplete="off" inputmode="search" aria-label="Search orders">
+              <button type="button" id="ohSearchBtn" aria-label="Search">→</button>
             </div>
-          <div class="oh-chips2" id="ohFilters" role="group" aria-label="Order status">
-            <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true">All 0</button>
-            <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false">Pending 0</button>
-            <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false">In Progress 0</button>
-            <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false">Completed 0</button>
-            <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false">Partial 0</button>
-            <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false">Processing 0</button>
-            <button type="button" class="pb-oh-f" data-st="Canceled" aria-pressed="false">Cancelled 0</button>
-          </div>
+            <div class="ohx-filters" id="ohFilters" role="group" aria-label="Order status">
+              <button type="button" class="pb-oh-f active" data-st="All" aria-pressed="true">▦ All</button>
+              <button type="button" class="pb-oh-f" data-st="Pending" aria-pressed="false">◷ Pending</button>
+              <button type="button" class="pb-oh-f" data-st="In progress" aria-pressed="false">✦ In progress</button>
+              <button type="button" class="pb-oh-f" data-st="Processing" aria-pressed="false">◎ Processing</button>
+              <button type="button" class="pb-oh-f" data-st="Completed" aria-pressed="false">✓ Completed</button>
+              <button type="button" class="pb-oh-f" data-st="Partial" aria-pressed="false">◐ Partial</button>
+              <button type="button" class="pb-oh-f wide" data-st="Canceled" aria-pressed="false">⊘ Canceled</button>
+            </div>
           </div>
 
-          <div class="oh-list2" id="ohList"></div>
-          <div class="oh-pager2" id="ohPager"></div>
-          <div class="oh-selbar"><span id="ohSelCount">0 selected</span><button type="button" id="ohCopyIds" disabled>Copy IDs</button><button type="button" id="ohClearSel" disabled>Clear selection</button></div>
+          <div class="ohx-selectbar">
+            <label><input type="checkbox" id="ohSelAll"> Select all orders</label>
+            <button type="button" class="ohx-copyids" id="ohCopyIds">⧉ Copy IDs <span id="ohSelCount">0</span></button>
+          </div>
+
           <div class="pb-oh-msg" id="ohMsg" role="status" aria-live="polite" hidden></div>
+          <div class="ohx-list" id="ohList"></div>
           <div class="pb-oh-empty" id="ohEmpty" hidden></div>
+          <div class="oh-pager2" id="ohPager"></div>
+        </div>
+
+        <div id="ohReport" hidden>
+          <div class="ohx-rephead">
+            <button type="button" class="ohx-back" id="ohRepBack" aria-label="Back to orders">‹</button>
+            <h2>⚑ অর্ডার রিপোর্ট করুন</h2>
+          </div>
+          <div id="ohRepForm">
+            <div class="ohx-repcard">
+              <h3 id="ohRepTitle">অর্ডার</h3>
+              <p id="ohRepSvc"></p>
+              <div class="ohx-repmeta">
+                <div class="ohx-stat"><small>স্ট্যাটাস</small><b id="ohRepStatus"></b></div>
+                <div class="ohx-stat"><small>Quantity</small><b id="ohRepQty"></b></div>
+                <div class="ohx-stat"><small>Charge</small><b id="ohRepCharge"></b></div>
+                <div class="ohx-stat"><small>Start count</small><b id="ohRepStart"></b></div>
+              </div>
+              <p class="ohx-repintro">নিচের অপশনগুলো থেকে আপনার সমস্যাটি বেছে নিন। অনুরোধ পাঠালে আপনার অ্যাকাউন্ট থেকে স্বয়ংক্রিয়ভাবে একটি সাপোর্ট টিকেট খোলা হবে।</p>
+              <div id="ohRepOpts" role="radiogroup" aria-label="রিপোর্টের ধরন"></div>
+              <textarea class="ohx-repnote" id="ohRepNote" maxlength="500" placeholder="আরও কিছু জানাতে চাইলে এখানে লিখুন (ঐচ্ছিক)"></textarea>
+              <p class="pb-rp-res" id="ohRepRes" role="status" hidden></p>
+              <button type="button" class="ohx-repsubmit" id="ohRepSend" disabled>অনুরোধ পাঠান</button>
+              <button type="button" class="ohx-repback" data-ohrepback="1">অর্ডারের তালিকায় ফিরে যান</button>
+            </div>
+          </div>
+          <div class="ohx-repcard ohx-repsuccess" id="ohRepSuccess" hidden>
+            <div class="ok">✓</div>
+            <h3>আপনার অনুরোধ পাঠানো হয়েছে</h3>
+            <p id="ohRepSuccessText"></p>
+            <button type="button" class="ohx-repback" data-ohrepback="1">অর্ডারের তালিকায় ফিরে যান</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1875,7 +1912,7 @@
   <script src="app-sidebar.js?v=20261210a"></script>
   <script src="app-tickets.js?v=20261222c"></script>
   <script src="app-wallet.js?v=20261222b"></script>
-  <script src="app-orders.js?v=20261224b"></script>
+  <script src="app-orders.js?v=20261224c"></script>
   <script src="app-dashboard.js?v=20261210a"></script>
   <script src="app-notifications.js?v=20261210a"></script>
 <script src="app-gate.js?v=20261106a"></script>
