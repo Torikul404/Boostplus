@@ -238,11 +238,11 @@
     if (k === 'Completed') {
       const canFake = o.can_fake_complete === true || o.can_fake_complete === undefined;
       if (canFake) opts.push({ act: 'fakecomplete', icon: 'flag', title: 'Fake Complete',
-        sub: 'অর্ডার সম্পন্ন দেখাচ্ছে, কিন্তু কাজটি ঠিকমতো পৌঁছায়নি।', kind: '' });
+        sub: 'অর্ডার সম্পন্ন দেখালেও কাজটি ঠিকমতো পৌঁছায়নি। যাচাই করে প্রয়োজনীয় ব্যবস্থা নেওয়ার অনুরোধ পাঠান।', kind: '' });
       if (canShowRefill(o)) {
         const wait = Number(o.refill_next_ms) > Date.now();
         opts.push({ act: 'refill', icon: 'sync', title: 'Refill',
-          sub: wait ? ('আবার রিফিল পাঠানো যাবে ' + waitLabel(o.refill_next_ms) + ' পরে') : 'কাজ কমে গেছে, তাই আবার পূরণ করে দেওয়ার অনুরোধ করুন।',
+          sub: wait ? ('আবার রিফিলের অনুরোধ পাঠানো যাবে ' + waitLabel(o.refill_next_ms) + ' পরে।') : 'কাজ কমে গেলে কমে যাওয়া অংশ আবার পূরণ করে দেওয়ার অনুরোধ পাঠান।',
           kind: '', disabled: wait });
       }
       return opts;
@@ -251,10 +251,10 @@
       // Pending আর In Progress/Processing — দুটোতেই Cancel + Speed Up সবসময়
       const cancelKind = o.can_cancel || 'request';
       opts.push({ act: 'cancel', icon: 'x', title: 'Cancel',
-        sub: cancelKind === 'instant' ? 'অর্ডারটি বাতিল করার অনুরোধ করুন। টাকা আপনার ওয়ালেটে ফেরত যাবে।' : 'অর্ডারটি বাতিল করার অনুরোধ করুন।',
+        sub: cancelKind === 'instant' ? 'এই অর্ডারটি বাতিল করে দিন। টাকা আপনার ওয়ালেটে ফেরত যাবে।' : 'এই অর্ডারটি বাতিল করে দেওয়ার অনুরোধ পাঠান।',
         kind: String(cancelKind) });
       opts.push({ act: 'speedup', icon: 'bolt', title: 'Speed Up',
-        sub: 'অর্ডারটি দ্রুত শুরু বা সম্পন্ন করার অনুরোধ করুন।', kind: '' });
+        sub: 'অর্ডারটি যেন দ্রুত শুরু হয় এবং তাড়াতাড়ি সম্পন্ন হয়, সেই অনুরোধ পাঠান।', kind: '' });
     }
     return opts;
   }
