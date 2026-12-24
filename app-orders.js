@@ -689,10 +689,10 @@ async function load(force) {
     }));
     if ($('ohSearchBtn')) $('ohSearchBtn').addEventListener('click', reset);
     if ($('ohSelAll')) $('ohSelAll').addEventListener('change', (e) => {
-      document.querySelectorAll('#ohList .oh-sel').forEach((c) => {
-        c.checked = e.target.checked;
-        if (c.checked) selectedIds.add(c.dataset.sel); else selectedIds.delete(c.dataset.sel);
+      filtered().forEach((o) => {
+        if (e.target.checked) selectedIds.add(did(o)); else selectedIds.delete(did(o));
       });
+      document.querySelectorAll('#ohList .oh-sel').forEach((c) => { c.checked = e.target.checked; });
       paintSelection();
     });
     if ($('ohRepBack')) $('ohRepBack').addEventListener('click', closeReport);
