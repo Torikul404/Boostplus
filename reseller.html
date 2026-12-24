@@ -171,6 +171,28 @@ function qComp(q0){const k0=fold(q0).toLowerCase().trim();if(_qc[k0])return _qc[
  return _qc[k0]=f}
 const qOKpre=(q,h)=>!String(q||'').trim()||qComp(String(q).trim())(h);
 
+
+/* client_ref (2026-12-25): মূল সাইটের app-wallet.js-এর একই নিয়ম/স্টোরেজ —
+   একই অর্ডার-ইচ্ছা (অ্যাকাউন্ট+সার্ভিস+লিংক+পরিমাণ+কমেন্ট) রিট্রাই হলে ট্যাব/
+   অ্যাপ বন্ধ করে খুললেও একই ref, সার্ভার সফল বললেই শুধু ওই ref মোছা,
+   সার্ভিস/লিংক/পরিমাণ/কমেন্ট বদলালে নতুন ref। */
+// [client-ref-helper-start]
+const PB_REF_STORE='pb_order_refs_v2';let pbRefMem={};
+function pbRefHash(s){let h1=0x811c9dc5,h2=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,0x01000193)>>>0;h2=((h2*33)^c)>>>0}return h1.toString(36)+'_'+h2.toString(36)+'_'+s.length.toString(36)}
+function pbRefFingerprint(code,link,qty,comments){let acct='';try{acct=localStorage.getItem('pb_wallet_mobile')||localStorage.getItem('bp_reseller_mobile')||''}catch(e){}
+ return ['v2',acct,String(code||'').trim(),String(link||'').trim(),String(Number(qty)||0),String(comments||'').replace(/\r\n?/g,'\n').trim()].join('|')}
+function pbRefLoad(){try{const m=JSON.parse(localStorage.getItem(PB_REF_STORE)||'null');if(m&&typeof m==='object')return m}catch(e){}return pbRefMem}
+function pbRefSave(m){pbRefMem=m;try{localStorage.setItem(PB_REF_STORE,JSON.stringify(m))}catch(e){}}
+function pbNewRef(){try{if(window.crypto&&crypto.randomUUID)return 'wo_'+crypto.randomUUID()}catch(e){}
+ return 'wo_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8)}
+function pbClientRef(code,link,qty,comments){const h=pbRefHash(pbRefFingerprint(code,link,qty,comments));const m=pbRefLoad();
+ if(m[h]&&m[h].ref)return m[h].ref;
+ const ref=pbNewRef();m[h]={ref:ref,ts:Date.now()};
+ const keys=Object.keys(m);if(keys.length>50){keys.sort((a,b)=>(m[a].ts||0)-(m[b].ts||0));keys.slice(0,keys.length-50).forEach(k=>delete m[k])}
+ pbRefSave(m);return ref}
+function pbClearClientRef(code,link,qty,comments){const h=pbRefHash(pbRefFingerprint(code,link,qty,comments));const m=pbRefLoad();
+ if(m[h]){delete m[h];pbRefSave(m)}}
+// [client-ref-helper-end]
 async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 function token(){return localStorage.getItem('bp_reseller_token')||''}
 function isOnline(){return navigator.onLine}
@@ -196,7 +218,7 @@ async function login(){
  $('loginBtn').disabled=false;
 }
 function showAcct(j){
- $('acctMobile').textContent=j.mobile||'';
+ $('acctMobile').textContent=j.mobile||'';try{if(j.mobile)localStorage.setItem('bp_reseller_mobile',j.mobile)}catch(e){}
  $('acctBalance').textContent='৳'+Number(j.balance||0).toFixed(2);
  $('loginCard').style.display='none';$('acctCard').style.display='block';
  $('headLoginBtn').textContent='ব্যালেন্স ৳'+Number(j.balance||0).toFixed(2);
@@ -250,15 +272,16 @@ async function placeOrder(){
  if(!isOnline()){$('orderMsg').innerHTML='<span class="err">📴 অফলাইন — অর্ডার পাঠাতে ইন্টারনেট লাগবে। অর্ডার জমা রাখা হয়নি, অনলাইন হয়ে আবার পাঠান।</span>';return}
  if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
  if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে লগইন করুন</span>';go('login');return}
- const qty=+($('qty').value||0),link=$('link').value.trim();
+ const qty=+($('qty').value||0),link=$('link').value.trim(),comments=$('comments').value.trim();
  if(!link||!qty){$('orderMsg').innerHTML='<span class="err">লিংক ও পরিমাণ দিন</span>';return}
  if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ '+sel[7]+'–'+sel[8]+'-এর মধ্যে দিন</span>';return}
  $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
  try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],rtoken:sel[2],
-   service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:$('comments').value.trim()});
-  if(j.ok){$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
+   service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:comments,
+   client_ref:pbClientRef(sel[1],link,qty,comments)});
+  if(j.ok){pbClearClientRef(sel[1],link,qty,comments); /* নিশ্চিত সফল — তবেই ref মোছা */$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
   else $('orderMsg').innerHTML='<span class="err">'+esc(j.message||'অর্ডার হয়নি')+'</span>';
- }catch(e){$('orderMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন</span>'}
+ }catch(e){$('orderMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন — একই অর্ডার দুবার হবে না</span>'}
  $('orderBtn').disabled=false;
 }
 async function loadOrders(){if(!isOnline()){$('myOrders').innerHTML='📴 অফলাইন — অর্ডার দেখতে ইন্টারনেট লাগবে।';return}if(!token()){$('myOrders').innerHTML='অর্ডার দেখতে <a href="#" onclick="go(\'login\');return false">লগইন করুন</a>।';return}

@@ -48,18 +48,92 @@
       : "নেটওয়ার্ক সমস্যা। ইন্টারনেট দেখে আবার চেষ্টা করুন।";
   }
 
-  // একই অর্ডার রিট্রাই হলে একই client_ref যাবে — সার্ভার ডুপ্লিকেট ডেবিট আটকায়।
-  function pbClientRef(key) {
-    var storeKey = "pb_order_ref";
+  // client_ref (2026-12-25): একই অর্ডার-ইচ্ছা (অ্যাকাউন্ট+সার্ভিস+লিংক+পরিমাণ+কমেন্ট)
+  // রিট্রাই হলে — ট্যাব/অ্যাপ বন্ধ করে আবার খুললেও — একই ref যাবে, সার্ভার ডুপ্লিকেট
+  // ডেবিট আটকাবে। localStorage-এ থাকে (sessionStorage নয়), সার্ভার সফল বললেই
+  // শুধু ওই ইচ্ছার ref মুছবে; এরর/টাইমআউট/ব্যালেন্স-কমে মুছবে না। সার্ভিস, লিংক,
+  // পরিমাণ বা কমেন্ট বদলালে নতুন ইচ্ছা = নতুন ref; পুরনো অজানা-ফল ইচ্ছার ref-ও
+  // থেকে যায়, ফিরে এলে একই ref-ই যাবে। মূল সাইট ও রিসেলার একই স্টোরেজ/নিয়ম
+  // ব্যবহার করে, তাই একই ইচ্ছা দুই পথে গেলেও একই ref।
+  // [client-ref-helper-start]
+  var PB_REF_STORE = "pb_order_refs_v2";
+  var pbRefMem = {}; // localStorage বন্ধ থাকলে অন্তত এই পেজ-সেশনে স্থির
+  function pbRefHash(s) {
+    var h1 = 0x811c9dc5, h2 = 5381;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = ((h2 * 33) ^ c) >>> 0;
+    }
+    return h1.toString(36) + "_" + h2.toString(36) + "_" + s.length.toString(36);
+  }
+  function pbRefFingerprint(code, link, qty, comments) {
+    var acct = "";
+    try { acct = localStorage.getItem("pb_wallet_mobile") || localStorage.getItem("bp_reseller_mobile") || ""; } catch (e) {}
+    return ["v2", acct, String(code || "").trim(), String(link || "").trim(),
+      String(Number(qty) || 0),
+      String(comments || "").replace(/\r\n?/g, "\n").trim()].join("|");
+  }
+  function pbRefLoad() {
     try {
-      var saved = JSON.parse(sessionStorage.getItem(storeKey) || "null");
-      if (saved && saved.key === key && saved.ref) return saved.ref;
+      var m = JSON.parse(localStorage.getItem(PB_REF_STORE) || "null");
+      if (m && typeof m === "object") return m;
     } catch (e) {}
-    var ref = "wo_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 12);
-    try { sessionStorage.setItem(storeKey, JSON.stringify({ key: key, ref: ref })); } catch (e) {}
+    return pbRefMem;
+  }
+  function pbRefSave(m) {
+    pbRefMem = m;
+    try { localStorage.setItem(PB_REF_STORE, JSON.stringify(m)); } catch (e) {}
+  }
+  function pbNewRef() {
+    try {
+      if (window.crypto && crypto.randomUUID) return "wo_" + crypto.randomUUID();
+    } catch (e) {}
+    return "wo_" + Date.now().toString(36) + "_" +
+      Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  }
+  function pbClientRef(code, link, qty, comments) {
+    var fp = pbRefFingerprint(code, link, qty, comments);
+    var h = pbRefHash(fp);
+    var m = pbRefLoad();
+    if (m[h] && m[h].ref) return m[h].ref;
+    // পুরনো sessionStorage ref (ডিপ্লয়ের আগে অজানা-ফল অর্ডার) থাকলে সেটাই নেওয়া —
+    // পুরনো দুই পথের key-ফরম্যাটই মেলানো হয়।
+    try {
+      var legacy = JSON.parse(sessionStorage.getItem("pb_order_ref") || "null");
+      var c = String(code || "").trim(), l = String(link || "").trim();
+      var oldKeys = [c + "|" + l + "|" + qty,
+                     c + "|" + l + "|" + qty + "|" + String(comments || "")];
+      if (legacy && legacy.ref && oldKeys.indexOf(legacy.key) !== -1) {
+        m[h] = { ref: legacy.ref, ts: Date.now() };
+        pbRefSave(m);
+        try { sessionStorage.removeItem("pb_order_ref"); } catch (e2) {}
+        return legacy.ref;
+      }
+    } catch (e) {}
+    var ref = pbNewRef();
+    m[h] = { ref: ref, ts: Date.now() };
+    var keys = Object.keys(m);
+    if (keys.length > 50) { // অসীম বাড়তে না দেওয়া: সবচেয়ে পুরনোগুলো ছাঁটা
+      keys.sort(function (a, b) { return (m[a].ts || 0) - (m[b].ts || 0); });
+      keys.slice(0, keys.length - 50).forEach(function (k) { delete m[k]; });
+    }
+    pbRefSave(m);
     return ref;
   }
-  function pbClearClientRef() { try { sessionStorage.removeItem("pb_order_ref"); } catch (e) {} }
+  // শুধু সার্ভারের নিশ্চিত সফল উত্তরে ডাকতে হবে — ওই ইচ্ছার ref-ই মুছবে,
+  // অন্য অজানা-ফল ইচ্ছার ref থাকবে। এরপর একই অর্ডার আবার করলে নতুন ref।
+  function pbClearClientRef(code, link, qty, comments) {
+    var h = pbRefHash(pbRefFingerprint(code, link, qty, comments));
+    var m = pbRefLoad();
+    var gone = m[h] && m[h].ref;
+    if (gone) { delete m[h]; pbRefSave(m); }
+    try {
+      var legacy = JSON.parse(sessionStorage.getItem("pb_order_ref") || "null");
+      if (legacy && gone && legacy.ref === gone) sessionStorage.removeItem("pb_order_ref");
+    } catch (e) {}
+  }
+  // [client-ref-helper-end]
 
   // ---------- Toast / banner (success = green, error = red, info = yellow) ----------
   function toast(type, text, ms) {
@@ -854,8 +928,9 @@
       if (msg) msg.textContent = "No service selected";
       return;
     }
-    const link = (document.getElementById("orderLink") || {}).value || "";
+    const link = ((document.getElementById("orderLink") || {}).value || "").trim();
     const qty = Number((document.getElementById("orderQuantity") || {}).value || 0);
+    const comments = (typeof orderComments !== "undefined" ? orderComments : "") || "";
     const total = Number((document.getElementById("payAmountDisplay") || {}).innerText || 0);
     if (!link || !qty) {
       if (msg) msg.textContent = "Fix the link/quantity";
@@ -877,9 +952,9 @@
       platform: selectedPackage.platform || "",
       link: link,
       quantity: qty,
-      comments: (typeof orderComments !== "undefined" ? orderComments : "") || "",
+      comments: comments,
       amount: total,
-      client_ref: pbClientRef(selectedPackage.code + "|" + link + "|" + qty)
+      client_ref: pbClientRef(selectedPackage.code, link, qty, comments)
     };
     if (selectedPackage.provider) orderBody.provider = String(selectedPackage.provider);
     if (selectedPackage.pv != null) orderBody.pv = Number(selectedPackage.pv);
@@ -890,6 +965,7 @@
         if (btn) btn.disabled = false;
         return;
       }
+      pbClearClientRef(selectedPackage.code, link, qty, comments); // নিশ্চিত সফল — তবেই ref মোছা
       if (msg) msg.textContent = "Success! Order: " + d.order_id + " · Balance ৳" + (Number(d.balance) || 0).toFixed(2);
       try { localStorage.setItem("lastOrderId", d.order_id); } catch (e) {}
       // Show success-ish pending with processing
@@ -1080,7 +1156,7 @@
       quantity: Number(qty),
       comments: comments || "",
       amount: total,
-      client_ref: pbClientRef(pkg.code + "|" + link + "|" + qty + "|" + (comments || ""))
+      client_ref: pbClientRef(pkg.code, link, qty, comments || "")
     };
     if (pkg.provider) orderBody2.provider = String(pkg.provider);
     if (pkg.pv != null) orderBody2.pv = Number(pkg.pv);
@@ -1099,7 +1175,7 @@
         abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc((d && (d.message || d.error)) || "অর্ডার ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"));
         return true;
       }
-      pbClearClientRef();
+      pbClearClientRef(pkg.code, link, qty, comments || ""); // নিশ্চিত সফল — তবেই ref মোছা
       if (d.balance != null) window._walletBalance = Number(d.balance);
       try { localStorage.setItem("lastOrderId", d.order_id); } catch (e) {}
       // সাথে সাথে হিস্ট্রিতে দেখাই (Pending) — সার্ভারের তালিকা এলে মিলে যাবে
@@ -1141,7 +1217,7 @@
         await new Promise(function (r) { setTimeout(r, 2000); });
         const d2 = await walletPost(orderBody2);
         if (d2 && d2.ok) {
-          pbClearClientRef();
+          pbClearClientRef(pkg.code, link, qty, comments || ""); // রিট্রাইয়ে নিশ্চিত সফল — তবেই ref মোছা
           if (d2.balance != null) window._walletBalance = Number(d2.balance);
           try { localStorage.setItem("lastOrderId", d2.order_id); } catch (e2) {}
           abShowResult(true, '<div style="font-size:22px;font-weight:700;margin-bottom:6px;">অর্ডার পেয়েছি</div>' +
