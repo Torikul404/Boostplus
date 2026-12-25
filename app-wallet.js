@@ -861,7 +861,7 @@
       b.addEventListener("click", function () {
         tfSelectMethod(b.getAttribute("data-method"));
       });
-      b.addEventListener("keydown", function (e) {
+      b.addEventListener("keydown", function (e) { if (b.getAttribute("aria-disabled") === "true") { e.preventDefault(); tfSelectMethod(b.getAttribute("data-method")); return; }
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           tfSelectMethod(b.getAttribute("data-method"));

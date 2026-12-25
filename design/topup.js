@@ -8,7 +8,8 @@
   var FEE = { bkash: 18.5, nagad: 15, rocket: 17, npsb: 10 }; // প্রতি ১০০০ টাকায় ফি (৳); ব্যাকএন্ড Code.gs-এর TOPUP_FEE_PER_1000-এর সাথে এক রাখুন
   var IMG = "topup/img/", KEY = "pb_topup", TOK = "pb_wallet_token";
   var M = { bkash: { n: "bKash", c: "#d10f63" }, nagad: { n: "Nagad", c: "#e8532a" }, rocket: { n: "Rocket", c: "#8c2b8f" }, npsb: { n: "NPSB", c: "#4f46e5" } };
-  var S = (function () { try { return Object.assign({ lang: "en", amt: 0, m: "", w: "bkash", sender: "", id: "", order: "", res: "", end: 0, bal: null }, JSON.parse(sessionStorage.getItem(KEY) || "{}")); } catch (e) { return { lang: "en", amt: 0, m: "", w: "bkash", sender: "", id: "", order: "", res: "", end: 0, bal: null }; } })();
+  var S = (function () { try { return Object.assign({ lang: "en", amt: 0, m: "", w: "nagad", sender: "", id: "", order: "", res: "", end: 0, bal: null }, JSON.parse(sessionStorage.getItem(KEY) || "{}")); } catch (e) { return { lang: "en", amt: 0, m: "", w: "nagad", sender: "", id: "", order: "", res: "", end: 0, bal: null }; } })();
+  var BKASH_OFF = "নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।"; if (S.m === "bkash") { S.m = ""; S.sender = ""; } if (S.w === "bkash") S.w = "nagad";
   var T = null, PAGE = "", FILE = "", app = null;
   function feeOf(a, m) { var r = FEE[m] || 0; return Math.round((Number(a) || 0) * r / 1000 * 100) / 100; }
   function tot() { return Number(((Number(S.amt) || 0) + feeOf(S.amt, S.m)).toFixed(2)); }
@@ -132,10 +133,10 @@
   var R = {
     amount: function () {
       var q = PRESETS.map(function (a) { return '<button type="button" class="chip" data-q="' + a + '" aria-pressed="' + (S.amt === a) + '"><b>৳' + bn(a) + '</b><span class="rt-bn" data-b="' + a + '" hidden></span></button>'; }).join("");
-      var ms = Object.keys(M).map(function (k) { return '<button type="button" class="m" data-m="' + k + '" aria-pressed="' + (S.m === k) + '">' + mlogo(k) + '<span class="rt-mn">' + M[k].n + "</span></button>"; }).join("");
+      var ms = Object.keys(M).map(function (k) { var off = k === "bkash"; return '<button type="button" class="m" data-m="' + k + '" aria-pressed="' + (S.m === k) + '"' + (off ? ' disabled aria-disabled="true" style="opacity:.45;filter:grayscale(1)"' : '') + '>' + mlogo(k) + '<span class="rt-mn">' + M[k].n + (off ? ' (বন্ধ)' : '') + "</span></button>"; }).join("");
       var gk = function (ico, tone, t, s) { return '<div class="rf-row"><span class="rf-iconsq rf-iconsq--' + tone + '">' + ic(ico, 16) + '</span><div class="rf-row__body"><div class="rf-row__title">' + t + '</div><div class="rf-row__sub">' + s + "</div></div></div>"; };
       return page("index.html", 0,
-        '<section class="rf-card rf-card--form" aria-label="Method">' + stepHead(1, "Method", "Choose how you want to pay") + '<div class="rt-methods" role="group" aria-label="Payment method">' + ms + '</div></section>' +
+        '<section class="rf-card rf-card--form" aria-label="Method">' + stepHead(1, "Method", "Choose how you want to pay") + '<div role="alert" style="margin:0 0 12px;padding:12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:600;">' + BKASH_OFF + '</div><div class="rt-methods" role="group" aria-label="Payment method">' + ms + '</div></section>' +
         '<section class="rf-card rf-card--form" aria-label="Amount">' + stepHead(2, "Amount", "Enter the amount you want to add") +
           '<label class="rf-label" for="amt">Amount (BDT)</label><div class="rf-field rf-field--lg rt-amt"><b aria-hidden="true">৳</b><input id="amt" type="number" inputmode="numeric" placeholder="0" value="' + (S.amt || "") + '"></div><div class="rf-hint" id="hint">Minimum ৳' + bn(CFG.min) + "</div>" +
           '<div class="rt-ro rt-mt"><span id="fl">Fee</span><b id="s3">' + fmt(feeOf(S.amt, S.m)) + '</b></div><div class="rt-ro"><span>Total to send</span><b id="s4">' + fmt(tot()) + '</b></div><div class="rt-ro"><span>Balance after top-up</span><b id="s2">' + (S.bal == null ? "—" : fmt(S.bal + S.amt)) + "</b></div>" +
@@ -146,8 +147,8 @@
         '<section class="rf-card rf-card--form" aria-label="Payment history"><div class="rf-step"><span class="rf-iconsq rf-iconsq--lg">' + ic("hist", 20) + '</span><div><div class="rf-step__title">Payment history</div><div class="rf-step__sub">Your recent top-ups and bonuses</div></div></div><div id="hist" aria-live="polite"></div></section>');
     },
     npsb: function () {
-      var ws = ["bkash", "nagad", "rocket"].map(function (k) { return '<button type="button" class="m rt-w" data-w="' + k + '" aria-pressed="' + (S.w === k) + '">' + logoSm(k) + '<span class="rt-mn">' + M[k].n + "</span></button>"; }).join("");
-      return page("topup-amount.html", 0, '<section class="rf-card rf-card--form">' + stepHead(3, "NPSB transfer", "Choose which wallet the money goes to") + '<div class="grid3">' + ws + "</div>" + sumPanel() + '<div class="grid2 rt-mt"><a class="rf-button rf-button--outline rf-button--lg" href="topup-amount.html">Back</a><button type="button" class="rf-button rf-button--primary rf-button--lg" id="ok">Continue</button></div></section>');
+      var ws = ["bkash", "nagad", "rocket"].map(function (k) { var off = k === "bkash"; return '<button type="button" class="m rt-w" data-w="' + k + '" aria-pressed="' + (S.w === k) + '"' + (off ? ' disabled aria-disabled="true" style="opacity:.45;filter:grayscale(1)"' : '') + '>' + logoSm(k) + '<span class="rt-mn">' + M[k].n + (off ? ' (বন্ধ)' : '') + "</span></button>"; }).join("");
+      return page("topup-amount.html", 0, '<section class="rf-card rf-card--form">' + stepHead(3, "NPSB transfer", "Choose which wallet the money goes to") + '<div role="alert" style="margin:0 0 12px;padding:12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:600;">' + BKASH_OFF + '</div><div class="grid3">' + ws + "</div>" + sumPanel() + '<div class="grid2 rt-mt"><a class="rf-button rf-button--outline rf-button--lg" href="topup-amount.html">Back</a><button type="button" class="rf-button rf-button--primary rf-button--lg" id="ok">Continue</button></div></section>');
     },
     nagad: function () {
       bg("#fff");
@@ -201,6 +202,7 @@
   };
   function view() { return PAGE === "wallet" ? R.wallet(S.m) : R[PAGE](); }
   function guard() {
+    if (FILE === "bkash" || S.m === "bkash" || (S.m === "npsb" && S.w === "bkash")) { S.m = ""; S.sender = ""; if (S.w === "bkash") S.w = "nagad"; save(); return "topup-amount"; }
     if (PAGE === "amount") return "";
     var okAmt = S.amt >= CFG.min && S.m;
     if (PAGE === "result") return S.res ? "" : "topup-amount";
@@ -259,14 +261,15 @@
     var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.lang) { readSender(); S.lang = t.dataset.lang; save(); render(true); }
     else if (t.dataset.q) { S.amt = Number(t.dataset.q); save(); render(true); }
-    else if (t.dataset.m) { S.m = t.dataset.m; S.sender = ""; var a = document.getElementById("amt"); if (a) S.amt = Number(a.value) || 0; save(); render(true); }
-    else if (t.dataset.w) { S.w = t.dataset.w; save(); render(true); }
+    else if (t.dataset.m) { if (t.dataset.m === "bkash") { alert(BKASH_OFF); return; } S.m = t.dataset.m; S.sender = ""; var a = document.getElementById("amt"); if (a) S.amt = Number(a.value) || 0; save(); render(true); }
+    else if (t.dataset.w) { if (t.dataset.w === "bkash") { alert(BKASH_OFF); return; } S.w = t.dataset.w; save(); render(true); }
     else if (t.dataset.hall) { HIST.all = !HIST.all; histUI(); }
     else if (t.dataset.hretry) { HIST.s = "idle"; loadHistory(); }
     else if (t.dataset.new) { reset(); go("topup-amount"); }
     else if (t.dataset.retry) { S.res = ""; S.id = ""; S.end = 0; go("topup-pay"); }
-    else if (t.id === "go") { go("topup-" + S.m); }
+    else if (t.id === "go") { if (S.m === "bkash" || !S.m) { alert(BKASH_OFF); return; } go("topup-" + S.m); }
     else if (t.id === "ok") {
+      if (S.m === "bkash" || (S.m === "npsb" && S.w === "bkash")) { alert(BKASH_OFF); go("topup-amount"); return; }
       if (S.m === "npsb") { S.end = 0; go("topup-pay"); return; }
       readSender();
       if (!/^01\d{9}$/.test(S.sender)) { err("Enter an 11-digit number starting with 01"); return; }
@@ -280,6 +283,7 @@
     else if (t.id === "vf") verify(t);
   }
   function verify(btn) {
+    if (S.m === "bkash" || (S.m === "npsb" && S.w === "bkash")) { alert(BKASH_OFF); go("topup-amount"); return; }
     var txEl = document.getElementById("tx"), e2 = document.getElementById("er");
     var id = txEl.value.trim().toUpperCase(); txEl.value = id;
     S.id = id; save();
@@ -323,7 +327,7 @@
       if (PAGE === "amount") {
         var q = /[?&]amt=(\d+)/.exec(location.search); S.res = ""; S.id = ""; S.order = ""; S.end = 0;
         if (q && Number(q[1]) >= CFG.min) S.amt = Number(q[1]);
-        var mm = /[?&]m=(bkash|nagad|rocket|npsb)\b/.exec(location.search); if (mm) { S.m = mm[1]; S.sender = ""; }
+        var mm = /[?&]m=(bkash|nagad|rocket|npsb)\b/.exec(location.search); if (mm && mm[1] !== "bkash") { S.m = mm[1]; S.sender = ""; }
       }
       var to = token() ? guard() : ""; if (to) { back(to); return; }
       app.addEventListener("click", onClick); app.addEventListener("input", onInput); app.addEventListener("keydown", onKey);

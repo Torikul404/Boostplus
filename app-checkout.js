@@ -22,6 +22,10 @@ document.querySelectorAll('.gateway-tab').forEach(tab => {
 /* STEP 1 — selecting a payment card only highlights it; the customer still
    has to press the dynamic "Pay X BDT" button to move on to Step 2. */
 function selectPayCard(card) {
+  if (!card || String(card.dataset.method || '').toLowerCase() === 'bkash' || card.getAttribute('aria-disabled') === 'true') {
+    if (card && String(card.dataset.method || '').toLowerCase() === 'bkash') alert('নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।');
+    return;
+  }
   selectedMethod = card.dataset.method;
   document.querySelectorAll('.pay-card').forEach(c => {
     c.classList.remove('selected');
@@ -47,6 +51,7 @@ document.querySelectorAll('.pay-card').forEach(card => {
 /** Populates Step 2 (Payment Instructions) for the currently selected
  *  payment method and shows it. */
 function openStep2Instructions() {
+  if (String(selectedMethod || '').toLowerCase() === 'bkash') { alert('নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।'); selectedMethod = null; return; }
   if (!selectedMethod) return;
   const config = paymentConfig[selectedMethod];
 
