@@ -687,7 +687,7 @@
         </div>
 
         <div class="payment-grid" id="grid-banking" role="radiogroup" aria-label="Mobile banking payment methods">
-          <div class="pay-card" data-method="bkash" role="radio" aria-checked="false" tabindex="0"><img src="bKash.png" loading="lazy" decoding="async" alt="bKash" class="pay-logo-img"><span>bKash Personal</span></div>
+          <div class="pay-card" data-method="bkash" aria-disabled="true" style="opacity:.45;pointer-events:none;filter:grayscale(1);" role="radio" aria-checked="false" tabindex="0"><img src="bKash.png" loading="lazy" decoding="async" alt="bKash" class="pay-logo-img"><span>bKash Personal (বন্ধ)</span></div>
           <div class="pay-card" data-method="nagad" role="radio" aria-checked="false" tabindex="0"><img src="nagad.png" loading="lazy" decoding="async" alt="Nagad" class="pay-logo-img"><span>Nagad Personal</span></div>
           <div class="pay-card" data-method="rocket" role="radio" aria-checked="false" tabindex="0"><img src="rocket.png" loading="lazy" decoding="async" alt="Rocket" class="pay-logo-img"><span>Rocket Personal</span></div>
         </div>
@@ -997,7 +997,7 @@
               <div class="tf-bonus" id="tfBonusBanner" hidden></div>
               <div class="af-label">Payment Method</div>
               <div class="payment-grid af-methods" id="tfMethodGrid" role="radiogroup" aria-label="Top-up payment methods">
-                <div class="tf-method pay-card" data-method="bKash" role="radio" aria-checked="false" tabindex="0"><img src="bKash.png" loading="lazy" decoding="async" alt="bKash" class="pay-logo-img"><span>bKash</span></div>
+                <div role="alert" style="margin:0 0 12px;padding:12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:600;">নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।</div><div class="tf-method pay-card" data-method="bKash" aria-disabled="true" style="opacity:.45;pointer-events:none;filter:grayscale(1);" role="radio" aria-checked="false" tabindex="0"><img src="bKash.png" loading="lazy" decoding="async" alt="bKash" class="pay-logo-img"><span>bKash (বন্ধ)</span></div>
                 <div class="tf-method pay-card" data-method="Nagad" role="radio" aria-checked="false" tabindex="0"><img src="nagad.png" loading="lazy" decoding="async" alt="Nagad" class="pay-logo-img"><span>Nagad</span></div>
                 <div class="tf-method pay-card" data-method="Rocket" role="radio" aria-checked="false" tabindex="0"><img src="rocket.png" loading="lazy" decoding="async" alt="Rocket" class="pay-logo-img"><span>Rocket</span></div>
                 <div class="pay-card bd-tf-soon" data-soon="Upay" tabindex="0" role="button" aria-disabled="true"><span class="bd-tf-soon__ic" style="--bd-soon-bg:#f97316;">U</span><span>Upay</span><em>Soon</em></div>
@@ -1756,7 +1756,7 @@
     <div class="pm-box">
       <p class="pm-lead">Choose a method to add funds to your wallet.</p>
       <div class="pm-grid">
-        <a class="pm-card pm-bkash" href="topup-amount.html?m=bkash" data-pm="bkash" aria-label="Add funds with bKash">
+        <a class="pm-card pm-bkash" href="#" onclick="alert('নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।');return false;" style="opacity:.55;" data-pm="bkash" aria-label="Add funds with bKash">
           <span class="pm-logo"><img src="bKash-sm.png" alt="" width="28" height="28" loading="lazy"></span>
           <span class="pm-txt"><b>bKash</b><small>Add funds</small></span>
           <svg class="pm-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
@@ -1911,7 +1911,7 @@
   <script src="app-misc.js?v=20261211d"></script>
   <script src="app-sidebar.js?v=20261210a"></script>
   <script src="app-tickets.js?v=20261222c"></script>
-  <script src="app-wallet.js?v=20261225a"></script>
+  <script src="app-wallet.js?v=20261225b"></script>
   <script src="app-orders.js?v=20261224d"></script>
   <script src="app-dashboard.js?v=20261225b"></script>
   <script src="app-notifications.js?v=20261210a"></script>

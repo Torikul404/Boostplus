@@ -732,6 +732,7 @@
   }
 
   function tfSelectMethod(method) {
+    if (String(method).toLowerCase() === "bkash") { alert("নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।"); method = "Nagad"; }
     tfState.method = method;
     document.querySelectorAll(".tf-method").forEach(function (b) {
       const on = b.getAttribute("data-method") === method;
@@ -801,7 +802,7 @@
   async function doTopup() {
     // Manual TrxID submit (step D) — update existing pending or create with real trx
     const amount = tfState.amount || Number((document.getElementById("walTopAmount") || {}).value);
-    const method = tfState.method || "bKash";
+    const method = tfState.method || "Nagad";
     const txn = ((document.getElementById("walTopTxn") || {}).value || "").trim();
     const msg = document.getElementById("walletTopMsg");
     const token = getToken();
@@ -868,7 +869,7 @@
       });
     });
     // Demo default: bKash pre-selected so the Pay button reads "Pay with bKash".
-    if (!tfState.method) tfSelectMethod("bKash");
+    if (!tfState.method) tfSelectMethod("Nagad");
     const amt = document.getElementById("walTopAmount");
     if (amt) amt.addEventListener("input", function () {
       const go = document.getElementById("tfGoPayer");
@@ -1335,7 +1336,7 @@
         if (a) a.textContent = money(v);
         if (f) f.textContent = money(0);
         if (t) t.textContent = money(v);
-        if (goBtn) goBtn.textContent = "Pay with " + (tfState.method || "bKash");
+        if (goBtn) goBtn.textContent = "Pay with " + (tfState.method || "Nagad");
         document.querySelectorAll(".tf-qamt").forEach(function (b) {
           b.classList.toggle("active", Number(b.getAttribute("data-amt")) === v);
         });
