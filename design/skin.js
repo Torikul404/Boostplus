@@ -232,14 +232,18 @@
   }
 
   /* ---------- Support: auto-suggest a ticket message in AI mode ----------
-     Only fills an empty message (never overwrites what the user typed);
-     when the order ID changes, a previous suggestion is refreshed. */
+     Fills an empty message and refreshes a previous auto-suggestion when the
+     subcategory or order ID changes, so the text always matches the chosen
+     subcategory (2026-12-25: Speed up text travelled under Refill).
+     Text the user typed themselves is never overwritten. */
   function initTicketSuggest() {
     var sub = $("tkSub"), oid = $("tkOrderId"), msg = $("tkMessage");
     if (!sub || !oid || !msg) return;
     var last = "";
+    var AUTO = /^(Please (speed up|refill|cancel) my order( #\S+)?\.|My order( #\S+)? shows as completed but I did not receive it\. Please check\.)/;
     function suggest() {
-      if (msg.value.trim()) return;
+      var cur = msg.value.trim();
+      if (cur && cur !== last && !AUTO.test(cur)) return;
       var id = oid.value.trim().toUpperCase();
       var s = sub.value, text = "";
       if (s === "Speed up") text = id ? "Please speed up my order #" + id + ". It is taking longer than expected." : "Please speed up my order.";
@@ -250,11 +254,7 @@
       msg.value = text; last = text;
     }
     sub.addEventListener("change", suggest);
-    oid.addEventListener("input", function () {
-      if (msg.value.trim() && msg.value.trim() !== last) return;
-      msg.value = "";
-      suggest();
-    });
+    oid.addEventListener("input", suggest);
   }
 
   /* ---------- Services List: Knowledge Base accordion ---------- */
