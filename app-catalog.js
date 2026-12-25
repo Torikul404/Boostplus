@@ -52,7 +52,10 @@ async function applyServiceMeta(list) {
       if (exists >= 0) out[exists] = Object.assign({}, out[exists], entry);
       else out.push(entry);
     });
-    return applyCategoryConfig(out, data);
+    // একই কোড দুইবার এলে শেষেরটা (custom, ফি-সহ দাম) থাকবে — ডুপ্লিকেট কার্ড নয়
+    const byCode = new Map();
+    out.forEach(p => { if (p && p.code) byCode.set(String(p.code), p); });
+    return applyCategoryConfig(Array.from(byCode.values()), data);
   } catch (e) {
     console.log('service_meta skip', e);
     return list;
