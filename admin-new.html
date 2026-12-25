@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261223c-live">
+<meta name="admin-build" content="20261225b-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261223c-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261225b-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1535,7 +1535,14 @@ function renderHome() {
     }).join("") + "</div></div></div></section>";
   /* 7 recent activity */
   var recent = [];
-  (HOME.orders || []).slice(0, 3).forEach(function (o) {
+  var seenRecentOrderIds = {};
+  (HOME.orders || []).filter(function (o) {
+    var oid = String((o && o.order_id) == null ? "" : o.order_id).trim();
+    if (!oid) return true;
+    if (seenRecentOrderIds[oid]) return false;
+    seenRecentOrderIds[oid] = 1;
+    return true;
+  }).slice(0, 3).forEach(function (o) {
     recent.push({
       ts: parseTs(o.created_at), icon: "cart", color: "",
       title: "অর্ডার #" + esc(o.order_id),
@@ -1545,6 +1552,9 @@ function renderHome() {
   });
   items.slice(0, 4).forEach(function (n) {
     var lines = String(n.x || "").split("\n");
+    var notifOrderId = (lines[0] || "").match(/#(\d+)/);
+    if (notifOrderId && seenRecentOrderIds[notifOrderId[1]]) return;
+    if (notifOrderId) seenRecentOrderIds[notifOrderId[1]] = 1;
     var kindIcon = { "new": "cart", done: "check", fund: "banknote", refund: "refund", ticket: "ticket", alert: "alert" }[n.k] || "bell";
     var kindColor = { "new": "", done: "green", fund: "green", refund: "orange", ticket: "yellow", alert: "red" }[n.k] || "grey";
     recent.push({

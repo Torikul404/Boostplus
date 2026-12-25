@@ -45,9 +45,20 @@
     if (k === 'pending') return '<span class="rf-pill rf-pill--pending">Pending</span>';
     return '<span class="rf-pill rf-pill--progress">In Progress</span>';
   }
+  function dedupeOrders(list) {
+    const seen = new Set();
+    return (list || []).filter(function (o) {
+      const id = String((o && o.order_id) == null ? '' : o.order_id).trim();
+      if (!id) return true;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
   function paintRecent() {
     const box = $('dbRecent');
     if (!box) return;
+    orders = dedupeOrders(orders);
     if (!orders.length) {
       box.innerHTML = '<div class="rf-dn-msg" role="status">No orders yet. Place your first order to see it here.</div>';
       return;
@@ -80,7 +91,7 @@
       });
       const d = await res.json();
       if (d && d.ok) {
-        orders = (d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; });
+        orders = dedupeOrders((d.orders || []).filter(function (o) { return String(o.service_code || '').toUpperCase() !== 'TOPUP'; }));
         loadedAt = Date.now();
         paintRecent();
       } else if (d && d.error === 'auth') {
