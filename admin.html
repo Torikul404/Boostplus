@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261226e-live">
+<meta name="admin-build" content="20261226g-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261226e-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261226g-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -720,12 +720,18 @@ function apiCall(action, params, tokenOverride) {
   if (params) for (var k in params) if (k !== "token" && k !== "action") body[k] = params[k];
   var actor = lsGet(ACTOR_KEY);
   if (actor && action.indexOf("admin_") === 0 && body.actor == null) body.actor = actor;
+  var ctrl = null, timer = null;
+  if (API_READ[action] && window.AbortController) {
+    ctrl = new AbortController();
+    timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, 25000);
+  }
   var req = fetch(API_URL, {
     method: "POST",
     mode: "cors",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(body)
-  }).then(function (r) { return r.text(); }).then(function (text) {
+    body: JSON.stringify(body),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (r) { if (timer) clearTimeout(timer); return r.text(); }).then(function (text) {
     var j;
     try { j = JSON.parse(text); } catch (e) { throw new Error("bad_response"); }
     return j;
@@ -4172,7 +4178,7 @@ function loadServices() {
 PAGE_LOADERS.services = loadServices;
 
 /* ================= MORE: PROVIDERS ================= */
-var PROV = { data: null };
+var PROV = { data: null, error: null, stale: false };
 function renderProviders() {
   if (currentRoute !== "providers") return;
   var bals = balancesOf(PROV.data);
@@ -4185,7 +4191,9 @@ function renderProviders() {
     statCard({ icon: "wallet", color: "green", label: "মোট ব্যালান্স", value: okBals.length ? "$" + total.toFixed(2) : "—" }) +
     statCard({ icon: "alert", color: "yellow", label: "ব্যালান্স কম", value: PROV.data ? intFmt(low.length) : "—", numCls: low.length ? "yellow" : "" }) +
     "</section>";
-  if (PROV.data == null) h += skeletonHtml(4);
+  if (PROV.error && PROV.data) h += '<div class="stale-note">⚠ সার্ভার থেকে নতুন ব্যালান্স আনা যায়নি — আগের সেভ করা হিসাব দেখাচ্ছে। <button type="button" class="mini-btn" data-retry>আবার চেষ্টা করুন</button></div>';
+  if (PROV.data == null && PROV.error) h += errorHtml("প্রোভাইডারের ব্যালান্স আনা যায়নি। সার্ভার ব্যস্ত থাকতে পারে — আবার চেষ্টা করুন।");
+  else if (PROV.data == null) h += skeletonHtml(4);
   else if (!bals.length) h += emptyHtml("কোনো প্রোভাইডার কনফিগ নেই");
   else {
     h += '<div class="rows">' + bals.map(function (b) {
@@ -4277,12 +4285,13 @@ function loadProviders() {
   apiCall("admin_balances", {}).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j)) { PROV.data = j; cacheSet("balances", j); }
-    else if (PROV.data == null) PROV.data = {};
+    if (isOk(j)) { PROV.data = j; PROV.error = null; cacheSet("balances", j); }
+    else PROV.error = errText(j);
     renderProviders();
   }).catch(function () {
     spinRefresh(false);
-    if (PROV.data == null) { PROV.data = {}; renderProviders(); }
+    PROV.error = "network";
+    renderProviders();
   });
 }
 PAGE_LOADERS.providers = loadProviders;
