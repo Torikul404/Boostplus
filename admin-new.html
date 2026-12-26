@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261225b-live">
+<meta name="admin-build" content="20261226c-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261225b-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261226c-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -3402,7 +3402,7 @@ function renderQuick() {
 PAGE_LOADERS.quick = renderQuick;
 
 /* ================= MONEY: WALLET ================= */
-var WAL = { users: null, wallet: null, mobile: "", filter: "all" };
+var WAL = { users: null, wallet: null, mobile: "", filter: "all", error: null };
 function ledgerKind(row) {
   var t = String(row.type || "").toLowerCase();
   if (t.indexOf("refund") >= 0) return "refund";
@@ -3462,7 +3462,9 @@ function renderWallet() {
     }
   } else {
     h += '<p class="page-sub">সাম্প্রতিক ইউজার — চাপ দিলে ওয়ালেট খুলবে</p>';
-    if (WAL.users == null) h += skeletonHtml(4);
+    if (WAL.error && WAL.users) h += '<p class="page-sub">⚠️ সার্ভার থেকে নতুন হিসাব আনা যায়নি — আগের সেভ করা হিসাব দেখাচ্ছে। টাকা হারায়নি, আবার চেষ্টা করুন।</p>';
+    if (WAL.users == null && WAL.error) h += errorHtml("ওয়ালেটের হিসাব আনা যায়নি। টাকা হারায়নি — সার্ভার ব্যস্ত থাকতে পারে। আবার চেষ্টা করুন।");
+    else if (WAL.users == null) h += skeletonHtml(4);
     else if (!users.length) h += emptyHtml("কোনো ইউজার পাওয়া যায়নি");
     else {
       h += '<div class="rows">' + users.slice(0, 50).map(function (u) {
@@ -3650,17 +3652,22 @@ function bindWalletBtns(root) {
 }
 
 function loadWallet() {
+  if (WAL.users == null) {
+    var cached = cacheGet("users");
+    if (cached && cached.data.users && cached.data.users.length) WAL.users = cached.data.users;
+  }
   renderWallet();
   spinRefresh(true);
   apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j)) { WAL.users = j.users || []; cacheSet("users", j); }
-    else if (WAL.users == null) WAL.users = [];
+    if (isOk(j) && Array.isArray(j.users)) { WAL.users = j.users; WAL.error = null; cacheSet("users", j); }
+    else WAL.error = errText(j);
     renderWallet();
   }).catch(function () {
     spinRefresh(false);
-    if (WAL.users == null) { WAL.users = []; renderWallet(); }
+    WAL.error = "network";
+    renderWallet();
   });
 }
 PAGE_LOADERS.wallet = loadWallet;
@@ -3890,7 +3897,7 @@ function renderMore() {
 PAGE_LOADERS.more = renderMore;
 
 /* ================= MORE: USERS ================= */
-var USR = { users: null, total: null, todayNew: null, q: "", filter: "all" };
+var USR = { users: null, total: null, todayNew: null, q: "", filter: "all", error: null };
 function renderUsers() {
   if (currentRoute !== "users") return;
   var users = USR.users || [];
@@ -3911,7 +3918,9 @@ function renderUsers() {
     { id: "NEW", label: "NEW" }, { id: "JUNIOR", label: "JUNIOR" },
     { id: "PRO", label: "PRO" }, { id: "VIP", label: "VIP" }
   ], USR.filter, "usr-filter");
-  if (USR.users == null) h += skeletonHtml(4);
+  if (USR.error && USR.users) h += '<p class="page-sub">⚠️ সার্ভার থেকে নতুন হিসাব আনা যায়নি — আগের সেভ করা হিসাব দেখাচ্ছে। আবার চেষ্টা করুন।</p>';
+  if (USR.users == null && USR.error) h += errorHtml("ইউজারের হিসাব আনা যায়নি। সার্ভার ব্যস্ত থাকতে পারে — আবার চেষ্টা করুন।");
+  else if (USR.users == null) h += skeletonHtml(4);
   else if (USR.filter !== "all") h += emptyHtml(NOT_CONNECTED + " — ইউজার লেভেলের ডেটা নেই");
   else if (!shown.length) h += emptyHtml("কিছু পাওয়া যায়নি");
   else {
@@ -3958,12 +3967,13 @@ function loadUsers() {
   apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j)) { USR.users = j.users || []; USR.total = hasNum(j.total) ? num(j.total) : USR.users.length; USR.todayNew = hasNum(j.today_new) ? num(j.today_new) : null; cacheSet("users", j); }
-    else if (USR.users == null) USR.users = [];
+    if (isOk(j) && Array.isArray(j.users)) { USR.users = j.users; USR.error = null; USR.total = hasNum(j.total) ? num(j.total) : USR.users.length; USR.todayNew = hasNum(j.today_new) ? num(j.today_new) : null; cacheSet("users", j); }
+    else USR.error = errText(j);
     renderUsers();
   }).catch(function () {
     spinRefresh(false);
-    if (USR.users == null) { USR.users = []; renderUsers(); }
+    USR.error = "network";
+    renderUsers();
   });
 }
 PAGE_LOADERS.users = loadUsers;
