@@ -38,7 +38,7 @@
     box.innerHTML = items.map(function (x) {
       return '<article class="lp-done-card"><div class="lp-done-top"><span class="lp-done-code">#' + esc(x.code) + '</span><span class="lp-done-badge">✔ Completed</span></div>' +
         '<h4 class="lp-done-name">' + esc(nameOf(x)) + '</h4>' +
-        '<div class="lp-done-meta"><span>পরিমাণ <b>' + esc(Number(x.qty).toLocaleString('en-US')) + '</b></span><span>সময় লেগেছে <b>' + esc(tookEn(x.took)) + '</b></span></div></article>';
+        '<div class="lp-done-meta"><span class="lp-done-fact"><span>পরিমাণ</span> <b>' + esc(Number(x.qty).toLocaleString('en-US')) + '</b></span><span class="lp-done-fact"><span>সময় লেগেছে</span> <b>' + esc(tookEn(x.took)) + '</b></span></div></article>';
     }).join('');
     wrap.hidden = false;
   }
@@ -62,21 +62,200 @@
   }, 300);
 })();
 
-/* প্রথম পেজের সার্চ: জনপ্রিয় দামের কার্ড ছাঁকা */
+/* প্রথম পেজের সার্চ: পুরো লাইভ ক্যাটালগে খোঁজে।
+   ক্যাটালগ ও service_meta-র দাম ready না হলে ভুল "পাওয়া যায়নি" বা পুরোনো দাম
+   দেখানো হয় না; loading দেখিয়ে ready হলেই একই লেখা আবার খোঁজা হয়। */
 (function () {
   var form = document.getElementById('lpSearchForm'), input = document.getElementById('lpSearch');
+  var grid = document.getElementById('lpPriceGrid');
   var cards = Array.prototype.slice.call(document.querySelectorAll('#lpPriceGrid .lp-price'));
   var none = document.getElementById('lpNoPrice');
-  if (!form || !input || !cards.length) return;
-  function filter(q) {
-    q = String(q || '').trim().toLowerCase();
-    var shown = 0;
-    cards.forEach(function (c) {
-      var hit = !q || (c.getAttribute('data-search') || '').toLowerCase().indexOf(q) >= 0 || c.textContent.toLowerCase().indexOf(q) >= 0;
-      c.style.display = hit ? '' : 'none';
-      if (hit) shown++;
+  if (!form || !input || !grid || !cards.length) return;
+
+  var readyTimer = null;
+  var waitStartedAt = 0;
+  var waitingFor = '';
+  var BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+  var ALIASES = {
+    'ভিউ': 'view', 'ভিউস': 'views', 'ফলোয়ার': 'follower', 'ফলোয়ার্স': 'followers',
+    'সাবস্ক্রাইবার': 'subscriber', 'সাবস্ক্রাইবার্স': 'subscribers', 'লাইক': 'like',
+    'কমেন্ট': 'comment', 'শেয়ার': 'share', 'মেম্বার': 'member', 'লাইভ': 'live',
+    'বাংলাদেশি': 'bangladeshi', 'বাংলাদেশী': 'bangladeshi', 'বাংলাদেশ': 'bangladesh',
+    'গ্লোবাল': 'global', 'রিলস': 'reels', 'ভিডিও': 'video'
+  };
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
-    if (none) none.hidden = shown > 0;
+  }
+  function decode(v) {
+    var s = String(v == null ? '' : v);
+    if (s.indexOf('&') < 0) return s;
+    var ta = document.createElement('textarea');
+    ta.innerHTML = s;
+    return ta.value;
+  }
+  function normalize(v) {
+    return String(v == null ? '' : v)
+      .normalize('NFKC')
+      .replace(/[০-৯]/g, function (c) { return String(BN_DIGITS.indexOf(c)); })
+      .toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
+      .replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function queryWords(q) {
+    return normalize(q).split(' ').filter(Boolean).map(function (w) { return ALIASES[w] || w; });
+  }
+  function catalogList() {
+    try { return (typeof allPackages !== 'undefined' && Array.isArray(allPackages)) ? allPackages : []; }
+    catch (e) { return []; }
+  }
+  function catalogState() {
+    try { return (typeof catalogLoadState !== 'undefined') ? catalogLoadState : 'loading'; }
+    catch (e) { return 'loading'; }
+  }
+  function priceReady() { return window.PB_META_OK === true; }
+  function catalogReady() {
+    return catalogState() === 'full' && catalogList().length > 0 && priceReady();
+  }
+  function catalogUsableAfterWait() {
+    return catalogState() === 'full' && catalogList().length > 0 &&
+      waitStartedAt && Date.now() - waitStartedAt >= 6000;
+  }
+  function requestCatalog() {
+    try {
+      if (catalogState() !== 'full' && typeof ensureFullCatalog === 'function') ensureFullCatalog();
+      else if (!priceReady() && typeof window.pbMetaCheckNow === 'function') window.pbMetaCheckNow();
+    } catch (e) {}
+  }
+  function clearResults() {
+    Array.prototype.forEach.call(grid.querySelectorAll('.lp-search-result'), function (el) { el.remove(); });
+  }
+  function showPopular() {
+    clearResults();
+    cards.forEach(function (c) { c.style.display = c.dataset.lpMissing ? 'none' : ''; });
+    if (none) none.hidden = true;
+  }
+  function showStatus(text) {
+    clearResults();
+    cards.forEach(function (c) { c.style.display = 'none'; });
+    if (none) {
+      none.textContent = text;
+      none.hidden = false;
+    }
+  }
+  function stopWaiting() {
+    if (readyTimer) clearTimeout(readyTimer);
+    readyTimer = null;
+    waitingFor = '';
+    waitStartedAt = 0;
+  }
+  function scheduleReadyCheck(q) {
+    if (readyTimer) clearTimeout(readyTimer);
+    readyTimer = setTimeout(function () {
+      readyTimer = null;
+      if (String(input.value || '').trim() === q) filter(q);
+    }, 250);
+  }
+  function priceOf(pkg) {
+    try {
+      var v = (typeof packageSellPrice === 'function') ? packageSellPrice(pkg) : getFinalPrice(pkg);
+      return Number(v) || 0;
+    } catch (e) { return 0; }
+  }
+  function fmtPrice(v) {
+    var s = (Math.round(v * 100) / 100).toFixed(2);
+    if (s.slice(-3) === '.00') s = s.slice(0, -3);
+    return '৳' + s;
+  }
+  function platformName(v) {
+    var names = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', telegram: 'Telegram', whatsapp: 'WhatsApp', twitter: 'X' };
+    return names[String(v || '').toLowerCase()] || String(v || '');
+  }
+  function searchCatalog(q) {
+    var words = queryWords(q);
+    var exact = normalize(q);
+    return catalogList().map(function (pkg) {
+      var code = normalize(pkg && pkg.code);
+      var haystack = normalize([
+        pkg && pkg.code, decode(pkg && pkg.name), pkg && pkg.category, pkg && pkg.platform
+      ].join(' '));
+      var hit = words.length && words.every(function (w) { return haystack.indexOf(w) >= 0; });
+      if (!hit) return null;
+      var rank = 0;
+      if (code === exact) rank += 1000;
+      else if (code.indexOf(exact) === 0) rank += 700;
+      else if (code.indexOf(exact) >= 0) rank += 500;
+      if (normalize(decode(pkg.name)).indexOf(words.join(' ')) === 0) rank += 200;
+      if (pkg.popular) rank += 20;
+      return { pkg: pkg, rank: rank, price: priceOf(pkg) };
+    }).filter(Boolean).sort(function (a, b) {
+      return b.rank - a.rank || a.price - b.price;
+    }).slice(0, 6);
+  }
+  function renderResults(q) {
+    var results = searchCatalog(q);
+    clearResults();
+    cards.forEach(function (c) { c.style.display = 'none'; });
+    if (!results.length) {
+      showStatus('এই নামে কোনো সার্ভিস পাওয়া যায়নি। অন্য নাম বা কোড দিয়ে খুঁজে দেখুন।');
+      return;
+    }
+    if (none) none.hidden = true;
+    results.forEach(function (r) {
+      var pkg = r.pkg;
+      var card = document.createElement('article');
+      card.className = 'lp-price lp-search-result';
+      card.setAttribute('data-code', String(pkg.code));
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', decode(pkg.name) + ', কোড ' + pkg.code);
+      card.innerHTML =
+        '<b>' + esc(decode(pkg.name)) + '</b>' +
+        '<span>' + esc(platformName(pkg.platform)) + (pkg.category ? ' · ' + esc(pkg.category) : '') + '</span>' +
+        '<strong class="lp-price-val">' + esc(fmtPrice(r.price)) + '</strong>' +
+        '<small class="lp-price-meta">প্রতি ১০০০ · কোড ' + esc(pkg.code) + '</small>';
+      function choose() {
+        if (typeof pickSearchResult === 'function') pickSearchResult(pkg.code);
+        else toCatalog(String(pkg.code));
+      }
+      card.addEventListener('click', choose);
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
+      });
+      grid.appendChild(card);
+    });
+  }
+  function filter(raw) {
+    var q = String(raw || '').trim();
+    if (!q) {
+      stopWaiting();
+      showPopular();
+      return;
+    }
+    if (waitingFor !== q) {
+      waitingFor = q;
+      waitStartedAt = Date.now();
+    }
+    if (catalogState() === 'error') {
+      showStatus('সার্ভিসের তালিকা লোড হয়নি। একটু পরে আবার চেষ্টা করুন।');
+      return;
+    }
+    if (!catalogReady() && !catalogUsableAfterWait()) {
+      requestCatalog();
+      showStatus('সার্ভিসের তালিকা লোড হচ্ছে, একটু অপেক্ষা করুন।');
+      scheduleReadyCheck(q);
+      return;
+    }
+    renderResults(q);
+    if (!priceReady()) scheduleReadyCheck(q);
+    else stopWaiting();
+  }
+  function catalogQuery(q) {
+    return queryWords(q).join(' ') || q;
   }
   function toCatalog(q) {
     q = String(q || '').trim(); if (!q) return;
@@ -87,7 +266,7 @@
     var view = document.getElementById('services-view');
     if (view) view.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (si) {
-      si.value = q;
+      si.value = catalogQuery(q);
       si.dispatchEvent(new Event('input', { bubbles: true }));
       setTimeout(function () { try { si.focus({ preventScroll: true }); } catch (e) {} }, 450);
     }
