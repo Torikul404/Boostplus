@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261226g-live">
+<meta name="admin-build" content="20261227a-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261226g-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261227a-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -567,16 +567,14 @@ function cacheDel(key) { lsDel("pba_cache_" + key); }
    WebView ক্যাশে আটকে থাকা বন্ধ করতে)। */
 (function(){try{
   if(lsGet("pba_build_seen")!==ADMIN_BUILD){
-    ["orders_all","balances","dashboard","held"].forEach(cacheDel);
+    ["orders_all","dashboard","held"].forEach(cacheDel);
     lsSet("pba_build_seen",ADMIN_BUILD);
   }
-  if(!sessionStorage.getItem("pba_upd_chk")){
-    sessionStorage.setItem("pba_upd_chk","1");
-    fetch(location.pathname+"?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
-      var m=t.match(/admin-build" content="([^"]+)"/);
-      if(m&&m[1]!==ADMIN_BUILD) location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
-    }).catch(function(){});
-  }
+  fetch(location.pathname+"?cb="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){
+    var m=t.match(/admin-build" content="([^"]+)"/);
+    if(m&&m[1]!==ADMIN_BUILD&&location.search.indexOf("v="+encodeURIComponent(m[1]))<0)
+      location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(location.hash||""));
+  }).catch(function(){});
 }catch(e){}})();
 function cacheFresh(key, ms) { var c = cacheGet(key); return !!(c && Date.now() - (c.at || 0) < ms); }
 
@@ -723,7 +721,7 @@ function apiCall(action, params, tokenOverride) {
   var ctrl = null, timer = null;
   if (API_READ[action] && window.AbortController) {
     ctrl = new AbortController();
-    timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, 25000);
+    timer = setTimeout(function () { try { ctrl.abort(); } catch (eAb) {} }, action === "admin_balances" ? 150000 : 25000);
   }
   var req = fetch(API_URL, {
     method: "POST",
@@ -2355,7 +2353,7 @@ function pollOrdersInstant() {
   Promise.allSettled([
     /* আটকে থাকা অর্ডার থাকলে force: ২ মিনিটের ব্যালেন্স ক্যাশ এড়িয়ে টপ-আপ
        সঙ্গে সঙ্গে ধরা পড়ে ও সার্ভার অর্ডার ছেড়ে দেয় */
-    apiCall("admin_balances", hasHeld ? { force: true } : {}),
+    apiCall("admin_balances", hasHeld ? { force: true, auto_retry: true } : { cached: 1 }),
     apiCall("admin_list", { held: true })
   ]).then(function (res) {
     ORD_POLL.busy = false;
@@ -3408,7 +3406,7 @@ function renderQuick() {
 PAGE_LOADERS.quick = renderQuick;
 
 /* ================= MONEY: WALLET ================= */
-var WAL = { users: null, wallet: null, mobile: "", filter: "all", error: null, todayIn: null, todayOut: null };
+var WAL = { users: null, wallet: null, mobile: "", filter: "all", error: null, todayIn: null, todayOut: null, todayByKind: null, sheetTodayIn: null, sheetTodayOut: null };
 function ledgerKind(row) {
   var t = String(row.type || "").toLowerCase();
   if (t.indexOf("refund") >= 0) return "refund";
@@ -3422,13 +3420,34 @@ function renderWallet() {
   // আজকের মোট সার্ভার থেকে সবার হিসাব (একজন ইউজার খুললেও বদলায় না)।
   var todayIn = WAL.todayIn, todayOut = WAL.todayOut;
   var todayDelta = (todayIn == null && WAL.users) ? "হিসাব আনা যায়নি — আবার চেষ্টা করুন" : "";
+  // kind অনুযায়ী ভাগ: adjust=এডমিন যোগ/কাটা, topup, refund, order, bonus — সবই মোটে ধরা।
+  var kindLabel = { adjust: "এডমিন", topup: "টপ-আপ", refund: "ফেরত", order: "অর্ডার", bonus: "বোনাস" };
+  function kindDelta(dir) {
+    var bk = WAL.todayByKind; if (!bk) return "";
+    var parts = [];
+    Object.keys(bk).sort().forEach(function (k) {
+      var v = num(bk[k] && bk[k][dir]);
+      if (v > 0) parts.push((kindLabel[k] || k) + " " + taka0(v));
+    });
+    return parts.join(" · ");
+  }
+  var inDelta = todayDelta || kindDelta("in");
+  var outDelta = todayDelta || kindDelta("out");
+  // Sheet mirror আর D1 না মিললে সতর্কবার্তা — টাকা এক জায়গায় আটকে থাকতে পারে।
+  var mismatch = "";
+  if (todayIn != null && WAL.sheetTodayIn != null &&
+      (Math.abs(todayIn - WAL.sheetTodayIn) > 0.005 || Math.abs((todayOut || 0) - (WAL.sheetTodayOut || 0)) > 0.005)) {
+    mismatch = "সতর্কতা: Sheet-এ আজ যোগ " + taka0(WAL.sheetTodayIn) + " / কাটা " + taka0(WAL.sheetTodayOut || 0) +
+      ", মূল হিসাবে যোগ " + taka0(todayIn) + " / কাটা " + taka0(todayOut || 0) + " — দুটো মিলছে না।";
+  }
   var h = pageHead("ওয়ালেট", "", "money");
   h += '<section class="stats cols3">' +
     statCard({ icon: "wallet", color: "green", label: "ইউজারদের মোট ব্যালান্স", value: WAL.users ? taka0(totalBal) : "—",
       delta: WAL.users ? "সর্বশেষ " + bnNum(users.length) + " জন" : "" }) +
-    statCard({ icon: "plus", color: "green", label: "আজ যোগ হয়েছে", value: todayIn != null ? taka0(todayIn) : "—", numCls: "green", delta: todayDelta }) +
-    statCard({ icon: "cart", color: "purple", label: "আজ অর্ডারে কেটেছে", value: todayOut != null ? taka0(todayOut) : "—", delta: todayDelta }) +
+    statCard({ icon: "plus", color: "green", label: "আজ যোগ হয়েছে", value: todayIn != null ? taka0(todayIn) : "—", numCls: "green", delta: inDelta }) +
+    statCard({ icon: "cart", color: "purple", label: "আজ কেটেছে", value: todayOut != null ? taka0(todayOut) : "—", delta: outDelta }) +
     "</section>";
+  if (mismatch) h += '<div class="panel" style="margin-bottom:10px"><p class="page-sub">' + esc(mismatch) + "</p></div>";
   h += '<form id="walForm"><div class="searchbox">' + icon("search") +
     '<input class="input" id="walMobile" placeholder="ইউজারনেম বা 01XXXXXXXXX" value="' + esc(WAL.mobile) + '" autocomplete="off"></div></form>';
   h += chipsHtml([
@@ -3663,6 +3682,9 @@ function loadWallet() {
       WAL.users = cached.data.users;
       if (hasNum(cached.data.today_in)) WAL.todayIn = num(cached.data.today_in);
       if (hasNum(cached.data.today_out)) WAL.todayOut = num(cached.data.today_out);
+      WAL.todayByKind = cached.data.today_by_kind || null;
+      WAL.sheetTodayIn = hasNum(cached.data.sheet_today_in) ? num(cached.data.sheet_today_in) : null;
+      WAL.sheetTodayOut = hasNum(cached.data.sheet_today_out) ? num(cached.data.sheet_today_out) : null;
     }
   }
   renderWallet();
@@ -3670,7 +3692,7 @@ function loadWallet() {
   apiCall("admin_wallet", { sub: "list_users", limit: 200, today_totals: 1 }).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j) && Array.isArray(j.users)) { WAL.users = j.users; WAL.error = null; WAL.todayIn = hasNum(j.today_in) ? num(j.today_in) : null; WAL.todayOut = hasNum(j.today_out) ? num(j.today_out) : null; cacheSet("users", j); }
+    if (isOk(j) && Array.isArray(j.users)) { WAL.users = j.users; WAL.error = null; WAL.todayIn = hasNum(j.today_in) ? num(j.today_in) : null; WAL.todayOut = hasNum(j.today_out) ? num(j.today_out) : null; WAL.todayByKind = j.today_by_kind || null; WAL.sheetTodayIn = hasNum(j.sheet_today_in) ? num(j.sheet_today_in) : null; WAL.sheetTodayOut = hasNum(j.sheet_today_out) ? num(j.sheet_today_out) : null; cacheSet("users", j); }
     else WAL.error = errText(j);
     renderWallet();
   }).catch(function () {
@@ -4178,7 +4200,7 @@ function loadServices() {
 PAGE_LOADERS.services = loadServices;
 
 /* ================= MORE: PROVIDERS ================= */
-var PROV = { data: null, error: null, stale: false };
+var PROV = { data: null, error: null, stale: false, at: 0, refreshing: false };
 function renderProviders() {
   if (currentRoute !== "providers") return;
   var bals = balancesOf(PROV.data);
@@ -4191,6 +4213,12 @@ function renderProviders() {
     statCard({ icon: "wallet", color: "green", label: "মোট ব্যালান্স", value: okBals.length ? "$" + total.toFixed(2) : "—" }) +
     statCard({ icon: "alert", color: "yellow", label: "ব্যালান্স কম", value: PROV.data ? intFmt(low.length) : "—", numCls: low.length ? "yellow" : "" }) +
     "</section>";
+  if (PROV.data && PROV.at) {
+    var ageMin = Math.max(0, Math.round((Date.now() - PROV.at) / 60000));
+    h += '<div class="stale-note">' + (PROV.refreshing ? "⏳ নতুন ব্যালান্স আনা হচ্ছে — " : "") +
+      "হিসাবের সময়: " + new Date(PROV.at).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" }) +
+      (ageMin > 2 ? " (" + bnNum(ageMin) + " মিনিট আগের, পুরনো হতে পারে)" : "") + "</div>";
+  }
   if (PROV.error && PROV.data) h += '<div class="stale-note">⚠ সার্ভার থেকে নতুন ব্যালান্স আনা যায়নি — আগের সেভ করা হিসাব দেখাচ্ছে। <button type="button" class="mini-btn" data-retry>আবার চেষ্টা করুন</button></div>';
   if (PROV.data == null && PROV.error) h += errorHtml("প্রোভাইডারের ব্যালান্স আনা যায়নি। সার্ভার ব্যস্ত থাকতে পারে — আবার চেষ্টা করুন।");
   else if (PROV.data == null) h += skeletonHtml(4);
@@ -4278,18 +4306,23 @@ function openProviderDetail(provider) {
 function loadProviders() {
   if (PROV.data == null) {
     var cached = cacheGet("balances");
-    if (cached) PROV.data = cached.data;
+    if (cached) { PROV.data = cached.data; PROV.at = (cached.data && cached.data.fetched_at) || cached.at || 0; PROV.stale = true; }
   }
   renderProviders();
-  spinRefresh(true);
-  apiCall("admin_balances", {}).then(function (j) {
-    spinRefresh(false);
+  if (PROV.refreshing) return;
+  PROV.refreshing = true; spinRefresh(true); renderProviders();
+  /* প্রথমে সার্ভার ক্যাশ (তাৎক্ষণিক), তারপর পেছনে live refresh — পেজ আটকায় না */
+  apiCall("admin_balances", { cached: 1 }).then(function (j) {
+    if (isOk(j) && !PROV.data) { PROV.data = j; PROV.at = j.fetched_at || Date.now(); PROV.stale = !!j.stale; cacheSet("balances", j); renderProviders(); }
+    return apiCall("admin_balances", { force: true, auto_retry: false });
+  }).then(function (j) {
+    PROV.refreshing = false; spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j)) { PROV.data = j; PROV.error = null; cacheSet("balances", j); }
+    if (isOk(j)) { PROV.data = j; PROV.error = null; PROV.stale = false; PROV.at = j.fetched_at || Date.now(); cacheSet("balances", j); }
     else PROV.error = errText(j);
     renderProviders();
   }).catch(function () {
-    spinRefresh(false);
+    PROV.refreshing = false; spinRefresh(false);
     PROV.error = "network";
     renderProviders();
   });
