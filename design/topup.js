@@ -3,7 +3,7 @@
    পেমেন্ট নম্বর/ভার্চুয়াল নম্বর বদলাতে নিচের CFG দেখুন। */
 (function () {
   "use strict";
-  var API = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec"; // app-core.js-এর BOOSTPLUS_SHEET_API-র সাথে এক রাখুন
+  var API = "https://boostplus-api.mdtorikulislam438856.workers.dev/api"; var APPS_API = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
   var CFG = { pay: "01921018882", nagadVirtual: "9856 000883905438", min: 20, minutes: 15 }; // nagadVirtual ফাঁকা রাখলে সারিটি লুকায়
   var FEE = { bkash: 18.5, nagad: 15, rocket: 17, npsb: 10 }; // প্রতি ১০০০ টাকায় ফি (৳); ব্যাকএন্ড Code.gs-এর TOPUP_FEE_PER_1000-এর সাথে এক রাখুন
   var IMG = "topup/img/", KEY = "pb_topup", TOK = "pb_wallet_token";
@@ -23,8 +23,8 @@
   function go(p) { save(); location.href = p + ".html"; }
   function back(p) { save(); location.replace(p + ".html"); }
   function reset() { S.amt = 0; S.m = ""; S.sender = ""; S.id = ""; S.order = ""; S.res = ""; S.end = 0; save(); }
-  function post(body) {
-    var ctrl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
+  function post(body, timeoutMs) {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null, tm = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 30000);
     return fetch(API, { method: "POST", mode: "cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { return r.json(); }).finally(function () { clearTimeout(tm); });
   }
@@ -102,7 +102,7 @@
     if (BONUS_DONE) { bonusUI(); return; }
     BONUS_DONE = true;
     try { var c = JSON.parse(sessionStorage.getItem("pb_topup_bonus") || "null"); if (c && Date.now() - c.t < 600000) { BONUS = c.v; bonusUI(); return; } } catch (e) {}
-    fetch(API + "?action=service_meta").then(function (r) { return r.json(); }).then(function (d) {
+    fetch("https://boostplus-api.mdtorikulislam438856.workers.dev/service_meta").then(function (r) { return r.json(); }).then(function (d) {
       BONUS = (d && d.ok && d.topup_bonus && d.topup_bonus.active && Array.isArray(d.topup_bonus.tiers) && d.topup_bonus.tiers.length) ? d.topup_bonus : null;
       try { sessionStorage.setItem("pb_topup_bonus", JSON.stringify({ t: Date.now(), v: BONUS })); } catch (e) {}
       bonusUI();
@@ -113,7 +113,7 @@
   function histUI() {
     var el = document.getElementById("hist"); if (!el) return;
     if (HIST.s === "idle" || HIST.s === "loading") { el.innerHTML = '<div class="mu rt-pad">Loading…</div>'; return; }
-    if (HIST.s === "err") { el.innerHTML = '<div class="mu rt-pad">Could not load your history.</div><button type="button" class="rf-button rf-button--soft rf-button--sm" data-hretry="1">Try again</button>'; return; }
+    if (HIST.s === "err") { el.innerHTML = '<div class="mu rt-pad">পেমেন্টের ইতিহাস আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</div><button type="button" class="rf-button rf-button--soft rf-button--sm" data-hretry="1">আবার চেষ্টা করুন</button>'; return; }
     if (!HIST.rows.length) { el.innerHTML = '<div class="mu rt-pad">No top-ups yet. Your first payment will show up here.</div>'; return; }
     var rows = HIST.all ? HIST.rows : HIST.rows.slice(0, 5);
     el.innerHTML = rows.map(function (r) {
@@ -125,7 +125,8 @@
     if (HIST.s === "loading" || HIST.s === "ok") { histUI(); return; }
     if (!token()) return;
     HIST.s = "loading"; histUI();
-    post({ action: "wallet_auth", sub: "history", token: token(), limit: 1, ledger_limit: 100 }).then(function (d) {
+    post({ action: "wallet_auth", sub: "history", token: token(), limit: 1, ledger_limit: 100 }, 12000).then(function (d) {
+      if (d && d.error === "auth") { sessionExpired(); return; }
       if (!d || !d.ok) { HIST.s = "err"; histUI(); return; }
       HIST.rows = (d.ledger || []).filter(isFund); HIST.s = "ok"; histUI();
     }).catch(function () { HIST.s = "err"; histUI(); });
@@ -244,7 +245,7 @@
       var tries = 0;
       T = setInterval(function () {
         tries++; if (tries > 225) { stop(); return; }
-        fetch(API + "?order_id=" + encodeURIComponent(S.order) + (token() ? "&token=" + encodeURIComponent(token()) : "")).then(function (r) { return r.json(); }).then(function (d) {
+        fetch(APPS_API + "?order_id=" + encodeURIComponent(S.order) + (token() ? "&token=" + encodeURIComponent(token()) : "")).then(function (r) { return r.json(); }).then(function (d) {
           var st = String((d && d.status) || "").toLowerCase();
           if (st === "completed") { stop(); S.res = "success"; save(); balance().then(function () { render(); }); }
           else if (st === "rejected" || st === "canceled" || st === "cancelled") { stop(); S.res = "failed"; save(); render(); }

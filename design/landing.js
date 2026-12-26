@@ -29,7 +29,11 @@
     return nm || '—';
   }
   function render(d) {
-    var items = ((d && d.items) || []).filter(function (x) { return x && x.took; }).slice(0, MAX);
+    var seen = {};
+    var items = ((d && d.items) || []).filter(function (x) {
+      if (!x || !x.took || seen[String(x.code)]) return false;
+      seen[String(x.code)] = true; return true;
+    }).slice(0, MAX);
     if (!items.length) return;
     box.innerHTML = items.map(function (x) {
       return '<article class="lp-done-card"><div class="lp-done-top"><span class="lp-done-code">#' + esc(x.code) + '</span><span class="lp-done-badge">✔ Completed</span></div>' +

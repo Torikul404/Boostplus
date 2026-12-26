@@ -933,18 +933,19 @@
     const qty = Number((document.getElementById("orderQuantity") || {}).value || 0);
     const comments = (typeof orderComments !== "undefined" ? orderComments : "") || "";
     const total = Number((document.getElementById("payAmountDisplay") || {}).innerText || 0);
-    if (!link || !qty) {
-      if (msg) msg.textContent = "Fix the link/quantity";
+    const linkCheck = typeof window.pbValidateOrderLink === "function"
+      ? window.pbValidateOrderLink(selectedPackage, link) : { ok: !!link };
+    const minQ = Number(selectedPackage.min) || 1, maxQ = Number(selectedPackage.max) || 999999999;
+    if (!linkCheck.ok || qty < minQ || qty > maxQ) {
+      if (msg) msg.textContent = !linkCheck.ok ? linkCheck.message
+        : "পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন " + minQ.toLocaleString("en-US") + " এবং সর্বোচ্চ " + maxQ.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।";
       return;
     }
     if (!confirm("৳" + total.toFixed(2) + " will be deducted from your Wallet and the order placed. OK?")) return;
     if (msg) msg.textContent = "Processing…";
     const btn = document.getElementById("walletPayBtn");
     if (btn) btn.disabled = true;
-    // Routing fix (2026-12-10): send the picked entry's provider so the server
-    // forwards to THIS provider — never the code-only map's last-wins provider.
-    // No provider on the entry (e.g. old L1 shards) -> send nothing; the server
-    // then keeps today's fallback.
+    // প্রভাইডার ক্লায়েন্ট থেকে পাঠানো হয় না; সার্ভার নিজের রাউটিং থেকে ঠিক করে।
     const orderBody = {
       action: "wallet_order",
       token: token,
@@ -957,8 +958,6 @@
       amount: total,
       client_ref: pbClientRef(selectedPackage.code, link, qty, comments)
     };
-    if (selectedPackage.provider) orderBody.provider = String(selectedPackage.provider);
-    if (selectedPackage.pv != null) orderBody.pv = Number(selectedPackage.pv);
     try {
       const d = await walletPost(orderBody);
       if (!d || !d.ok) {
@@ -1113,6 +1112,14 @@
     const token = getToken();
     if (!token) { location.href = "login.html"; return true; }
     if (!pkg) return true;
+    const linkCheck = typeof window.pbValidateOrderLink === "function"
+      ? window.pbValidateOrderLink(pkg, link) : { ok: !!link };
+    const minQ = Number(pkg.min) || 1, maxQ = Number(pkg.max) || 999999999;
+    if (!linkCheck.ok || Number(qty) < minQ || Number(qty) > maxQ) {
+      abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc(!linkCheck.ok ? linkCheck.message
+        : "পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন " + minQ.toLocaleString("en-US") + " এবং সর্বোচ্চ " + maxQ.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।"));
+      return true;
+    }
     const price = (typeof packageSellPrice === "function") ? packageSellPrice(pkg) : 0;
     const total = Number(((price * Number(qty)) / 1000).toFixed(2));
     if (!total || total <= 0) {
@@ -1146,7 +1153,7 @@
     }
     if (ordering) return true;
     ordering = true;
-    // Routing fix (2026-12-10): send the picked entry's provider (see Edit A).
+    // প্রভাইডার ক্লায়েন্ট থেকে পাঠানো হয় না; সার্ভার নিজের রাউটিং থেকে ঠিক করে।
     const orderBody2 = {
       action: "wallet_order",
       token: token,
@@ -1159,8 +1166,6 @@
       amount: total,
       client_ref: pbClientRef(pkg.code, link, qty, comments || "")
     };
-    if (pkg.provider) orderBody2.provider = String(pkg.provider);
-    if (pkg.pv != null) orderBody2.pv = Number(pkg.pv);
     try {
       const d = await walletPost(orderBody2);
       if (!d || !d.ok) {

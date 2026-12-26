@@ -109,7 +109,7 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 <section id="order" class="page">
 <div class="card"><b>অর্ডার করুন</b>
 <div id="selInfo" class="meta" style="margin:8px 0">আগে সার্ভিস পেজ থেকে একটি সার্ভিস বেছে "অর্ডার" চাপুন।</div>
-<input id="link" placeholder="লিংক">
+<input id="link" placeholder="লিংক" oninput="updTotal()">
 <input id="qty" type="number" placeholder="পরিমাণ" oninput="updTotal()">
 <textarea id="comments" rows="3" placeholder="কাস্টম কমেন্ট (শুধু কমেন্ট সার্ভিসে, প্রতি লাইনে ১টা)"></textarea>
 <div class="big" id="ototal"></div>
@@ -136,7 +136,7 @@ nav button{background:none;border:0;color:#CBD5E1;font-size:12px;cursor:pointer;
 <button data-p="login" onclick="go('login')" id="navLogin">লগইন</button>
 </nav>
 <script>
-const API='https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec';
+const API='https://boostplus-api.mdtorikulislam438856.workers.dev/api';
 let D=[],plat='',qual='',shown=100,filtered=[],sel=null,TIMES={};
 const $=id=>document.getElementById(id);
 const platName={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',telegram:'Telegram',twitter:'X',whatsapp:'WhatsApp',other:'অন্যান্য'};
@@ -266,15 +266,36 @@ function pick(i){sel=D[i];const m=timeOf(sel);
  $('selInfo').innerHTML='<b>'+esc(sel[3])+'</b><br>কোড '+esc(sel[0])+' • প্রতি ১K ৳'+sel[6].toFixed(2)+' • পরিমাণ '+sel[7]+'–'+sel[8]
   +(m?'<br>⭐ ভালো সার্ভিস • ⏱ গড় টাইম '+fmtTime(m):'<br>টাইম পাওয়া যায়নি');
  $('qty').value=sel[7];updTotal();go('order')}
-function updTotal(){if(!sel)return;const q=+($('qty').value||0);
- $('ototal').textContent=q>0?'মোট ৳'+(sel[6]*q/1000).toFixed(2):''}
+
+function linkKind(r){const t=(r[5]||'')+' '+(r[3]||'');
+ if(/by username|username only|put username/i.test(t))return'username';
+ if(/post link|video link|link only|put .*link|custom comments?/i.test(t))return'link';
+ if(r[4]==='whatsapp')return'link';
+ if(/followers?|subscribers?|members?|friends?|profile visits?/i.test(t)&&!/post|video|reel|live|story|comment|like|view|share|reaction|watch/i.test(t))return'username';
+ return'link'}
+function validLink(r,raw){const v=String(raw||'').trim(),k=linkKind(r);
+ if(!v||v.length>500||/\s/.test(v))return{ok:false,message:k==='username'?'অর্ডার করতে সঠিক লিংক অথবা ইউজারনেম দিন।':'অর্ডার করতে সঠিক পাবলিক লিংক দিন।'};
+ let u=null;try{u=new URL(/^https?:\/\//i.test(v)?v:'https://'+v)}catch(e){}
+ const h=u?String(u.hostname||'').toLowerCase():'';
+ if(u&&h.includes('.')&&/^[a-z0-9.-]+$/.test(h)&&!/^\d+\.\d+\.\d+\.\d+$/.test(h))return{ok:true};
+ if(k==='username'&&(/^@[A-Za-z0-9._-]{2,40}$/.test(v)||/^[A-Za-z0-9._]{2,40}$/.test(v)))return{ok:true};
+ return{ok:false,message:k==='username'?'দেওয়া ইউজারনেমটি সঠিক নয়। সঠিক লিংক অথবা @সহ ইউজারনেম দিয়ে আবার চেষ্টা করুন।':'দেওয়া লিংকটি সঠিক নয়। এই সার্ভিসের জন্য সঠিক পাবলিক লিংক দিয়ে আবার চেষ্টা করুন।'}}
+function updTotal(){if(!sel)return;const q=+($('qty').value||0),link=$('link').value.trim();
+ const qtyOk=q>=sel[7]&&q<=sel[8],lc=validLink(sel,link),msgs=[];
+ if(link&&!lc.ok)msgs.push(lc.message);
+ if(q>0&&q<sel[7])msgs.push('পরিমাণ কম দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।');
+ if(q>sel[8])msgs.push('পরিমাণ বেশি দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।');
+ $('ototal').textContent=qtyOk?'মোট ৳'+(sel[6]*q/1000).toFixed(2):'';
+ $('orderMsg').innerHTML=msgs.length?'<span class="err">'+esc(msgs.join(' '))+'</span>':'';
+ $('orderBtn').disabled=!(lc.ok&&qtyOk)}
 async function placeOrder(){
  if(!isOnline()){$('orderMsg').innerHTML='<span class="err">📴 অফলাইন — অর্ডার পাঠাতে ইন্টারনেট লাগবে। অর্ডার জমা রাখা হয়নি, অনলাইন হয়ে আবার পাঠান।</span>';return}
  if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
  if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে লগইন করুন</span>';go('login');return}
  const qty=+($('qty').value||0),link=$('link').value.trim(),comments=$('comments').value.trim();
- if(!link||!qty){$('orderMsg').innerHTML='<span class="err">লিংক ও পরিমাণ দিন</span>';return}
- if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ '+sel[7]+'–'+sel[8]+'-এর মধ্যে দিন</span>';return}
+ const lc=validLink(sel,link);
+ if(!lc.ok){$('orderMsg').innerHTML='<span class="err">'+esc(lc.message)+'</span>';return}
+ if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।</span>';return}
  $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
  try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],rtoken:sel[2],
    service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:comments,

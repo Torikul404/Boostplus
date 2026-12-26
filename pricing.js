@@ -44,7 +44,10 @@ window.PB_PRICES = window.PB_PRICES || {};
 /** Selling price per 1K before discount: admin custom price if set, otherwise default markup. */
 function getBaseSellingPrice(pkg) {
   const c = Number((window.PB_PRICES || {})[String(pkg && pkg.code)]);
-  return c > 0 ? c : getSellingPrice(pkg.pricePerK);
+  if (c > 0) return c;
+  const baked = Number(pkg && pkg.sellBdt);
+  if (baked > 0 && !window.PB_META_OK) return baked;
+  return getSellingPrice(pkg.pricePerK);
 }
 
 /** Active discount for a package (or null). Always re-checks expiry. */

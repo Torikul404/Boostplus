@@ -1,6 +1,7 @@
 
 /** Merge admin hide / speed / custom services from Apps Script */
 async function applyServiceMeta(list) {
+  window.PB_META_OK = false;
   try {
     const api = (typeof sheetApi === 'function' ? sheetApi() : (window.BOOSTPLUS_SHEET_API || '')).trim();
     if (!api || !list) return list;   // list খালি হলেও custom সার্ভিস মার্জ হবে (legacy সব লুকানো থাকলে)
@@ -11,6 +12,7 @@ async function applyServiceMeta(list) {
       data = await res.json().catch(() => null);
     }
     if (!data || !data.ok) return list;
+    window.PB_META_OK = true;
     const hidden = new Set((data.hidden || []).map(String));
     const speed = data.speed || {};
     window.PB_DISCOUNTS = (data.discounts && typeof data.discounts === 'object') ? data.discounts : {};
@@ -48,7 +50,7 @@ async function applyServiceMeta(list) {
       const tags = Array.isArray(c.tags) ? c.tags.slice() : [];
       if (sp === 'instant' && !tags.includes('Instant')) tags.unshift('Instant');
       if (sp === 'slow' && !tags.includes('Slow')) tags.unshift('Slow');
-      const entry = attachDelivery(Object.assign({}, c, { tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1 }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
+      const entry = attachDelivery(Object.assign({}, c, { tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1, sellBdt: undefined }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
       if (exists >= 0) out[exists] = Object.assign({}, out[exists], entry);
       else out.push(entry);
     });
@@ -1089,6 +1091,42 @@ function renderSelectedServiceCard() {
   }
 }
 
+/* অর্ডারের লিংক/ইউজারনেম যাচাই (2026-12-26): সার্ভিস অনুযায়ী নিয়ম।
+   ভিডিও/পোস্ট/লাইক/ভিউ জাতীয় সার্ভিসে আসল লিংক লাগবে; ফলোয়ার/সাবস্ক্রাইবার/
+   মেম্বার জাতীয় সার্ভিসে @handle বা ইউজারনেমও চলবে। Worker-এ একই নিয়ম আছে। */
+function pbOrderLinkKind(pkg) {
+  const text = String((pkg && pkg.category) || "") + " " + String((pkg && pkg.name) || "");
+  if (/by username|username only|put username/i.test(text)) return "username";
+  if (/post link|video link|link only|put .*link/i.test(text)) return "link";
+  if (/custom comments?/i.test(text)) return "link";
+  if (String((pkg && pkg.platform) || "").toLowerCase() === "whatsapp") return "link";
+  if (/followers?|subscribers?|members?|friends?|profile visits?|channel members?|group members?/i.test(text) &&
+      !/post|video|reel|live|story|comment|like|view|share|reaction|watch/i.test(text)) return "username";
+  return "link";
+}
+function pbValidateOrderLink(pkg, raw) {
+  const value = String(raw || "").trim();
+  const kind = pbOrderLinkKind(pkg);
+  if (!value) return { ok: false, kind: kind, message: kind === "username"
+    ? "অর্ডার করতে সঠিক লিংক অথবা ইউজারনেম দিন।"
+    : "অর্ডার করতে সঠিক পাবলিক লিংক দিন।" };
+  if (value.length > 500 || /\s/.test(value)) return { ok: false, kind: kind, message: "দেওয়া লিংকটি সঠিক নয়। সঠিক পাবলিক লিংক অথবা ইউজারনেম দিয়ে আবার চেষ্টা করুন।" };
+  let url = null;
+  try { url = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value); } catch (e) {}
+  const host = url ? String(url.hostname || "").toLowerCase() : "";
+  const isUrl = !!(url && host.indexOf(".") > 0 && /^[a-z0-9.-]+$/.test(host) &&
+    !/^\d+\.\d+\.\d+\.\d+$/.test(host) && host.split(".").every(function (x) { return x && x[0] !== "-" && x[x.length - 1] !== "-"; }));
+  if (isUrl) return { ok: true, kind: kind, value: url.href };
+  if (kind === "username") {
+    if (/^@[A-Za-z0-9._-]{2,40}$/.test(value) || /^[A-Za-z0-9._]{2,40}$/.test(value)) {
+      return { ok: true, kind: kind, value: value };
+    }
+    return { ok: false, kind: kind, message: "দেওয়া ইউজারনেমটি সঠিক নয়। সঠিক লিংক অথবা @সহ ইউজারনেম দিয়ে আবার চেষ্টা করুন।" };
+  }
+  return { ok: false, kind: kind, message: "দেওয়া লিংকটি সঠিক নয়। এই সার্ভিসের জন্য সঠিক পাবলিক লিংক দিয়ে আবার চেষ্টা করুন।" };
+}
+window.pbValidateOrderLink = pbValidateOrderLink;
+
 /** If the site's own address got glued in front of the pasted link
  *  (e.g. https://prime-digital-shop.pages.dev/https://real-link), keep only the real link. */
 function cleanOrderLink(v) {
@@ -1142,11 +1180,22 @@ function updateAbCharge() {
 
   const qty = parseInt(qtyEl?.value || "0", 10) || 0;
   const price = packageSellPrice(pkg);
-  const total = qty > 0 ? (price * qty) / 1000 : 0;
-  if (chargeEl) chargeEl.textContent = `৳${total.toFixed(2)}`;
   const min = Number(pkg.min) || 1;
   const max = Number(pkg.max) || 999999999;
-  const ok = link.length > 5 && qty >= min && qty <= max;
+  const qtyOk = qty >= min && qty <= max;
+  const total = qtyOk ? (price * qty) / 1000 : 0;
+  if (chargeEl) chargeEl.textContent = `৳${total.toFixed(2)}`;
+  const linkCheck = pbValidateOrderLink(pkg, cleanOrderLink(link));
+  const warn = document.getElementById("abOrderWarn");
+  const msgs = [];
+  if (link && !linkCheck.ok) msgs.push(linkCheck.message);
+  if (qty > 0 && qty < min) msgs.push("পরিমাণ কম দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন " + min.toLocaleString("en-US") + " এবং সর্বোচ্চ " + max.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।");
+  if (qty > max) msgs.push("পরিমাণ বেশি দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন " + min.toLocaleString("en-US") + " এবং সর্বোচ্চ " + max.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।");
+  if (warn) { warn.textContent = msgs.join(" "); warn.hidden = !msgs.length; }
+  const linkEl = document.getElementById("abLink");
+  if (linkEl) linkEl.setAttribute("aria-invalid", link && !linkCheck.ok ? "true" : "false");
+  if (qtyEl) qtyEl.setAttribute("aria-invalid", qty > 0 && !qtyOk ? "true" : "false");
+  const ok = linkCheck.ok && qtyOk;
   if (btn) btn.disabled = !ok;
   // ব্যালেন্স কম হলে ফর্মে টপ-আপ বাটন (ধাপ ৭)
   if (typeof window.pbLowBalCheck === "function") { try { window.pbLowBalCheck(ok ? total : 0); } catch (e) {} }
@@ -1173,7 +1222,7 @@ function updateAbCharge() {
       const qtyVal = isCC ? ccLines.length : (parseInt(document.getElementById("abQty")?.value || "0", 10) || 0);
       const min = Number(pkg.min) || 1;
       const max = Number(pkg.max) || 999999999;
-      if (!linkVal || qtyVal < min || qtyVal > max) return;
+      if (!pbValidateOrderLink(pkg, linkVal).ok || qtyVal < min || qtyVal > max) { updateAbCharge(); return; }
       // ধাপ ৭: অর্ডার শুধু ওয়ালেট ব্যালেন্স থেকে। সরাসরি bKash/Nagad/Rocket/Binance পেমেন্ট পপআপ আর খোলে না।
       // ব্যালেন্স কম হলে walletInstantOrder ফর্মে "ব্যালেন্স কম, টপ-আপ করুন" বক্স দেখায়;
       // সফল হলে উপরে "Your order received" বক্স। লগইন না থাকলে লগইন পেজে পাঠায়।
@@ -1521,7 +1570,7 @@ window.pbReloadCatalog = function () {
         busy = false;
         if (!d || !d.ok) return;
         var s2 = metaSig(d);
-        if (sig === null) { sig = s2; return; }
+        if (sig === null) { sig = s2; if (window.PB_META_OK) return; } /* প্রথমবার মেটা ব্যর্থ হলে সফল চেকেই পুরনো দাম বদলাবে */
         if (s2 === sig) return;
         sig = s2;
         return PB_CATALOG.loadAll()
