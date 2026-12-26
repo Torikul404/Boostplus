@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261226c-live">
+<meta name="admin-build" content="20261226d-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -538,7 +538,7 @@ try {
 
 /* ================= config / storage ================= */
 var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261226c-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261226d-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -3402,7 +3402,7 @@ function renderQuick() {
 PAGE_LOADERS.quick = renderQuick;
 
 /* ================= MONEY: WALLET ================= */
-var WAL = { users: null, wallet: null, mobile: "", filter: "all", error: null };
+var WAL = { users: null, wallet: null, mobile: "", filter: "all", error: null, todayIn: null, todayOut: null };
 function ledgerKind(row) {
   var t = String(row.type || "").toLowerCase();
   if (t.indexOf("refund") >= 0) return "refund";
@@ -3413,16 +3413,15 @@ function renderWallet() {
   var users = WAL.users || [];
   var totalBal = users.reduce(function (s, u) { return s + num(u.balance); }, 0);
   var ledger = (WAL.wallet && WAL.wallet.ledger) || [];
-  var todayIn = ledger.filter(function (r) { return isToday(r.created_at) && num(r.amount) > 0; })
-    .reduce(function (s, r) { return s + num(r.amount); }, 0);
-  var todayOut = ledger.filter(function (r) { return isToday(r.created_at) && num(r.amount) < 0; })
-    .reduce(function (s, r) { return s - num(r.amount); }, 0);
+  // আজকের মোট সার্ভার থেকে সবার হিসাব (একজন ইউজার খুললেও বদলায় না)।
+  var todayIn = WAL.todayIn, todayOut = WAL.todayOut;
+  var todayDelta = (todayIn == null && WAL.users) ? "হিসাব আনা যায়নি — আবার চেষ্টা করুন" : "";
   var h = pageHead("ওয়ালেট", "", "money");
   h += '<section class="stats cols3">' +
     statCard({ icon: "wallet", color: "green", label: "ইউজারদের মোট ব্যালান্স", value: WAL.users ? taka0(totalBal) : "—",
       delta: WAL.users ? "সর্বশেষ " + bnNum(users.length) + " জন" : "" }) +
-    statCard({ icon: "plus", color: "green", label: "আজ যোগ হয়েছে", value: WAL.wallet ? taka0(todayIn) : "—", numCls: "green" }) +
-    statCard({ icon: "cart", color: "purple", label: "আজ অর্ডারে কেটেছে", value: WAL.wallet ? taka0(todayOut) : "—" }) +
+    statCard({ icon: "plus", color: "green", label: "আজ যোগ হয়েছে", value: todayIn != null ? taka0(todayIn) : "—", numCls: "green", delta: todayDelta }) +
+    statCard({ icon: "cart", color: "purple", label: "আজ অর্ডারে কেটেছে", value: todayOut != null ? taka0(todayOut) : "—", delta: todayDelta }) +
     "</section>";
   h += '<form id="walForm"><div class="searchbox">' + icon("search") +
     '<input class="input" id="walMobile" placeholder="ইউজারনেম বা 01XXXXXXXXX" value="' + esc(WAL.mobile) + '" autocomplete="off"></div></form>';
@@ -3654,14 +3653,18 @@ function bindWalletBtns(root) {
 function loadWallet() {
   if (WAL.users == null) {
     var cached = cacheGet("users");
-    if (cached && cached.data.users && cached.data.users.length) WAL.users = cached.data.users;
+    if (cached && cached.data.users && cached.data.users.length) {
+      WAL.users = cached.data.users;
+      if (hasNum(cached.data.today_in)) WAL.todayIn = num(cached.data.today_in);
+      if (hasNum(cached.data.today_out)) WAL.todayOut = num(cached.data.today_out);
+    }
   }
   renderWallet();
   spinRefresh(true);
-  apiCall("admin_wallet", { sub: "list_users", limit: 200 }).then(function (j) {
+  apiCall("admin_wallet", { sub: "list_users", limit: 200, today_totals: 1 }).then(function (j) {
     spinRefresh(false);
     if (handleAuthError(j)) return;
-    if (isOk(j) && Array.isArray(j.users)) { WAL.users = j.users; WAL.error = null; cacheSet("users", j); }
+    if (isOk(j) && Array.isArray(j.users)) { WAL.users = j.users; WAL.error = null; WAL.todayIn = hasNum(j.today_in) ? num(j.today_in) : null; WAL.todayOut = hasNum(j.today_out) ? num(j.today_out) : null; cacheSet("users", j); }
     else WAL.error = errText(j);
     renderWallet();
   }).catch(function () {
