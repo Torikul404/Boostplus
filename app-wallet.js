@@ -1109,6 +1109,7 @@
    *  প্রি-ফ্লাইট "me" কল নেই: ক্যাশ ব্যালেন্সেই চলে (ক্যাশ না থাকলে একবারই আনে);
    *  ব্যালেন্স সার্ভারেই যাচাই হয়, আর সফল উত্তরে ফ্রেশ ব্যালেন্স আসে। */
   async function walletInstantOrder(pkg, link, qty, comments) {
+    if (typeof window.pbNormalizeOrderLink === "function") link = window.pbNormalizeOrderLink(link);
     const token = getToken();
     if (!token) { location.href = "login.html"; return true; }
     if (!pkg) return true;
@@ -1147,6 +1148,8 @@
     }
     lowBalSet(total, bal);   // ফ্রেশ ব্যালেন্সে যথেষ্ট হলে আগের (পুরনো) সতর্কবার্তা লুকায়
     if (bal < total) {
+      abShowResult(false, "<b>অর্ডার হয়নি — ব্যালেন্স কম</b><br>আপনার ব্যালেন্স ৳" + bal.toFixed(2) +
+        ", এই অর্ডারে লাগবে ৳" + total.toFixed(2) + "। টাকা কাটেনি। আগে টপ-আপ করে আবার অর্ডার করুন।");
       const lb = document.getElementById("abLowBal");
       if (lb) { try { lb.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
       return true;
@@ -1176,6 +1179,9 @@
         if (d && d.balance != null) window._walletBalance = Number(d.balance);
         if (d && d.error === "insufficient_balance") {
           lowBalSet(total, Number(d.balance) || 0);
+          abShowResult(false, "<b>অর্ডার হয়নি — ব্যালেন্স কম</b><br>আপনার ব্যালেন্স ৳" +
+            (Number(d.balance) || 0).toFixed(2) + ", এই অর্ডারে লাগবে ৳" + total.toFixed(2) +
+            "। টাকা কাটেনি। আগে টপ-আপ করে আবার অর্ডার করুন।");
           return true;
         }
         abShowResult(false, "<b>অর্ডার হয়নি</b><br>" + abEsc((d && (d.message || d.error)) || "অর্ডার ব্যর্থ হয়েছে। আবার চেষ্টা করুন।"));

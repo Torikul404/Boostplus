@@ -267,18 +267,29 @@ function pick(i){sel=D[i];const m=timeOf(sel);
   +(m?'<br>⭐ ভালো সার্ভিস • ⏱ গড় টাইম '+fmtTime(m):'<br>টাইম পাওয়া যায়নি');
  $('qty').value=sel[7];updTotal();go('order')}
 
-function linkKind(r){const t=(r[5]||'')+' '+(r[3]||'');
+function linkKind(r){const cat=r[5]||'',t=cat+' '+(r[3]||'');
  if(/by username|username only|put username/i.test(t))return'username';
- if(/post link|video link|link only|put .*link|custom comments?/i.test(t))return'link';
+ if(/custom comments?/i.test(t))return'link';
  if(r[4]==='whatsapp')return'link';
+ if(r[4]==='facebook'&&/group members?/i.test(cat))return'link';
+ if(/followers?|subscribers?|members?|friends?|profile visits?|premium/i.test(cat))return'username';
+ if(/comments?|likes?|views?|reactions?|shares?|retweets?|poll|watch|live|story|auto/i.test(cat))return'link';
+ if(/post link|video link|link only|put .*link/i.test(t))return'link';
  if(/followers?|subscribers?|members?|friends?|profile visits?/i.test(t)&&!/post|video|reel|live|story|comment|like|view|share|reaction|watch/i.test(t))return'username';
  return'link'}
-function validLink(r,raw){const v=String(raw||'').trim(),k=linkKind(r);
- if(!v||v.length>500||/\s/.test(v))return{ok:false,message:k==='username'?'অর্ডার করতে সঠিক লিংক অথবা ইউজারনেম দিন।':'অর্ডার করতে সঠিক পাবলিক লিংক দিন।'};
+function normLink(raw){let v=String(raw||'').trim();if(!v)return v;
+ const m=v.match(/https?:\/\/[^\s<>"']+/i);if(m)v=m[0];
+ else{const d=v.match(/(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s<>"']*)?/i);
+  if(d&&(/\//.test(d[0])||/\.(com|net|org|me|be|tv|gg|io|co|bd|info|site|online|xyz|app|link)(\/|$)/i.test(d[0])))v=d[0];
+  else v=v.split(/\s+/)[0]}
+ return v.replace(/[)\]},.;]+$/,'')}
+function validLink(r,raw){const v=normLink(raw),k=linkKind(r);
+ if(!v)return{ok:false,message:k==='username'?'অর্ডার করতে সঠিক লিংক অথবা ইউজারনেম দিন।':'অর্ডার করতে সঠিক পাবলিক লিংক দিন।'};
+ if(v.length>2000)return{ok:false,message:'দেওয়া লিংকটি অনেক লম্বা। সঠিক পাবলিক লিংক অথবা ইউজারনেম দিয়ে আবার চেষ্টা করুন।'};
  let u=null;try{u=new URL(/^https?:\/\//i.test(v)?v:'https://'+v)}catch(e){}
  const h=u?String(u.hostname||'').toLowerCase():'';
- if(u&&h.includes('.')&&/^[a-z0-9.-]+$/.test(h)&&!/^\d+\.\d+\.\d+\.\d+$/.test(h))return{ok:true};
- if(k==='username'&&(/^@[A-Za-z0-9._-]{2,40}$/.test(v)||/^[A-Za-z0-9._]{2,40}$/.test(v)))return{ok:true};
+ if(u&&h.includes('.')&&/^[a-z0-9.-]+$/.test(h)&&!/^\d+\.\d+\.\d+\.\d+$/.test(h)&&(/^https?:\/\//i.test(v)||v.indexOf('/')>0||/\.(com|net|org|me|be|tv|gg|io|co|bd|info|site|online|xyz|app|link)$/i.test(h)))return{ok:true,value:u.href};
+ if(k==='username'&&/^@?[A-Za-z0-9._-]{2,50}$/.test(v))return{ok:true,value:v};
  return{ok:false,message:k==='username'?'দেওয়া ইউজারনেমটি সঠিক নয়। সঠিক লিংক অথবা @সহ ইউজারনেম দিয়ে আবার চেষ্টা করুন।':'দেওয়া লিংকটি সঠিক নয়। এই সার্ভিসের জন্য সঠিক পাবলিক লিংক দিয়ে আবার চেষ্টা করুন।'}}
 function updTotal(){if(!sel)return;const q=+($('qty').value||0),link=$('link').value.trim();
  const qtyOk=q>=sel[7]&&q<=sel[8],lc=validLink(sel,link),msgs=[];
@@ -292,7 +303,7 @@ async function placeOrder(){
  if(!isOnline()){$('orderMsg').innerHTML='<span class="err">📴 অফলাইন — অর্ডার পাঠাতে ইন্টারনেট লাগবে। অর্ডার জমা রাখা হয়নি, অনলাইন হয়ে আবার পাঠান।</span>';return}
  if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
  if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে লগইন করুন</span>';go('login');return}
- const qty=+($('qty').value||0),link=$('link').value.trim(),comments=$('comments').value.trim();
+ const qty=+($('qty').value||0),link=normLink($('link').value),comments=$('comments').value.trim();
  const lc=validLink(sel,link);
  if(!lc.ok){$('orderMsg').innerHTML='<span class="err">'+esc(lc.message)+'</span>';return}
  if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।</span>';return}

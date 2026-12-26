@@ -1095,30 +1095,55 @@ function renderSelectedServiceCard() {
    ভিডিও/পোস্ট/লাইক/ভিউ জাতীয় সার্ভিসে আসল লিংক লাগবে; ফলোয়ার/সাবস্ক্রাইবার/
    মেম্বার জাতীয় সার্ভিসে @handle বা ইউজারনেমও চলবে। Worker-এ একই নিয়ম আছে। */
 function pbOrderLinkKind(pkg) {
-  const text = String((pkg && pkg.category) || "") + " " + String((pkg && pkg.name) || "");
+  const cat = String((pkg && pkg.category) || "");
+  const name = String((pkg && pkg.name) || "");
+  const text = cat + " " + name;
+  const platform = String((pkg && pkg.platform) || "").toLowerCase();
   if (/by username|username only|put username/i.test(text)) return "username";
-  if (/post link|video link|link only|put .*link/i.test(text)) return "link";
   if (/custom comments?/i.test(text)) return "link";
-  if (String((pkg && pkg.platform) || "").toLowerCase() === "whatsapp") return "link";
-  if (/followers?|subscribers?|members?|friends?|profile visits?|channel members?|group members?/i.test(text) &&
+  if (platform === "whatsapp") return "link";
+  if (platform === "facebook" && /group members?/i.test(cat)) return "link";
+  // ক্যাটাগরিই আসল: Page Like + Followers / Premium-এর মতো সার্ভিসে
+  // নামে like/view থাকলেও ইউজারনেম চলবে (2026-12-27 fix)।
+  if (/followers?|subscribers?|members?|friends?|profile visits?|premium/i.test(cat)) return "username";
+  if (/comments?|likes?|views?|reactions?|shares?|retweets?|poll|watch|live|story|auto/i.test(cat)) return "link";
+  if (/post link|video link|link only|put .*link/i.test(text)) return "link";
+  if (/followers?|subscribers?|members?|friends?|profile visits?/i.test(text) &&
       !/post|video|reel|live|story|comment|like|view|share|reaction|watch/i.test(text)) return "username";
   return "link";
 }
+/* পেস্ট করা লেখা থেকে আসল লিংক বের করা: আশপাশে লেখা/স্পেস থাকলেও চলবে। */
+function pbNormalizeOrderLink(raw) {
+  let v = String(raw || "").trim();
+  if (!v) return v;
+  const m = v.match(/https?:\/\/[^\s<>"']+/i);
+  if (m) v = m[0];
+  else {
+    const d = v.match(/(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/[^\s<>"']*)?/i);
+    if (d && (/\//.test(d[0]) || /\.(com|net|org|me|be|tv|gg|io|co|bd|info|site|online|xyz|app|link)(\/|$)/i.test(d[0]))) v = d[0];
+    else v = v.split(/\s+/)[0];
+  }
+  return v.replace(/[)\]},.;]+$/, "");
+}
+window.pbNormalizeOrderLink = pbNormalizeOrderLink;
 function pbValidateOrderLink(pkg, raw) {
-  const value = String(raw || "").trim();
+  const value = pbNormalizeOrderLink(raw);
   const kind = pbOrderLinkKind(pkg);
   if (!value) return { ok: false, kind: kind, message: kind === "username"
     ? "অর্ডার করতে সঠিক লিংক অথবা ইউজারনেম দিন।"
     : "অর্ডার করতে সঠিক পাবলিক লিংক দিন।" };
-  if (value.length > 500 || /\s/.test(value)) return { ok: false, kind: kind, message: "দেওয়া লিংকটি সঠিক নয়। সঠিক পাবলিক লিংক অথবা ইউজারনেম দিয়ে আবার চেষ্টা করুন।" };
+  if (value.length > 2000) return { ok: false, kind: kind, message: "দেওয়া লিংকটি অনেক লম্বা। সঠিক পাবলিক লিংক অথবা ইউজারনেম দিয়ে আবার চেষ্টা করুন।" };
   let url = null;
   try { url = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value); } catch (e) {}
   const host = url ? String(url.hostname || "").toLowerCase() : "";
   const isUrl = !!(url && host.indexOf(".") > 0 && /^[a-z0-9.-]+$/.test(host) &&
     !/^\d+\.\d+\.\d+\.\d+$/.test(host) && host.split(".").every(function (x) { return x && x[0] !== "-" && x[x.length - 1] !== "-"; }));
-  if (isUrl) return { ok: true, kind: kind, value: url.href };
+  if (isUrl && (/^https?:\/\//i.test(value) || value.indexOf("/") > 0 ||
+      /\.(com|net|org|me|be|tv|gg|io|co|bd|info|site|online|xyz|app|link)$/i.test(host))) {
+    return { ok: true, kind: kind, value: url.href };
+  }
   if (kind === "username") {
-    if (/^@[A-Za-z0-9._-]{2,40}$/.test(value) || /^[A-Za-z0-9._]{2,40}$/.test(value)) {
+    if (/^@?[A-Za-z0-9._-]{2,50}$/.test(value)) {
       return { ok: true, kind: kind, value: value };
     }
     return { ok: false, kind: kind, message: "দেওয়া ইউজারনেমটি সঠিক নয়। সঠিক লিংক অথবা @সহ ইউজারনেম দিয়ে আবার চেষ্টা করুন।" };
@@ -1192,6 +1217,12 @@ function updateAbCharge() {
   if (qty > 0 && qty < min) msgs.push("পরিমাণ কম দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন " + min.toLocaleString("en-US") + " এবং সর্বোচ্চ " + max.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।");
   if (qty > max) msgs.push("পরিমাণ বেশি দেওয়া হয়েছে। এই সার্ভিসে সর্বনিম্ন " + min.toLocaleString("en-US") + " এবং সর্বোচ্চ " + max.toLocaleString("en-US") + " পরিমাণে অর্ডার করা যাবে।");
   if (warn) { warn.textContent = msgs.join(" "); warn.hidden = !msgs.length; }
+  const warn2 = document.getElementById("abOrderWarn2");
+  if (warn2) {
+    const hint = msgs.length ? msgs.join(" ")
+      : (!(linkCheck.ok && qtyOk) ? "লিংক ও পরিমাণ ঠিকমতো দিলে Submit বাটন চালু হবে।" : "");
+    warn2.textContent = hint; warn2.hidden = !hint;
+  }
   const linkEl = document.getElementById("abLink");
   if (linkEl) linkEl.setAttribute("aria-invalid", link && !linkCheck.ok ? "true" : "false");
   if (qtyEl) qtyEl.setAttribute("aria-invalid", qty > 0 && !qtyOk ? "true" : "false");
@@ -1214,7 +1245,7 @@ function updateAbCharge() {
     btn.addEventListener("click", async () => {
       const pkg = allPackages.find(p => String(p.code) === String(selectedServiceCode));
       if (!pkg) return;
-      const linkVal = cleanOrderLink(document.getElementById("abLink")?.value || "");
+      const linkVal = pbNormalizeOrderLink(cleanOrderLink(document.getElementById("abLink")?.value || ""));
       const linkInput = document.getElementById("abLink");
       if (linkInput && linkInput.value !== linkVal) linkInput.value = linkVal;
       const isCC = isCustomCommentPkg(pkg);
