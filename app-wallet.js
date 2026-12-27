@@ -426,7 +426,7 @@
         toast("info", "Server busy, try again in a moment.");
         return;
       }
-      if (!d || !d.ok || d.error === "auth") {
+      if (d && !d.ok && d.error === "auth") {
         clearSession();
         if (guest) guest.style.display = "block";
         if (home) home.style.display = "none";
@@ -1136,7 +1136,11 @@
           return true;
         }
         if (!me || !me.ok) {
-          abShowResult(false, "<b>লগইনের মেয়াদ শেষ</b><br>আবার <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">লগইন</a> করুন।");
+          if (me && me.error === "auth") {
+            abShowResult(false, "<b>লগইনের মেয়াদ শেষ</b><br>আবার <a href=\"login.html\" style=\"color:inherit;text-decoration:underline;\">লগইন</a> করুন। টাকা কাটেনি।");
+          } else {
+            abShowResult(false, "<b>অর্ডার হয়নি</b><br>সার্ভার থেকে ব্যালেন্স যাচাই করা যায়নি। টাকা কাটেনি, একটু পরে আবার চেষ্টা করুন।");
+          }
           return true;
         }
         bal = Number(me.balance) || 0;
