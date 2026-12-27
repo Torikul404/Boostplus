@@ -309,7 +309,7 @@ async function placeOrder(){
  if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।</span>';return}
  $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
  try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],rtoken:sel[2],
-   service_name:sel[3],platform:sel[4],link:link,quantity:qty,comments:comments,
+   service_name:sel[3],platform:sel[4],category:sel[5],link:link,quantity:qty,comments:comments,
    client_ref:pbClientRef(sel[1],link,qty,comments)});
   if(j.ok){pbClearClientRef(sel[1],link,qty,comments); /* নিশ্চিত সফল — তবেই ref মোছা */$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
   else $('orderMsg').innerHTML='<span class="err">'+esc(j.message||'অর্ডার হয়নি')+'</span>';
