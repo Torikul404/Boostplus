@@ -173,6 +173,7 @@
       });
       const d = await res.json();
       if (d && d.error === 'auth') return { ok: false, text: 'আপনার লগইনের মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে আবার লগইন করুন।' };
+      if (d && (d.error === 'not_found' || d.error === 'order_not_found')) return { ok: false, text: 'এই অর্ডারটি পাওয়া যায়নি। পেজটি রিফ্রেশ করে অর্ডার হিস্ট্রি থেকে আবার চেষ্টা করুন।' };
       if (d && d.ok) rememberTicket(d, act, id);
       let dm = d && d.message;
       if (!dm && d && d.error === 'too_soon' && d.next_ms) dm = 'আগের অনুরোধের পর কিছুক্ষণ অপেক্ষা করুন। আবার চেষ্টা করা যাবে ' + waitLabel(d.next_ms) + ' পরে।';
