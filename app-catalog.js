@@ -50,7 +50,7 @@ async function applyServiceMeta(list) {
       const tags = Array.isArray(c.tags) ? c.tags.slice() : [];
       if (sp === 'instant' && !tags.includes('Instant')) tags.unshift('Instant');
       if (sp === 'slow' && !tags.includes('Slow')) tags.unshift('Slow');
-      const entry = attachDelivery(Object.assign({}, c, { tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1, sellBdt: undefined }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
+      const entry = attachDelivery(Object.assign({}, c, { tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1 }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
       if (exists >= 0) out[exists] = Object.assign({}, out[exists], entry);
       else out.push(entry);
     });
@@ -84,7 +84,7 @@ function pbTopScore(p) {
   return sc;
 }
 function pbAutoTop(pkgs) {
-  const num = p => parseFloat(String(p.pricePerK || '').replace(/[^0-9.]/g, '')) || 0;
+  const num = p => Number(p.sellBdt) || 0;
   return pkgs.filter(p => p.popular && !/^(Other|Spam)/i.test(String(p.category || '')))
     .sort((a, b) => pbTopScore(b) - pbTopScore(a) || num(a) - num(b))
     .slice(0, 10).map(p => String(p.code));
@@ -459,7 +459,7 @@ function matchesTag(pkg, tag) {
   if (!tag) return true;
   const name = String(pkg.name || "").toLowerCase();
   const cat = String(pkg.category || "").toLowerCase();
-  const price = toBdtPrice(pkg.pricePerK);
+  const price = getFinalPrice(pkg);
   const text = name + " " + cat;
 
   const isBD = /\b(bd|bangladesh|bangladeshi)\b/.test(text);
@@ -1585,7 +1585,7 @@ window.pbReloadCatalog = function () {
     try {
       return JSON.stringify([
         (d.hidden || []).slice().sort(),
-        (d.custom || []).map(function (c) { return [c.code, c.name, c.pricePerK, c.category, c.platform, c.min, c.max].join("|"); }).sort(),
+        (d.custom || []).map(function (c) { return [c.code, c.name, c.sellBdt, c.category, c.platform, c.min, c.max].join("|"); }).sort(),
         d.prices || {}, d.discounts || {}
       ]);
     } catch (e) { return ""; }

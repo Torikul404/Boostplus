@@ -41,13 +41,15 @@ window.PB_DISCOUNTS = window.PB_DISCOUNTS || {};
 // window.PB_PRICES = { "<code>": 45.5 }  → প্রতি 1K-র সেলিং প্রাইস (৳)। থাকলে ডিফল্ট markup-এর বদলে এটি ব্যবহার হয়।
 window.PB_PRICES = window.PB_PRICES || {};
 
-/** Selling price per 1K before discount: admin custom price if set, otherwise default markup. */
+/** Selling price per 1K before discount.
+ *  সার্ভার এখন খরচ পাঠায় না, শুধু বিক্রির দাম পাঠায় (2026-12-27):
+ *  baseSellBdt = ডিসকাউন্টের আগের দাম, sellBdt = চূড়ান্ত দাম। */
 function getBaseSellingPrice(pkg) {
+  const base = Number(pkg && (pkg.baseSellBdt || pkg.sellBdt));
+  if (base > 0) return base;
   const c = Number((window.PB_PRICES || {})[String(pkg && pkg.code)]);
   if (c > 0) return c;
-  const baked = Number(pkg && pkg.sellBdt);
-  if (baked > 0 && !window.PB_META_OK) return baked;
-  return getSellingPrice(pkg.pricePerK);
+  return getSellingPrice(pkg && pkg.pricePerK);
 }
 
 /** Active discount for a package (or null). Always re-checks expiry. */
@@ -60,6 +62,18 @@ function getDiscountInfo(pkg) {
   if (d.until) {
     const t = Date.parse(d.until);
     if (!isNaN(t) && Date.now() > t) return null;
+  }
+  // sellBdt থাকলে ডিসকাউন্ট সার্ভারেই বসানো — আবার কাটা যাবে না, শুধু ব্যাজ।
+  const finSell = Number(pkg.sellBdt);
+  if (finSell > 0) {
+    return {
+      type: d.type === "fixed" ? "fixed" : "percent",
+      value: val,
+      label: d.label || "",
+      original: getBaseSellingPrice(pkg),
+      price: finSell,
+      badge: d.type === "fixed" ? ("৳" + val + " off") : (val + "% off")
+    };
   }
   const base = getBaseSellingPrice(pkg);
   let off = d.type === "fixed" ? val : base * Math.min(val, 90) / 100;
@@ -80,6 +94,8 @@ function getDiscountInfo(pkg) {
  *  paisaCeil = Math.ceil(n * 100) / 100 — দেখানো দামও হুবহু সেই নিয়মে,
  *  যাতে displayed = charged হয় (custom/discount/baked সব path-এই)। */
 function getFinalPrice(pkg) {
+  const finSell = Number(pkg && pkg.sellBdt);
+  if (finSell > 0) return Math.ceil(finSell * 100) / 100;
   const d = getDiscountInfo(pkg);
   const raw = d ? d.price : getBaseSellingPrice(pkg);
   return Math.ceil(Number(raw) * 100) / 100;
