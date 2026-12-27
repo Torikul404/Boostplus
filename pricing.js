@@ -75,8 +75,12 @@ function getDiscountInfo(pkg) {
   };
 }
 
-/** Final per-1K selling price after any active discount. */
+/** Final per-1K selling price after any active discount.
+ *  Server (finalUnitPrice) পয়সায় উপরে round করে চার্জ করে:
+ *  paisaCeil = Math.ceil(n * 100) / 100 — দেখানো দামও হুবহু সেই নিয়মে,
+ *  যাতে displayed = charged হয় (custom/discount/baked সব path-এই)। */
 function getFinalPrice(pkg) {
   const d = getDiscountInfo(pkg);
-  return d ? d.price : getBaseSellingPrice(pkg);
+  const raw = d ? d.price : getBaseSellingPrice(pkg);
+  return Math.ceil(Number(raw) * 100) / 100;
 }
