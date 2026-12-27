@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261227a-live">
+<meta name="admin-build" content="20261227b-live">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1251,6 +1251,14 @@ function isHeldOrder(o) {
   if (String(o.provider_order_id || "").trim()) return false;
   return /PROVIDER_BALANCE_LOW|Waiting provider balance|not enough funds|not enough balance|insufficient (funds|balance|credit)|low balance|place manually|auto-forward (failed|skipped|error)/i.test(String(o.note || ""));
 }
+function heldRejectEligible(o) {
+  // শুধু প্রমাণিত balance-low held: provider জানা, provider order নেই।
+  // Unknown/auto-forward failed হলে প্রোভাইডারে গেছে কিনা নিশ্চিত নয় — Reject বন্ধ।
+  if (!isHeldOrder(o)) return false;
+  var prov = String(o.provider || "").trim();
+  if (!prov || prov === "-" || prov === "—") return false;
+  return /PROVIDER_BALANCE_LOW|Waiting provider balance|not enough funds|not enough balance|insufficient (funds|balance|credit)|low balance/i.test(String(o.note || ""));
+}
 /* শুধু আটকে থাকা অর্ডার কার্ডে টপ-আপের হিসাব (সব অর্ডারে নয়)।
    প্রভাইডার চার্জ − থাকা ব্যালেন্স = আর টপ-আপ লাগবে (প্রভাইডারের নিজের হিসাবে)। */
 function provKeyOf(p) {
@@ -1732,6 +1740,7 @@ function orderUpdate(btn, o, status, opts) {
   var params = { order_id: o.order_id, status: status };
   if (opts.note) params.note = opts.note;
   if (opts.skipForward) params.skip_forward = true;
+  if (opts.heldReject) params.held_reject = true;
   return actCall(btn, "admin_update", params, {
     confirm: opts.confirm,
     success: opts.success,
@@ -1761,6 +1770,14 @@ function orderAction(act, o, btn) {
     orderUpdate(btn, o, "Rejected", {
       confirm: { title: "অর্ডার বাতিল (Rejected) করবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, বাতিল করুন",
         warn: "পরিশোধ করা টাকা কাস্টমারের ওয়ালেটে অটো ফেরত যাবে। প্রোভাইডারের অর্ডার এতে বাতিল হবে না।" },
+      success: rejectSuccess
+    });
+  } else if (act === "heldreject") {
+    if (!heldRejectEligible(o)) { toast("প্রোভাইডার নিশ্চিত নয় — এই অর্ডারে Reject বন্ধ। আগে প্রোভাইডার প্যানেলে যাচাই করুন।", "bad"); return; }
+    orderUpdate(btn, o, "Rejected", {
+      heldReject: true, note: "Held order reject (provider balance low, not forwarded)",
+      confirm: { title: "আটকে থাকা অর্ডার Reject করবেন?", body: sum, danger: true, okLabel: "হ্যাঁ, Reject করুন",
+        warn: "অর্ডারটি প্রোভাইডারে যায়নি। কাস্টমারের দেওয়া " + taka(o.amount) + " পুরো টাকা ওয়ালেটে ফেরত যাবে। একবারের বেশি রিফান্ড হবে না।" },
       success: rejectSuccess
     });
   } else if (act === "refund") {
@@ -2165,7 +2182,13 @@ function renderOrders() {
           "<span>কাস্টমার দিয়েছে: " + taka(o.amount) + "</span></div>" + liveTopupHtml([o]) +
           '<div class="row-actions">' + topupBtnHtml(o.provider, true) +
           '<button type="button" class="mini-btn" data-ord-act="retryfwd" data-oid="' + esc(o.order_id) + '">Retry</button>' +
-          '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button></div></div>' +
+          '<button type="button" class="mini-btn" data-failover="' + esc(o.order_id) + '">Failover</button>' +
+          (heldRejectEligible(o)
+            ? '<button type="button" class="mini-btn danger" data-ord-act="heldreject" data-oid="' + esc(o.order_id) + '">Reject</button>'
+            : '<button type="button" class="mini-btn danger" disabled title="প্রোভাইডার নিশ্চিত নয় — আগে যাচাই করুন">Reject বন্ধ</button>') +
+          '</div>' +
+          (heldRejectEligible(o) ? "" : '<div class="row-meta" style="color:var(--red)">প্রোভাইডার নিশ্চিত নয় — ভুল রিফান্ড আটকাতে Reject বন্ধ। আগে প্রোভাইডার প্যানেলে যাচাই করুন।</div>') +
+          '</div>' +
           '<div class="row-side"><span class="amt">' + taka(o.amount) + "</span>" + orderPill(o.status) + "</div></div>";
       }).join("") + "</div>";
     }
