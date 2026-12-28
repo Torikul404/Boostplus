@@ -732,7 +732,6 @@
   }
 
   function tfSelectMethod(method) {
-    if (String(method).toLowerCase() === "bkash") { alert("নোটিশ: বিকাশে সেন্ড মানি আপাতত বন্ধ আছে। অনুগ্রহ করে নগদ অথবা রকেটে টাকা পাঠান।"); method = "Nagad"; }
     tfState.method = method;
     document.querySelectorAll(".tf-method").forEach(function (b) {
       const on = b.getAttribute("data-method") === method;
