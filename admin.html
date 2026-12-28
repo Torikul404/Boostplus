@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261228-fix7-live">
+<meta name="admin-build" content="20261228-fix8-apiflag">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -539,8 +539,22 @@ try {
 "use strict";
 
 /* ================= config / storage ================= */
-var API_URL = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
-var ADMIN_BUILD = "20261228-fix7-live"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var API_URL_APPS = "https://script.google.com/macros/s/AKfycbxacUqhDDc_2kRsedBF_x8zTrqUhNloQryVEkKuJzDC7SAyh_po6BbxX2F0ZLrrPmhV/exec";
+var API_URL_WORKER = "https://boostplus-api.mdtorikulislam438856.workers.dev/api";
+/* Full-shift ধাপ ৭ (fix7-live-এর ওপর rebase): default এখনো Apps Script।
+   ?api=worker দিলে বা localStorage pb_admin_api=worker থাকলে Worker-এ
+   যাবে (shadow compare)। Worker shadow থাকা অবস্থায় উত্তর Apps-এরই
+   আসবে (forward), আচরণ বদলাবে না। ?api=apps দিলে আগেরটায় ফেরত। */
+var API_URL = (function () {
+  try {
+    var q = new URLSearchParams(location.search).get("api");
+    if (q === "worker") localStorage.setItem("pb_admin_api", "worker");
+    if (q === "apps") localStorage.removeItem("pb_admin_api");
+    return localStorage.getItem("pb_admin_api") === "worker"
+      ? API_URL_WORKER : API_URL_APPS;
+  } catch (e) { return API_URL_APPS; }
+})();
+var ADMIN_BUILD = "20261228-fix8-apiflag"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
