@@ -299,7 +299,9 @@ function updTotal(){if(!sel)return;const q=+($('qty').value||0),link=$('link').v
  $('ototal').textContent=qtyOk?'মোট ৳'+(sel[6]*q/1000).toFixed(2):'';
  $('orderMsg').innerHTML=msgs.length?'<span class="err">'+esc(msgs.join(' '))+'</span>':'';
  $('orderBtn').disabled=!(lc.ok&&qtyOk)}
+let _orderBusy=false; /* double debit guard: একসঙ্গে দুই অর্ডার-পাঠানো নয় */
 async function placeOrder(){
+ if(_orderBusy)return;
  if(!isOnline()){$('orderMsg').innerHTML='<span class="err">📴 অফলাইন — অর্ডার পাঠাতে ইন্টারনেট লাগবে। অর্ডার জমা রাখা হয়নি, অনলাইন হয়ে আবার পাঠান।</span>';return}
  if(!sel){$('orderMsg').innerHTML='<span class="err">আগে সার্ভিস বেছে নিন</span>';return}
  if(!token()){$('orderMsg').innerHTML='<span class="err">অর্ডার করতে আগে লগইন করুন</span>';go('login');return}
@@ -307,14 +309,15 @@ async function placeOrder(){
  const lc=validLink(sel,link);
  if(!lc.ok){$('orderMsg').innerHTML='<span class="err">'+esc(lc.message)+'</span>';return}
  if(qty<sel[7]||qty>sel[8]){$('orderMsg').innerHTML='<span class="err">পরিমাণ সঠিক নয়। এই সার্ভিসে সর্বনিম্ন '+sel[7].toLocaleString('en-US')+' এবং সর্বোচ্চ '+sel[8].toLocaleString('en-US')+' পরিমাণে অর্ডার করা যাবে।</span>';return}
- $('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
+ _orderBusy=true;$('orderBtn').disabled=true;$('orderMsg').textContent='অর্ডার পাঠানো হচ্ছে…';
  try{const j=await api({action:'reseller_order',token:token(),service_code:sel[1],rtoken:sel[2],
    service_name:sel[3],platform:sel[4],category:sel[5],link:link,quantity:qty,comments:comments,
+   unit_price:Number(sel[6])||0, /* দেখানো প্রতি-১K দাম — দাম বেড়ে গেলে Worker debit-এর আগেই আটকাবে */
    client_ref:pbClientRef(sel[1],link,qty,comments)});
   if(j.ok){pbClearClientRef(sel[1],link,qty,comments); /* নিশ্চিত সফল — তবেই ref মোছা */$('orderMsg').innerHTML='<span class="ok">অর্ডার হয়েছে ✅ নম্বর: '+esc(j.order_id)+' • কেটেছে ৳'+Number(j.amount).toFixed(2)+' • ব্যালেন্স ৳'+Number(j.balance).toFixed(2)+'</span>';refreshMe()}
   else $('orderMsg').innerHTML='<span class="err">'+esc(j.message||'অর্ডার হয়নি')+'</span>';
  }catch(e){$('orderMsg').innerHTML='<span class="err">সংযোগ হয়নি, আবার চেষ্টা করুন — একই অর্ডার দুবার হবে না</span>'}
- $('orderBtn').disabled=false;
+ _orderBusy=false;$('orderBtn').disabled=false;
 }
 async function loadOrders(){if(!isOnline()){$('myOrders').innerHTML='📴 অফলাইন — অর্ডার দেখতে ইন্টারনেট লাগবে।';return}if(!token()){$('myOrders').innerHTML='অর্ডার দেখতে <a href="#" onclick="go(\'login\');return false">লগইন করুন</a>।';return}
  $('myOrders').textContent='লোড হচ্ছে…';
