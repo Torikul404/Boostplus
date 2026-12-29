@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261229-fix9-ordsearch">
+<meta name="admin-build" content="20261229-fix10-rejectrefund">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -554,7 +554,7 @@ var API_URL = (function () {
       ? API_URL_WORKER : API_URL_APPS;
   } catch (e) { return API_URL_APPS; }
 })();
-var ADMIN_BUILD = "20261229-fix9-ordsearch"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261229-fix10-rejectrefund"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1884,9 +1884,26 @@ function orderUpdate(btn, o, status, opts) {
     refresh: refreshOrders
   });
 }
+/* Refund বাদ পড়ার কারণ বাংলায় — সার্ভার refund_skipped পাঠায়। আগে এই কারণ
+   UI-তে দেখাত না, টাকা ফেরত না গেলেও নীরবে "বাতিল সফল" দেখাত। */
+function refundSkippedBn(j) {
+  var s = j && j.refund_skipped;
+  if (!s) return "";
+  if (s === "already_refunded")
+    return "আগেই refund দেওয়া হয়েছে" +
+      (num(j.refunded_total) ? " (মোট " + taka(j.refunded_total) + ")" : "") +
+      ", তাই নতুন করে refund হয়নি";
+  if (s === "not_wallet_unverified")
+    return "সরাসরি পেমেন্ট যাচাই হয়নি বলে wallet refund হয়নি — পেমেন্ট যাচাই হলে হাতে refund দিন";
+  if (s === "topup") return "এটা top-up সারি, wallet refund প্রযোজ্য নয়";
+  return "refund হয়নি (কারণ: " + s + ")";
+}
 function rejectSuccess(j) {
   if (j.refunded) return "✅ বাতিল হয়েছে। ওয়ালেটে " + taka(j.refunded) + " রিফান্ড (নতুন ব্যালেন্স " + taka(j.balance) + ")";
   if (j.refund_error) return "⚠ বাতিল হয়েছে, কিন্তু রিফান্ড ব্যর্থ: " + j.refund_error + " — ওয়ালেট থেকে ম্যানুয়ালি দিন।";
+  if (j.refund_skipped)
+    return (j.refund_skipped === "already_refunded" ? "ℹ " : "⚠ ") +
+      "বাতিল হয়েছে, কিন্তু " + refundSkippedBn(j) + "।";
   return "✅ অর্ডার বাতিল (Rejected) হয়েছে";
 }
 function orderAction(act, o, btn) {
@@ -1924,6 +1941,8 @@ function orderAction(act, o, btn) {
       success: function (j) {
         if (j.refunded) return "✅ " + taka(j.refunded) + " রিফান্ড হয়েছে। নতুন ব্যালেন্স " + taka(j.balance);
         if (j.refund_error) return "⚠ রিফান্ড ব্যর্থ: " + j.refund_error;
+        if (j.refund_skipped)
+          return (j.refund_skipped === "already_refunded" ? "ℹ " : "⚠ ") + refundSkippedBn(j) + "।";
         return "ℹ এই অর্ডারের রিফান্ড আগেই দেওয়া হয়েছে।";
       }
     });
@@ -2028,8 +2047,10 @@ function bulkOrders(op, btn) {
     },
     success: function (j) {
       var okN = (j.success || []).length, failN = (j.failed || []).length, skipN = (j.skipped || []).length;
+      var refSkipN = (j.success || []).filter(function (r) { return r.refund_skipped; }).length;
       var msg = "✅ সফল " + bnNum(okN) + "টি" +
         (num(j.refunded_total) ? " · মোট রিফান্ড " + taka(j.refunded_total) : "") +
+        (refSkipN ? " · ⚠ refund হয়নি " + bnNum(refSkipN) + "টি" : "") +
         (failN ? " · ⚠ ব্যর্থ " + bnNum(failN) + "টি" : "") +
         (skipN ? " · বাদ " + bnNum(skipN) + "টি" : "") +
         (j.duplicate ? " (আগের ব্যাচের ফল)" : "");
@@ -2038,8 +2059,11 @@ function bulkOrders(op, btn) {
     onOk: function (j) {
       ORD.batch = null;
       (j.success || []).forEach(function (r) { delete ORD.sel[String(r.order_id)]; });
-      if ((j.failed || []).length || (j.skipped || []).length) {
-        var lines = (j.failed || []).map(function (r) { return "#" + r.order_id + " — " + errBn({ error: r.error }); })
+      var refSkipLines = (j.success || []).filter(function (r) { return r.refund_skipped; })
+        .map(function (r) { return "#" + r.order_id + " — বাতিল হয়েছে, কিন্তু " + refundSkippedBn(r) + "।"; });
+      if ((j.failed || []).length || (j.skipped || []).length || refSkipLines.length) {
+        var lines = refSkipLines
+          .concat((j.failed || []).map(function (r) { return "#" + r.order_id + " — " + errBn({ error: r.error }); }))
           .concat((j.skipped || []).map(function (r) { return "#" + r.order_id + " — বাদ (" + (r.reason || "") + ")"; }));
         setTimeout(function () {
           openSheet("<h3>বাল্ক ফলাফল</h3><p class=\"page-sub\" style=\"white-space:pre-line\">" +
@@ -4035,8 +4059,11 @@ function approveRefund(oid, amount, btn) {
         danger: true, okLabel: "হ্যাঁ, ফেরত দিন"
       },
       success: function (j) {
-        return j.refunded ? "✅ " + taka(amount) + " ওয়ালেটে ফেরত গেছে"
-          : "✅ সম্পন্ন — তবে নতুন ফেরত হয়নি (আগেই দেওয়া ছিল?)";
+        if (j.refunded) return "✅ " + taka(amount) + " ওয়ালেটে ফেরত গেছে";
+        if (j.refund_error) return "⚠ রিফান্ড ব্যর্থ: " + j.refund_error;
+        if (j.refund_skipped)
+          return (j.refund_skipped === "already_refunded" ? "ℹ " : "⚠ ") + refundSkippedBn(j) + "।";
+        return "✅ সম্পন্ন — তবে নতুন ফেরত হয়নি (আগেই দেওয়া ছিল?)";
       },
       failMsg: "রিফান্ড হয়নি",
       networkMsg: "নেটওয়ার্ক সমস্যা — ফেরত গেছে কিনা জানা যায়নি। আবার করার আগে হিসাব দেখুন।",
