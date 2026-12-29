@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0EA5E9">
 <title>Boostplus Admin</title>
-<meta name="admin-build" content="20261228-fix8-apiflag">
+<meta name="admin-build" content="20261229-fix9-ordsearch">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -554,7 +554,7 @@ var API_URL = (function () {
       ? API_URL_WORKER : API_URL_APPS;
   } catch (e) { return API_URL_APPS; }
 })();
-var ADMIN_BUILD = "20261228-fix8-apiflag"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261229-fix9-ordsearch"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -1713,7 +1713,70 @@ function loadHome(force) {
 PAGE_LOADERS.home = loadHome;
 
 /* ================= ORDERS ================= */
-var ORD = { view: "all", status: "All", q: "", orders: null, heldList: null, heldTotal: null, balances: null, dash: null, seq: 0, sel: {}, batch: null, limit: 80, extra: null };
+var ORD = { view: "all", status: "All", q: "", orders: null, heldList: null, heldTotal: null, balances: null, dash: null, seq: 0, sel: {}, batch: null, limit: 80, extra: null, pool: [], searching: false, searchErr: "" };
+/* [fix-9] ইনস্ট্যান্ট সার্চ: লিখতে লিখতেই লোড থাকা অর্ডার থেকে filter,
+   পেছনে সার্ভার সার্চ (পুরনো অর্ডারের জন্য)। বাংলা সংখ্যা/স্টাইল করা
+   অক্ষর/শব্দের ক্রম — সব মিলবে। */
+function normSearch(v) {
+  var t = String(v == null ? "" : v).replace(/[০-৯]/g, function (d) { return "০১২৩৪৫৬৭৮৯".indexOf(d); });
+  try { t = t.normalize("NFKD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+  return t.toLowerCase().replace(/[#,_]/g, " ").replace(/\s+/g, " ").trim();
+}
+function orderHay(o) {
+  return normSearch([o.order_id, o.provider_order_id, o.service_code, o.service_name,
+    o.platform, o.provider, o.whatsapp, o.mobile, o.username, o.user, o.link,
+    o.txn_id, o.status, o.paid_from, o.note].filter(Boolean).join(" "));
+}
+function orderMatchesQ(o, q) {
+  var nq = normSearch(q);
+  if (!nq) return true;
+  var hay = orderHay(o);
+  if (nq.split(" ").every(function (w) { return hay.indexOf(w) >= 0; })) return true;
+  var compact = function (x) { return x.replace(/[^a-z0-9\u0980-\u09ff]/g, ""); };
+  return compact(hay).indexOf(compact(nq)) >= 0;
+}
+function rememberOrders(list) {
+  (list || []).forEach(function (o) {
+    if (!o || o.order_id == null) return;
+    var i = ORD.pool.findIndex(function (x) { return String(x.order_id) === String(o.order_id); });
+    if (i >= 0) ORD.pool[i] = Object.assign({}, ORD.pool[i], o);
+    else ORD.pool.push(o);
+  });
+  if (ORD.pool.length > 600) ORD.pool = ORD.pool.slice(ORD.pool.length - 600);
+}
+function localOrderFilter() {
+  return ORD.pool.filter(function (o) {
+    if (ORD.status !== "All" && String(o.status || "").toLowerCase() !== ORD.status.toLowerCase()) return false;
+    return orderMatchesQ(o, ORD.q);
+  }).sort(function (a, b) {
+    var exact = function (o) { return normSearch(o.order_id) === normSearch(ORD.q) ? 0 : 1; };
+    return exact(a) - exact(b);
+  });
+}
+function ordRowsHtml() {
+  var all = ORD.orders || [];
+  if (ORD.orders == null) return skeletonHtml(4);
+  if (!all.length) return emptyHtml(ORD.q
+    ? (ORD.searching ? "খুঁজছি…" : "“" + ORD.q + "” দিয়ে কিছু পাওয়া যায়নি")
+    : "কোনো অর্ডার নেই");
+  return '<div class="rows">' + all.slice(0, 100).map(orderCard).join("") + "</div>" +
+    (all.length > 100 ? '<p class="page-sub" style="margin-top:8px">প্রথম ১০০টি দেখাচ্ছে।</p>' : "");
+}
+function ordSearchNoteHtml() {
+  if (!ORD.q) return "";
+  var n = (ORD.orders || []).length;
+  var txt = ORD.searchErr ? ORD.searchErr
+    : ORD.searching ? "খুঁজছি… লোড থাকা অর্ডার থেকে " + bnNum(n) + "টি মিলেছে"
+    : bnNum(n) + "টি অর্ডার পাওয়া গেছে";
+  return '<p class="page-sub" id="ordSearchNote" style="margin:2px 0 8px">' + esc(txt) + "</p>";
+}
+/* শুধু তালিকা আবার আঁকা — সার্চ বক্সে focus/caret থাকে */
+function paintOrderRows() {
+  var wrap = $("#ordRowsWrap");
+  if (!wrap) { renderOrders(); return; }
+  wrap.innerHTML = ordSearchNoteHtml() + ordRowsHtml();
+  bindOrderCards();
+}
 var ORDER_CHIPS = [
   { id: "All", label: "সব" }, { id: "Processing", label: "চলমান" },
   { id: "Pending", label: "অপেক্ষমাণ" }, { id: "Completed", label: "সম্পন্ন" },
@@ -1799,7 +1862,7 @@ function orderActionBtns(o, detail) {
   return h;
 }
 function findOrder(oid) {
-  return (ORD.orders || []).concat(ORD.heldList || [], ORD.extra ? [ORD.extra] : [])
+  return (ORD.orders || []).concat(ORD.pool || [], ORD.heldList || [], ORD.extra ? [ORD.extra] : [])
     .filter(function (x) { return String(x.order_id) === String(oid); })[0] || null;
 }
 function refreshOrders() {
@@ -2196,10 +2259,7 @@ function renderOrders() {
         '<button type="button" class="mini-btn danger" data-bulk="cancel">বাতিল</button>' +
         '<button type="button" class="mini-btn ghost" data-bulk-clear aria-label="বাছাই মুছুন">✕</button></div>';
     }
-    if (ORD.orders == null) h += skeletonHtml(4);
-    else if (!all.length) h += emptyHtml(ORD.q ? "কিছু পাওয়া যায়নি" : "কোনো অর্ডার নেই");
-    else h += '<div class="rows">' + all.slice(0, 100).map(orderCard).join("") + "</div>" +
-      (all.length > 100 ? '<p class="page-sub" style="margin-top:8px">সর্বশেষ ১০০টি দেখাচ্ছে।</p>' : "");
+    h += '<div id="ordRowsWrap">' + ordSearchNoteHtml() + ordRowsHtml() + "</div>";
   } else {
     /* held view (demo) */
     var stuckH = num(d.stuck && d.stuck.threshold_hours) || CZ.orderWork.stuckHours || 6;
@@ -2269,9 +2329,16 @@ function renderOrders() {
   /* [fix-7] পুরনো অর্ডার আরও দেখা */
   var more = ORD.view !== "held" && ORD.orders && ORD.orders.length >= ORD.limit && ORD.limit < 500;
   if (more) h += '<button type="button" class="btn btn-ghost btn-block" id="ordMore">আরও দেখুন</button>';
+  var ae = document.activeElement;
+  var keepFocus = ae && ae.id === "ordSearch";
+  var caret = keepFocus ? ae.selectionStart : null;
   $("#content").innerHTML = h;
   if (more) $("#ordMore").addEventListener("click", function () { ORD.limit = Math.min(500, ORD.limit + 80); setBtnBusy(this, true); loadOrders(true); });
   bindOrders();
+  if (keepFocus) {
+    var ns = $("#ordSearch");
+    if (ns) { ns.focus(); try { ns.setSelectionRange(caret, caret); } catch (e) {} }
+  }
 }
 function openOrderDetail(o) {
   var prog = orderProgress(o);
@@ -2341,21 +2408,7 @@ function bindOrderActionBtns(root) {
     });
   });
 }
-function bindOrders() {
-  document.querySelectorAll("[data-ord-view]").forEach(function (b) {
-    b.addEventListener("click", function () { ORD.view = b.dataset.ordView; renderOrders(); });
-  });
-  document.querySelectorAll("[data-ord-status]").forEach(function (b) {
-    b.addEventListener("click", function () { ORD.status = b.dataset.ordStatus; ORD.limit = 80; loadOrders(true); });
-  });
-  var s = $("#ordSearch");
-  if (s) {
-    var t;
-    s.addEventListener("input", function () {
-      clearTimeout(t);
-      t = setTimeout(function () { ORD.q = s.value.trim(); loadOrders(true); }, 450);
-    });
-  }
+function bindOrderCards() {
   document.querySelectorAll("[data-order-detail]").forEach(function (b) {
     b.addEventListener("click", function () {
       var o = findOrder(b.dataset.orderDetail);
@@ -2371,6 +2424,33 @@ function bindOrders() {
       renderOrders();
     });
   });
+}
+function bindOrders() {
+  document.querySelectorAll("[data-ord-view]").forEach(function (b) {
+    b.addEventListener("click", function () { ORD.view = b.dataset.ordView; renderOrders(); });
+  });
+  document.querySelectorAll("[data-ord-status]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      ORD.status = b.dataset.ordStatus; ORD.limit = 80;
+      if (ORD.pool.length) ORD.orders = localOrderFilter();
+      renderOrders(); loadOrders(true);
+    });
+  });
+  var s = $("#ordSearch");
+  if (s) {
+    var t;
+    var onSearch = function () {
+      ORD.q = s.value.trim();
+      ORD.searchErr = "";
+      /* সঙ্গে সঙ্গে লোড থাকা অর্ডার থেকে filter — সার্ভারের অপেক্ষা নয় */
+      if (ORD.pool.length) { ORD.orders = localOrderFilter(); paintOrderRows(); }
+      clearTimeout(t);
+      t = setTimeout(function () { loadOrders(true); }, 350);
+    };
+    s.addEventListener("input", onSearch);
+    s.addEventListener("search", onSearch);
+  }
+  bindOrderCards();
   document.querySelectorAll("[data-bulk]").forEach(function (b) {
     b.addEventListener("click", function () { bulkOrders(b.dataset.bulk, b); });
   });
@@ -2392,43 +2472,84 @@ function bindOrders() {
 }
 function loadOrders(force) {
   var seq = ++ORD.seq;
+  var qAtStart = ORD.q;
   if (ORD.orders == null) {
     var cached = cacheGet("orders_all");
     if (cached && ORD.status === "All" && !ORD.q) ORD.orders = ordersOf(cached.data);
   }
+  if (ORD.orders && ORD.orders.length) rememberOrders(ORD.orders);
   if (ORD.balances == null) {
     var cachedBal = cacheGet("balances");
     if (cachedBal) ORD.balances = cachedBal.data;
   }
+  if (qAtStart) ORD.searching = true;
   renderOrders();
   spinRefresh(true);
   var params = { status: ORD.status };
   if (ORD.q) params.q = ORD.q;
   if (ORD.limit > 80) params.limit = ORD.limit;
-  var jobs = [
-    apiCall("admin_list", params).then(function (j) {
-      if (seq !== ORD.seq) return;
-      if (handleAuthError(j)) return;
-      if (isOk(j)) {
-        ORD.orders = ordersOf(j);
-        if (ORD.status === "All" && !ORD.q) cacheSet("orders_all", j);
+  /* [fix-9] অর্ডার তালিকা এলেই সঙ্গে সঙ্গে দেখানো — balances/dashboard/
+     held-এর জন্য অপেক্ষা নয় (আগে সব শেষ না হলে সার্চ result আসত না) */
+  apiCall("admin_list", params).then(function (j) {
+    if (seq !== ORD.seq) return;
+    ORD.searching = false;
+    if (handleAuthError(j)) return;
+    if (isOk(j)) {
+      var serverList = ordersOf(j);
+      rememberOrders(serverList);
+      if (qAtStart) {
+        var seen = {}, merged = [];
+        serverList.concat(localOrderFilter()).forEach(function (o) {
+          var k = String(o.order_id);
+          if (!seen[k]) { seen[k] = 1; merged.push(o); }
+        });
+        merged.sort(function (a, b) {
+          var exact = function (o) { return normSearch(o.order_id) === normSearch(qAtStart) ? 0 : 1; };
+          return exact(a) - exact(b);
+        });
+        ORD.orders = merged;
+      } else {
+        ORD.orders = serverList;
+        if (ORD.status === "All") cacheSet("orders_all", j);
+      }
+      ORD.searchErr = "";
+    } else {
+      if (qAtStart) {
+        ORD.orders = localOrderFilter();
+        ORD.searchErr = "সার্ভারে খোঁজা যায়নি — লোড থাকা অর্ডার থেকে দেখানো হচ্ছে। আবার চেষ্টা করুন।";
       } else if (ORD.orders == null) ORD.orders = [];
-    }),
-    apiCall("admin_balances", {}).then(function (j) {
-      if (isOk(j)) { ORD.balances = j; cacheSet("balances", j); }
-    }),
-    apiCall("admin_dashboard", {}).then(function (j) {
-      if (isOk(j)) { ORD.dash = j; cacheSet("dashboard", j); }
-    }),
-    apiCall("admin_list", { held: true }).then(function (j) {
-      if (seq !== ORD.seq) return;
-      if (isOk(j)) { ORD.heldList = ordersOf(j); ORD.heldTotal = hasNum(j.held_total) ? num(j.held_total) : ORD.heldList.length; }
-    })
-  ];
-  Promise.allSettled(jobs).then(function () {
-    spinRefresh(false);
-    if (seq === ORD.seq) renderOrders();
-  });
+    }
+    if (currentRoute === "orders") paintOrderRows();
+  }).catch(function () {
+    if (seq !== ORD.seq) return;
+    ORD.searching = false;
+    if (qAtStart) {
+      ORD.orders = localOrderFilter();
+      ORD.searchErr = "সার্ভারে খোঁজা যায়নি — লোড থাকা অর্ডার থেকে দেখানো হচ্ছে। আবার চেষ্টা করুন।";
+      if (currentRoute === "orders") paintOrderRows();
+    } else if (ORD.orders == null) { ORD.orders = []; if (currentRoute === "orders") paintOrderRows(); }
+  }).then(function () { if (seq === ORD.seq) spinRefresh(false); });
+  apiCall("admin_balances", {}).then(function (j) {
+    if (isOk(j)) {
+      ORD.balances = j; cacheSet("balances", j);
+      if (currentRoute === "orders" && ORD.view === "held") renderOrders();
+    }
+  }).catch(function () {});
+  apiCall("admin_dashboard", {}).then(function (j) {
+    if (isOk(j)) {
+      ORD.dash = j; cacheSet("dashboard", j);
+      var ae2 = document.activeElement;
+      if (currentRoute === "orders" && !(ae2 && ae2.id === "ordSearch")) renderOrders();
+    }
+  }).catch(function () {});
+  apiCall("admin_list", { held: true }).then(function (j) {
+    if (isOk(j)) {
+      ORD.heldList = ordersOf(j);
+      ORD.heldTotal = hasNum(j.held_total) ? num(j.held_total) : ORD.heldList.length;
+      rememberOrders(ORD.heldList);
+      if (currentRoute === "orders" && ORD.view === "held") renderOrders();
+    }
+  }).catch(function () {});
 }
 /* ইনস্ট্যান্ট আপডেট: অর্ডার পেজ খোলা থাকলে প্রতি ১০ সেকেন্ডে ব্যালেন্স + আটকে থাকা
    তালিকা দেখা হয়। টপ-আপের পর ব্যালেন্স বাড়লে সার্ভার অর্ডার ছেড়ে দেয়, কার্ডের
@@ -5320,7 +5441,7 @@ function renderSearch() {
     var t;
     s.addEventListener("input", function () {
       clearTimeout(t);
-      t = setTimeout(function () { runSearch(s.value.trim()); }, 500);
+      t = setTimeout(function () { runSearch(s.value.trim()); }, 350);
     });
     if (SRCH.q) { s.focus(); try { s.setSelectionRange(s.value.length, s.value.length); } catch (e) {} }
   }
@@ -5344,16 +5465,18 @@ function runSearch(q) {
   SRCH.q = q.replace(/^#/, "");
   if (SRCH.q.length < 3) { SRCH.results = null; renderSearch(); return; }
   var seq = ++SRCH.seq;
-  SRCH.results = null;
-  renderSearch();
   var results = { orders: [], tickets: [], users: [], services: [] };
+  SRCH.results = results;
+  renderSearch();
   var jobs = [
     apiCall("admin_list", { status: "All", q: SRCH.q }).then(function (j) {
-      if (isOk(j)) results.orders = ordersOf(j);
+      if (isOk(j)) { results.orders = ordersOf(j); rememberOrders(results.orders); }
+      if (seq === SRCH.seq) renderSearch();
     }).catch(function () {}),
     apiCall("admin_ticket_list", { status: "All", light: true, q: SRCH.q }).then(function (j) {
       if (handleAuthError(j)) return;
       if (isOk(j)) results.tickets = ticketsOf(j);
+      if (seq === SRCH.seq) renderSearch();
     }).catch(function () {}),
     apiCall("admin_wallet", { sub: "list_users", limit: 200, q: SRCH.q }).then(function (j) {
       if (isOk(j)) {
@@ -5362,6 +5485,7 @@ function runSearch(q) {
           return String(u.mobile).toLowerCase().indexOf(ql) >= 0;
         });
       }
+      if (seq === SRCH.seq) renderSearch();
     }).catch(function () {}),
     apiCall("admin_service_meta", { sub: "list" }).then(function (j) {
       if (isOk(j)) {
@@ -5371,6 +5495,7 @@ function runSearch(q) {
           return (s.name + " " + s.code).toLowerCase().indexOf(ql) >= 0;
         });
       }
+      if (seq === SRCH.seq) renderSearch();
     }).catch(function () {})
   ];
   Promise.allSettled(jobs).then(function () {
