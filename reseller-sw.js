@@ -2,7 +2,7 @@
    অনলাইনে সবসময় নতুন পেজ/ক্যাটালগ আনে ও ক্যাশ হালনাগাদ করে;
    অফলাইনে শেষ ক্যাশ করা পেজ ও সার্ভিস তালিকা দেখায়।
    লগইন/অর্ডার (POST API) কখনো ক্যাশ হয় না — অনলাইন ছাড়া চলবে না। */
-const CACHE = 'bp-reseller-v6';
+const CACHE = 'bp-reseller-v7';
 const SHELL = ['/reseller.html', '/reseller'];
 const DATA = [1,2,3,4,5,6,7,8].map(i => '/reseller-data-' + i + '.json');
 
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
     const c = await caches.open(CACHE);
     // পেজ + পুরো ক্যাটালগ আগেই ক্যাশ: প্রথমবার অনলাইনে খুললেই অফলাইনের জন্য তৈরি
     await Promise.allSettled([...SHELL, ...DATA].map(u =>
-      fetch(u, { cache: 'reload' }).then(r => { if (r.ok) return c.put(u, r); })
+      fetch(u, { cache: 'no-cache' }).then(r => { if (r.ok) return c.put(u, r); })
     ));
     await self.skipWaiting();
   })());
@@ -38,7 +38,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const fresh = await fetch(req, { cache: 'no-store' });            // অনলাইন: নতুনটাই, ক্যাশও হালনাগাদ
+      const fresh = await fetch(req, { cache: 'no-cache' });           // অনলাইন: ETag যাচাই — বদলালে নতুন, না বদলালে ক্যাশ (304)
       if (fresh.ok) c.put(isShell ? '/reseller.html' : url.pathname, fresh.clone());
       return fresh;
     } catch (err) {

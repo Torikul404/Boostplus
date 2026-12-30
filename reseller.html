@@ -145,6 +145,20 @@ const platName={facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',tikt
 function go(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id===p));
 document.querySelectorAll('nav button').forEach(e=>e.classList.toggle('on',e.dataset.p===p));window.scrollTo(0,0)}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* নাম/ক্যাটেগরি থেকে "[ Provider ]" জাতীয় লেখা সরানো — কোড/টোকেন (রাউটিং) অক্ষত */
+function stripProv(s){s=String(s||'');if(!/provider/i.test(s))return s;
+ s=s.replace(/\[([^\]]*)\]/g,(m,inner)=>{if(!/provider/i.test(inner))return m;
+  if(/^\s*(direct\s+|main\s+)?provider\b/i.test(inner)&&inner.indexOf('|')<0)return '';
+  const parts=inner.split('|').map(p=>p.trim()).filter(p=>p&&!/provider/i.test(p));
+  return parts.length?'[ '+parts.join(' | ')+' ]':''});
+ s=s.replace(/\|\s*provider\b[^|]*/gi,'').replace(/\bprovider\b/gi,'').replace(/\[\s*\]/g,'').replace(/\s{2,}/g,' ').trim();
+ return s}
+/* দাম প্রতি ১K হিসাবেই কাটে (মোট = দাম×পরিমাণ/১০০০)। ১K-তে ৳১০,০০০-এর বেশি হলে
+   বড় সংখ্যাটা বিভ্রান্তিকর — তখন প্রতি ইউনিটের আসল দামটাই আগে দেখানো হয়, হিসাব একই থাকে। */
+function priceLabel(r){const p=Number(r[6])||0;
+ if(p>10000){const u=(p/1000).toFixed(5).replace(/0+$/,'').replace(/\.$/,'');
+  return '৳'+u+'/প্রতি ইউনিট (১K ৳'+p.toFixed(2)+')'}
+ return '৳'+p.toFixed(2)+'/১K'}
 /* স্মার্ট সার্চ (স্টুডিওর প্রমাণিত নিয়ম): সাধারণ লেখা দিয়ে খুঁজলে যেকোনো স্টাইল/ফন্টের লেখা আসবে —
    𝗕𝗼𝗹𝗱/𝐛𝐨𝐥𝐝/𝓼𝓬𝓻𝓲𝓹𝓽/𝔣𝔯𝔞𝔨𝔱𝔲𝔯/𝕕𝕠𝕦𝕓𝕝𝕖/𝚖𝚘𝚗𝚘/ｆｕｌｌｗｉｄｔｈ/ⓒⓘⓡⓒⓛⓔⓓ/ছোট-ক্যাপস/বর্গাকার/দেখতে-একই অক্ষর সব সাধারণ রূপে মেলে।
    বাংলা/আরবি/ফারসি/দেবনাগরী সংখ্যা = ইংরেজি সংখ্যা। বাংলা স্বরচিহ্ন/নুকতা/হসন্ত ছোঁয়া হয় না। */
@@ -230,9 +244,10 @@ async function refreshMe(){if(!token())return;try{const j=await api({action:'wal
  if(j.ok)showAcct(j);else localStorage.removeItem('bp_reseller_token')}catch(e){}}
 async function load(){
  try{localStorage.removeItem('bp_reseller_times')}catch(e){}
- /* পুরনো ক্যাশ নয়: প্রতি লোডে নতুন দাম (অফলাইনে SW শেষ ক্যাশ দেখাবে) */
- const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json())));
+ /* ক্যাশ থেকে আসবে, কিন্তু প্রতিবার সার্ভারে যাচাই (ETag): বদলালে নতুনটাই, না বদলালে 304 — পুরো ~৭MB আবার নামে না, দামও পুরনো থাকে না */
+ const parts=await Promise.all([1,2,3,4,5,6,7,8].map(i=>fetch('reseller-data-'+i+'.json',{cache:'no-cache'}).then(r=>r.json())));
  D=parts.flat();
+ D.forEach(r=>{r[3]=stripProv(r[3]);r[5]=stripProv(r[5])});
  D.forEach(r=>{r._q=qNorm(r[0]+' '+r[1]+' '+r[3]+' '+(platName[r[4]]||r[4])+' '+r[5])}); /* সার্চের লেখা একবারই সাজানো — প্রতি অক্ষরে পুরো তালিকা নয় */
  if(isOnline()){try{
   localStorage.setItem('bp_reseller_cached_at',new Date().toISOString())}catch(e){}}
@@ -256,7 +271,7 @@ function apply(){const q=$('q').value.trim(),cat=$('cat').value;
  else filtered.sort((a,b)=>a[3].localeCompare(b[3]));
  shown=100;render()}
 function render(){
- $('list').innerHTML=filtered.length?filtered.slice(0,shown).map(r=>{const i=D.indexOf(r);return `<div class="card svc"><div class="row"><b>${esc(r[3])}</b><span class="price">৳${r[6].toFixed(2)}/১K</span></div>
+ $('list').innerHTML=filtered.length?filtered.slice(0,shown).map(r=>{const i=D.indexOf(r);return `<div class="card svc"><div class="row"><b>${esc(r[3])}</b><span class="price">${priceLabel(r)}</span></div>
  ${badge(r)}
  <div class="meta">কোড: ${esc(r[0])} • ${esc(platName[r[4]]||r[4])} • ${esc(r[5])}<br>সর্বনিম্ন ${r[7].toLocaleString('bn-BD')} • সর্বোচ্চ ${r[8].toLocaleString('bn-BD')}</div>
  <div style="margin-top:8px"><button class="small" onclick="pick(${i})">অর্ডার করুন</button></div></div>`}).join('')
@@ -264,7 +279,7 @@ function render(){
  $('more').style.display=shown<filtered.length?'block':'none'}
 function showMore(){shown+=100;render()}
 function pick(i){sel=D[i];const m=timeOf(sel);
- $('selInfo').innerHTML='<b>'+esc(sel[3])+'</b><br>কোড '+esc(sel[0])+' • প্রতি ১K ৳'+sel[6].toFixed(2)+' • পরিমাণ '+sel[7]+'–'+sel[8]
+ $('selInfo').innerHTML='<b>'+esc(sel[3])+'</b><br>কোড '+esc(sel[0])+' • '+priceLabel(sel)+' • পরিমাণ '+sel[7]+'–'+sel[8]
   +(m?'<br>⭐ ভালো সার্ভিস • ⏱ গড় টাইম '+fmtTime(m):'<br>টাইম পাওয়া যায়নি');
  $('qty').value=sel[7];updTotal();go('order')}
 

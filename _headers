@@ -31,6 +31,10 @@
   Cache-Control: no-cache, must-revalidate
 /reseller-sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+/reseller-data-*.json
+  Cache-Control: public, no-cache, must-revalidate
+/app-l1-catalog/*
+  Cache-Control: public, no-cache, must-revalidate
 /*.json
   Cache-Control: no-cache, must-revalidate
 /*.webmanifest

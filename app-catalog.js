@@ -1,4 +1,16 @@
 
+/* নাম/ক্যাটেগরি থেকে "[ Provider ]" জাতীয় লেখা সরানো — কোড (রাউটিং) অক্ষত */
+function pbStripProvider(s) {
+  s = String(s || '');
+  if (!/provider/i.test(s)) return s;
+  s = s.replace(/\[([^\]]*)\]/g, (m, inner) => {
+    if (!/provider/i.test(inner)) return m;
+    if (/^\s*(direct\s+|main\s+)?provider\b/i.test(inner) && inner.indexOf('|') < 0) return '';
+    const parts = inner.split('|').map(p => p.trim()).filter(p => p && !/provider/i.test(p));
+    return parts.length ? '[ ' + parts.join(' | ') + ' ]' : '';
+  });
+  return s.replace(/\|\s*provider\b[^|]*/gi, '').replace(/\bprovider\b/gi, '').replace(/\[\s*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+}
 /** Merge admin hide / speed / custom services from Apps Script */
 async function applyServiceMeta(list) {
   window.PB_META_OK = false;
@@ -50,7 +62,7 @@ async function applyServiceMeta(list) {
       const tags = Array.isArray(c.tags) ? c.tags.slice() : [];
       if (sp === 'instant' && !tags.includes('Instant')) tags.unshift('Instant');
       if (sp === 'slow' && !tags.includes('Slow')) tags.unshift('Slow');
-      const entry = attachDelivery(Object.assign({}, c, { tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1 }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
+      const entry = attachDelivery(Object.assign({}, c, { name: pbStripProvider(c.name), category: pbStripProvider(c.category), tags: tags, speed: sp || c.speed, nx: c.nx === 0 ? 0 : 1 }));   // নিজে যোগ/এডিট করা সার্ভিসের নাম হুবহু
       if (exists >= 0) out[exists] = Object.assign({}, out[exists], entry);
       else out.push(entry);
     });
