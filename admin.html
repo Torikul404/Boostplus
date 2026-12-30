@@ -554,7 +554,7 @@ var API_URL = (function () {
       ? API_URL_WORKER : API_URL_APPS;
   } catch (e) { return API_URL_APPS; }
 })();
-var ADMIN_BUILD = "20261229-fix10-rejectrefund"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
+var ADMIN_BUILD = "20261230-fix11-detector"; // টপ-আপ হিসাব সার্ভার থেকে: প্রভাইডার চার্জ − ব্যালেন্স
 var TOKEN_KEY = "pb_admin_token";
 var ACTOR_KEY = "pb_admin_actor";
 var THEME_KEY = "pb_admin_theme";
@@ -931,6 +931,7 @@ var GROUPS = [
     { id: "drop", label: "ড্রপ রিপোর্ট", icon: "chart", desc: "প্রতি সার্ভিসে কতটা ড্রপ, অটো রিফিল", color: "red" },
     { id: "site", label: "সাইট সেটিংস", icon: "globe", desc: "থিম, নোটিশ ব্যানার, মেইনটেন্যান্স", color: "green" },
     { id: "customize", label: "কাস্টমাইজ", icon: "palette", desc: "সব কাস্টমাইজ সেটিংস এক জায়গায়", color: "purple" },
+    { id: "alerts", label: "সিস্টেম সতর্কতা", icon: "bell", desc: "auto-detect করা সমস্যা, severity অনুযায়ী", color: "red" },
     { id: "notif", label: "নোটিফিকেশন", icon: "bell", desc: "সব বার্তা, WhatsApp গ্রুপে পাঠান", color: "red" },
     { id: "security", label: "নিরাপত্তা", icon: "shield", desc: "অ্যাক্টিভিটি লগ ও লগইন", color: "grey" },
     { id: "search", label: "সার্চ", icon: "search", desc: "অর্ডার / মোবাইল / টিকিট আইডি", color: "" }
@@ -1203,6 +1204,7 @@ function refreshBadges() {
     paintShell();
     if (currentRoute === "home") HOME.dash = j, renderHome();
   }).catch(function () {});
+  refreshAlertsBadge();
   apiCall("admin_notif_list", { limit: 100 }).then(function (j) {
     if (!isOk(j)) return;
     cacheSet("notif", j);
@@ -5531,6 +5533,72 @@ function runSearch(q) {
     renderSearch();
   });
 }
+
+/* ================= সিস্টেম detector সতর্কতা (2026-12-30) =================
+   Worker প্রতি ১০ মিনিটে refund/status/balance/held/ticket/topup/
+   price যাচাই করে cf_alerts-এ রাখে; এখানে badge + তালিকা। */
+var ALERTS = { data: null, busy: false };
+function alertsCall() {
+  return fetch(API_URL_WORKER, { method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "admin_alerts", token: getToken() }) })
+    .then(function (r) { return r.json(); });
+}
+function refreshAlertsBadge() {
+  if (!getToken()) return;
+  alertsCall().then(function (j) {
+    if (!isOk(j)) return;
+    BADGES.alerts = num(j.open_count) || 0;
+    ALERTS.data = j;
+    paintShell();
+    if (currentRoute === "alerts") renderAlerts();
+  }).catch(function () {});
+}
+function renderAlerts() {
+  if (currentRoute !== "alerts") return;
+  var h = pageHead("সিস্টেম সতর্কতা", "auto-detect করা সমস্যা — মিটলেই নিজে বন্ধ হয়ে যায়", "more");
+  var j = ALERTS.data;
+  if (!j) {
+    h += '<div class="empty" style="padding:18px 10px"><p>সতর্কতা পড়া হচ্ছে…</p></div>';
+    $("#content").innerHTML = h;
+    refreshAlertsBadge();
+    return;
+  }
+  var open = (j.alerts || []).filter(function (a) { return a.state === "open"; });
+  var done = (j.alerts || []).filter(function (a) { return a.state !== "open"; });
+  if (!open.length) {
+    h += '<div class="empty" style="padding:18px 10px"><p>✅ এখন কোনো খোলা সতর্কতা নেই। Detector প্রতি ১০ মিনিটে যাচাই করে।</p></div>';
+  }
+  open.forEach(function (a) {
+    var sev = a.severity === "high" ? "🔴 জরুরি" : a.severity === "medium" ? "🟠 মাঝারি" : "🟡 কম";
+    h += '<div class="card" style="margin:8px 0;padding:12px">' +
+      "<b>" + sev + " · " + esc(a.title_bn || "") + "</b>" +
+      '<p style="margin:6px 0">' + esc(a.detail_bn || "") + "</p>" +
+      '<small class="muted">প্রথম ধরা: ' + esc(String(a.first_seen_at || "").slice(0, 16).replace("T", " ")) +
+      " · শেষ যাচাই: " + esc(String(a.last_seen_at || "").slice(0, 16).replace("T", " ")) + "</small>" +
+      (a.order_id ? '<div style="margin-top:8px"><button class="btn" data-alert-order="' + esc(String(a.order_id)) + '">অর্ডার দেখুন</button></div>' : "") +
+      "</div>";
+  });
+  if (done.length) {
+    h += '<h3 style="margin:16px 0 8px">মিটে গেছে</h3>';
+    done.slice(0, 20).forEach(function (a) {
+      h += '<div class="card" style="margin:6px 0;padding:10px;opacity:.65">✅ ' +
+        esc(a.title_bn || "") + ' <small class="muted">' +
+        esc(String(a.resolved_at || "").slice(0, 16).replace("T", " ")) + "</small></div>";
+    });
+  }
+  h += '<div style="margin-top:12px"><button class="btn" id="alertsRefresh">🔄 আবার যাচাই করুন</button></div>';
+  $("#content").innerHTML = h;
+  var rb = $("#alertsRefresh");
+  if (rb) rb.addEventListener("click", function () { ALERTS.data = null; renderAlerts(); });
+  document.querySelectorAll("[data-alert-order]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      go("search");
+      setTimeout(function () { if (typeof runSearch === "function") runSearch(b.dataset.alertOrder); }, 50);
+    });
+  });
+}
+PAGE_LOADERS.alerts = renderAlerts;
 PAGE_LOADERS.search = renderSearch;
 
 /* ================= global handlers / init ================= */
